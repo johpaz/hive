@@ -81,3 +81,7 @@ packages/tts/voices/*
 .agent
 .opencode
 .kilo
+
+/hivevideo
+
+*hive-video
