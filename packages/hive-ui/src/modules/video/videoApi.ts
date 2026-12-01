@@ -88,7 +88,7 @@ export const DEFAULT_REEL_STYLE: ReelStyle = {
   transition: { type: "fade", duration: 0.4 },
   graphics: { enabled: true, accent: "#2563EB", progress_bar: false },
   trim: { enabled: true, lead: 0.2, tail: 0.35 },
-  music: { enabled: true, volume: 0.14, mood: "" },
+  music: { enabled: true, volume: 0.28, mood: "" },
 };
 
 export interface ActivityEvent { at: number; scene: number | null; kind: "step" | "done" | "warn" | "error"; text: string }
@@ -179,6 +179,8 @@ export interface Project {
     pending_scenes: number; pending_seconds: number; total_seconds: number;
     estimated_usd: number; looks_pending: number; images_usd: number; music_usd: number; total_usd: number; dialogue_chars: number;
     redub_stale: number; redub_available: number; redub_unavailable: number;
+    /** Escenas con diálogo a las que aún les falta la voz (el reel sale mudo y la voz se pone al final). */
+    voice_pending: number;
   };
   producing: boolean;
   /** Identidad visual: paleta y tipografías de tarjetas, gráficos e imágenes. */
@@ -278,6 +280,8 @@ export const videoApi = {
   approve: (id: string) => apiClient<{ project: Project }>(`/api/video/projects/${id}/approve`, { method: "POST" }).then((r) => r.project),
   revoke: (id: string) => apiClient<{ project: Project }>(`/api/video/projects/${id}/revoke`, { method: "POST" }).then((r) => r.project),
   music: (id: string) => apiClient<{ project: Project }>(`/api/video/projects/${id}/music`, { method: "POST" }).then((r) => r.project),
+  /** Pone la voz (a lo que falta) y la música; el video no se toca. */
+  voice: (id: string) => apiClient<{ project: Project }>(`/api/video/projects/${id}/voice`, { method: "POST" }).then((r) => r.project),
   redub: (id: string) => apiClient<{ project: Project }>(`/api/video/projects/${id}/redub`, { method: "POST" }).then((r) => r.project),
   produce: (id: string) => apiClient<{ project: Project }>(`/api/video/projects/${id}/produce`, { method: "POST" }).then((r) => r.project),
 };

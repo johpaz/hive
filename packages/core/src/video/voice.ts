@@ -391,6 +391,42 @@ export async function extractAudio(clip: Uint8Array): Promise<Uint8Array> {
 }
 
 /**
+ * Quita la pista de audio de un clip sin recodificar el video. El audio que Gemini genera (ruido de sala, música, efectos) nunca
+ * forma parte del reel: la voz y la música se ponen al final, en una sola pista maestra. Si ffmpeg no puede, devuelve el clip tal cual.
+ */
+export async function stripAudio(clip: Uint8Array): Promise<Uint8Array> {
+  const dir = mkdtempSync(join(tmpdir(), "hive-strip-"))
+  try {
+    writeFileSync(join(dir, "in.mp4"), clip)
+    const r = await ffmpegRun(["-y", "-i", "in.mp4", "-map", "0:v", "-c", "copy", "-an", "-movflags", "+faststart", "out.mp4"], dir)
+    if (r.code !== 0) return clip
+    return new Uint8Array(readFileSync(join(dir, "out.mp4")))
+  } catch { return clip } finally { rmSync(dir, { recursive: true, force: true }) }
+}
+
+/**
+ * Deja solo el tramo hablado de un audio (mono, 44,1 kHz) con fundidos cortos y lo mantiene en su sitio de la línea de tiempo:
+ * lo anterior y lo posterior es silencio. Es la voz de respaldo cuando no hay voz de ElevenLabs: se usa el habla de Gemini pero
+ * nunca el ruido de sala ni la música que trae su clip.
+ */
+export async function gateSpeech(audio: Uint8Array, span: { start: number; end: number; duration: number }): Promise<Uint8Array> {
+  const dir = mkdtempSync(join(tmpdir(), "hive-gate-"))
+  try {
+    writeFileSync(join(dir, "in.wav"), audio)
+    const a = Math.max(0, span.start - 0.08), b = Math.min(span.duration, span.end + 0.18)
+    const len = Math.max(0.1, b - a)
+    const ms = Math.round(a * 1000)
+    const r = await ffmpegRun([
+      "-y", "-i", "in.wav", "-af",
+      `atrim=start=${a.toFixed(3)}:end=${b.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:d=0.05,afade=t=out:st=${Math.max(0, len - 0.1).toFixed(3)}:d=0.1,adelay=${ms}:all=1,apad=whole_dur=${span.duration.toFixed(3)}`,
+      "-t", span.duration.toFixed(3), "-ac", "1", "-ar", "44100", "-c:a", "pcm_s16le", "out.wav",
+    ], dir)
+    if (r.code !== 0) throw new VoiceError(`No se pudo aislar el habla del clip: ${r.err}`)
+    return new Uint8Array(readFileSync(join(dir, "out.wav")))
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+}
+
+/**
  * Dónde empieza y termina el habla en un audio (detección de silencios). Un clip de Gemini no empieza a hablar en
  * el segundo 0 y su sala tiene ruido de fondo: se prueban umbrales de más a menos estricto hasta hallar un tramo
  * de habla claro, y se ignoran los fragmentos muy cortos (soplidos). Sirve de respaldo para los subtítulos.

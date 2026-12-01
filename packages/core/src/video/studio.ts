@@ -24,7 +24,7 @@ import {
   type VideoAspectRatio, type VideoResolution,
 } from "../multimodal/video-generation"
 import {
-  DEFAULT_VOICE_SETTINGS, alignWords, burnSubtitles, convertVoice, durationOf, extractAudio, isVoiceEnabled, mixDialogue, normalizeVoiceSettings, replaceAudio,
+  DEFAULT_VOICE_SETTINGS, alignWords, burnSubtitles, convertVoice, durationOf, extractAudio, gateSpeech, isVoiceEnabled, mixDialogue, normalizeVoiceSettings, replaceAudio, stripAudio,
   speechSpan, spreadWords, stripAudioTags, synthesizeGeminiSpeech, synthesizeLine, synthesizeLineTimed, warpToTiming, type VoiceSettings, type WordTiming,
 } from "./voice"
 import {
@@ -120,6 +120,12 @@ export interface StudioScene {
   raw_path: string | null
   /** Huella de la voz con que se hizo el audio (voz, ajustes y texto): si cambia, la voz de la escena quedó desactualizada. */
   dub_key: string | null
+  /**
+   * Pista de voz de la escena (solo la voz, alineada a la línea de tiempo del clip). El clip de la escena va SIEMPRE sin audio: la voz y la
+   * música se ponen al final, en la pista maestra. null = aún no se ha puesto la voz.
+   */
+  voice_artifact_id: string | null
+  voice_path: string | null
   /** Efecto de voz de esta escena (null = el del personaje o narrador). Se aplica al armar el audio: cambiarlo es gratis. */
   fx: string | null
   /**
@@ -212,10 +218,12 @@ export interface ProjectCost {
   looks_pending: number
   /** Costo estimado de esas imágenes. */
   images_usd: number
-  /** Música de fondo pendiente de generar (≈0,08 USD, una vez por reel). Va incluida en total_usd. */
+  /** Música de fondo pendiente de generar (≈0,08 USD, una vez por reel). NO va en total_usd: se pide aparte, al poner la voz y la música. */
   music_usd: number
-  /** Lo que se aprueba y se tope: clips + imágenes de escena + música. */
+  /** Lo que se aprueba y se topa: clips + imágenes de escena. La voz y la música se ponen después, sin aprobar video. */
   total_usd: number
+  /** Escenas con diálogo a las que aún les falta la voz (o quedó desactualizada). Se resuelve con «Poner voz y música». */
+  voice_pending: number
   /** Caracteres de diálogo que se narrarán con ElevenLabs (se cobra aparte, por caracteres). */
   dialogue_chars: number
   /** Escenas con diálogo cuya voz quedó desactualizada (cambió la voz, sus ajustes o el texto) y se pueden rehacer sin costo de video. */
@@ -298,7 +306,8 @@ export function projectCost(p: CostInput): ProjectCost {
   const estimated = pending.reduce((sum, s) => sum + sceneCostUsd(p, s), 0)
   const looks = pending.filter((s) => s.source === "clip" && sceneNeedsLook(p, s) && !lookIsCurrent(p, s)).length
   const images = round4(looks * IMAGE_COST_ESTIMATE_USD)
-  const music = pending.length > 0 && p.style?.music.enabled && !p.music ? MUSIC_COST_USD : 0
+  const music = p.scenes.length > 0 && p.style?.music.enabled && !p.music ? MUSIC_COST_USD : 0
+  const vp = { characters: p.characters, narrator: (p as { narrator?: Narrator | null }).narrator }
   return {
     pending_scenes: pending.length,
     pending_seconds: pending.reduce((sum, s) => sum + s.seconds, 0),
@@ -307,7 +316,8 @@ export function projectCost(p: CostInput): ProjectCost {
     looks_pending: looks,
     images_usd: images,
     music_usd: music,
-    total_usd: round4(estimated + images + music),
+    total_usd: round4(estimated + images),
+    voice_pending: p.scenes.filter((s) => voiceIsPending(vp, s)).length,
     dialogue_chars: pending.reduce((sum, s) => sum + (s.dialogue?.trim().length ?? 0), 0),
     redub_stale: p.scenes.filter((s) => canRedub(s) && s.dub_key !== dubKeyFor({ characters: p.characters, narrator: (p as { narrator?: Narrator | null }).narrator }, s)).length,
     redub_available: p.scenes.filter(canRedub).length,
@@ -337,6 +347,8 @@ function normalize(doc: VideoProjectDoc): VideoProjectDoc {
     s.raw_artifact_id ??= null
     s.raw_path ??= null
     s.dub_key ??= null
+    s.voice_artifact_id ??= null
+    s.voice_path ??= null
     s.fx ??= null
     s.source ??= "clip"
     s.card ??= null
@@ -556,7 +568,7 @@ export async function updateProject(id: string, patch: ProjectPatch): Promise<Vi
       if (a !== p.aspect_ratio) {
         // Un clip ya generado en otro formato no sirve para el reel: se rehace.
         p.aspect_ratio = a
-        for (const s of p.scenes) Object.assign(s, { status: "pending", artifact_id: null, path: null, interaction_id: null, error: null, captions: [], raw_artifact_id: null, raw_path: null, dub_key: null })
+        for (const s of p.scenes) Object.assign(s, { status: "pending", artifact_id: null, path: null, interaction_id: null, error: null, captions: [], raw_artifact_id: null, raw_path: null, dub_key: null, voice_artifact_id: null, voice_path: null })
         costChanged = true
       }
     }
@@ -564,7 +576,7 @@ export async function updateProject(id: string, patch: ProjectPatch): Promise<Vi
       const r = checkResolution(patch.resolution)
       if (r !== p.resolution) {
         p.resolution = r
-        for (const s of p.scenes) Object.assign(s, { status: "pending", artifact_id: null, path: null, interaction_id: null, error: null, captions: [], raw_artifact_id: null, raw_path: null, dub_key: null })
+        for (const s of p.scenes) Object.assign(s, { status: "pending", artifact_id: null, path: null, interaction_id: null, error: null, captions: [], raw_artifact_id: null, raw_path: null, dub_key: null, voice_artifact_id: null, voice_path: null })
         costChanged = true
       }
     }
@@ -575,7 +587,7 @@ export async function updateProject(id: string, patch: ProjectPatch): Promise<Vi
         p.identity = next
         // El acento de los gráficos sigue a la identidad; las tarjetas y las imágenes de apoyo se dibujan con ella, así que se rehacen (las tarjetas no cuestan).
         p.style = normalizeReelStyle({ ...p.style, graphics: { ...p.style.graphics, accent: next.accent } })
-        for (const s of p.scenes) if (s.source === "card") Object.assign(s, { status: "pending", artifact_id: null, path: null, interaction_id: null, error: null, captions: [], raw_artifact_id: null, raw_path: null, dub_key: null })
+        for (const s of p.scenes) if (s.source === "card") Object.assign(s, { status: "pending", artifact_id: null, path: null, interaction_id: null, error: null, captions: [], raw_artifact_id: null, raw_path: null, dub_key: null, voice_artifact_id: null, voice_path: null })
         finalStale = true
         costChanged = true
       }
@@ -652,7 +664,7 @@ export async function updateProject(id: string, patch: ProjectPatch): Promise<Vi
           status: "pending" as SceneStatus, artifact_id: null, path: null, interaction_id: null, cost_usd: 0, error: null,
           wardrobe, setting, dialogue,
           look_artifact_id: prev?.look_artifact_id ?? null, look_path: prev?.look_path ?? null, look_key: prev?.look_key ?? null,
-          captions: [], graphic, raw_artifact_id: null, raw_path: null, dub_key: null, fx, source, card,
+          captions: [], graphic, raw_artifact_id: null, raw_path: null, dub_key: null, voice_artifact_id: null, voice_path: null, fx, source, card,
         }
       })
       p.scenes = next
@@ -738,7 +750,7 @@ function characterPrompt(c: StudioCharacter, hasFace: boolean): string {
 function invalidateCharacter(d: VideoProjectDoc, characterId: string) {
   for (const s of d.scenes) {
     if (s.character_ids.includes(characterId)) {
-      Object.assign(s, { status: "pending", artifact_id: null, path: null, interaction_id: null, error: null, captions: [], raw_artifact_id: null, raw_path: null, dub_key: null })
+      Object.assign(s, { status: "pending", artifact_id: null, path: null, interaction_id: null, error: null, captions: [], raw_artifact_id: null, raw_path: null, dub_key: null, voice_artifact_id: null, voice_path: null })
     }
   }
   d.final_artifact_id = null
@@ -1040,6 +1052,7 @@ interface ProductionOptions {
     extract?: (clip: Uint8Array) => Promise<Uint8Array>
     convert?: (input: { voiceId: string; audio: Uint8Array; settings?: Partial<VoiceSettings> }) => Promise<{ bytes: Uint8Array }>
     replace?: (clip: Uint8Array, audio: Uint8Array, gain?: number) => Promise<Uint8Array>
+    gate?: typeof gateSpeech
     align?: (input: { audio: Uint8Array; mimeType?: string; text: string }) => Promise<WordTiming[]>
     span?: (audio: Uint8Array) => Promise<{ start: number; end: number; duration: number }>
     synthTimed?: (input: { voiceId: string; text: string; settings?: Partial<VoiceSettings> }) => Promise<{ bytes: Uint8Array; words: WordTiming[] }>
@@ -1055,6 +1068,8 @@ interface ProductionOptions {
   /** Duración real de un clip en segundos (tests). */
   duration?: (path: string) => Promise<number>
   trim?: typeof trimClipFile
+  /** Quita el audio de un clip (pruebas). */
+  strip?: typeof stripAudio
   /** Dibujo de tarjetas de gráficos (pruebas). */
   card?: typeof renderCard
   /** Generador de la imagen de una escena «image» (pruebas). */
@@ -1082,70 +1097,75 @@ async function note(id: string, opts: ProductionOptions, kind: ActivityEvent["ki
 const sceneLabel = (n: number, total: number) => `Escena ${n} de ${total}`
 
 /**
- * Pone voz y tiempos a un clip que tiene diálogo.
- *  · «sync»: Gemini habló la línea (labios sincronizados) y ElevenLabs cambia esa voz por la del personaje
- *    conservando el tiempo; si falla, se queda la voz de Gemini y se avisa.
+ * Hace la PISTA DE VOZ de una escena con diálogo (no toca el clip, que va siempre sin audio). Devuelve la voz, alineada a la línea de
+ * tiempo del clip, y los tiempos de cada palabra para los subtítulos.
+ *  · «sync»: Gemini habló la línea en el clip original (labios sincronizados) y la voz de ElevenLabs se ajusta palabra por palabra a esos tiempos.
+ *  · «convert»: ElevenLabs cambia la voz de Gemini conservando el tiempo.
  *  · «narration»: ElevenLabs narra la línea sobre un clip en el que el personaje no habla.
- * Devuelve el clip y los tiempos de cada palabra para los subtítulos.
+ *  · Sin voz de ElevenLabs (o si falla): se usa solo el tramo hablado de Gemini, nunca el ruido de sala ni la música de su clip.
  */
-async function dressClip(
+async function makeSceneVoice(
   id: string, opts: ProductionOptions,
   ctx: { bytes: Uint8Array; scene: StudioScene; speaker: StudioCharacter | undefined; voiceOk: boolean; n: number; total: number },
-): Promise<{ bytes: Uint8Array; words: WordTiming[] }> {
+): Promise<{ voice: Uint8Array | null; words: WordTiming[] }> {
   const { scene, speaker, voiceOk, n, total } = ctx
   const label = sceneLabel(n, total)
   const text = stripAudioTags(scene.dialogue)
   const v = opts.voice
-  let bytes = ctx.bytes
+  let voice: Uint8Array | null = null
   let voiceAudio: Uint8Array | null = null
   let voiceMime = "audio/wav"
   const settings = speaker?.voice_settings
-  // Sin personaje ni narrador de ElevenLabs: la locución la hace Gemini (texto a voz) y se mezcla en la escena.
-  // El audio final se arma después, una sola vez, en la pista maestra.
-  let geminiNarrated = false
+  let handled = false
+
+  // Sin personaje ni narrador de ElevenLabs: la locución la hace Gemini (texto a voz).
   if (!speaker && text && scene.character_ids.length === 0) {
+    handled = true
     await note(id, opts, "step", n, `${label} · Generando la voz en off con Gemini…`)
     try {
       const line = await (v?.geminiSpeech ?? ((i) => synthesizeGeminiSpeech(i, { fetchImpl: opts.fetchImpl })))({ text: scene.dialogue })
-      bytes = await (v?.mix ?? mixDialogue)(bytes, line.bytes, { voiceGain: 1, ambientGain: 1 })
+      voice = line.bytes
       voiceAudio = line.bytes
       voiceMime = "audio/wav"
-      geminiNarrated = true
     } catch (err) {
       const why = err instanceof Error ? err.message : String(err)
       await note(id, opts, "warn", n, `${label} · No se pudo generar la voz en off con Gemini (${why.slice(0, 140)}). La escena queda sin voz ni subtítulos.`)
     }
   }
 
-  if (speaker?.voice_id && voiceOk && settings?.mode === "narration") {
+  if (!handled && speaker?.voice_id && voiceOk && settings?.mode === "narration") {
+    handled = true
     await note(id, opts, "step", n, `${label} · Narrando con la voz «${speaker.voice_name ?? "del personaje"}» (ElevenLabs ${settings.model_id})…`)
     const line = await (v?.synthesize ?? synthesizeLine)({ voiceId: speaker.voice_id, text: scene.dialogue, settings })
-    bytes = await (v?.mix ?? mixDialogue)(bytes, line.bytes, { voiceGain: settings.volume, ambientGain: settings.ambient_volume })
+    voice = line.bytes
     voiceAudio = line.bytes
     voiceMime = "audio/mpeg"
-  } else if (!geminiNarrated) {
-    // El habla de Gemini es el punto de partida: da los labios y el tiempo.
-    voiceAudio = await (v?.extract ?? extractAudio)(bytes).catch(() => null)
+  }
+
+  if (!handled) {
+    // El habla de Gemini en el clip original es el punto de partida: da los labios y el tiempo.
+    const geminiAudio = await (v?.extract ?? extractAudio)(ctx.bytes).catch(() => null)
+    voiceAudio = geminiAudio
     const who = speaker?.voice_name ?? "la del personaje"
-    if (speaker?.voice_id && voiceOk && voiceAudio && settings?.mode === "convert") {
+    if (speaker?.voice_id && voiceOk && geminiAudio && settings?.mode === "convert") {
       await note(id, opts, "step", n, `${label} · Cambiando la voz de Gemini por «${who}» (ElevenLabs, cambio de voz)…`)
       try {
-        const conv = await (v?.convert ?? convertVoice)({ voiceId: speaker.voice_id, audio: voiceAudio, settings })
-        bytes = await (v?.replace ?? replaceAudio)(bytes, conv.bytes, settings?.volume ?? 1)
+        const conv = await (v?.convert ?? convertVoice)({ voiceId: speaker.voice_id, audio: geminiAudio, settings })
+        voice = conv.bytes
         voiceAudio = conv.bytes
         voiceMime = "audio/mpeg"
       } catch (err) {
         const why = err instanceof Error ? err.message : String(err)
-        await note(id, opts, "warn", n, `${label} · No se pudo cambiar la voz (${why.slice(0, 140)}). Se conserva la voz de Gemini en esta escena.`)
+        await note(id, opts, "warn", n, `${label} · No se pudo cambiar la voz (${why.slice(0, 140)}). Se usa la voz de Gemini en esta escena.`)
       }
-    } else if (speaker?.voice_id && voiceOk && voiceAudio && settings) {
+    } else if (speaker?.voice_id && voiceOk && geminiAudio && settings) {
       // Modo «sync»: TU voz (texto a voz) ajustada palabra por palabra a los tiempos del habla de Gemini, que es donde se mueven los labios.
       await note(id, opts, "step", n, `${label} · Generando la voz «${who}» (ElevenLabs ${settings.model_id}) y ajustándola palabra por palabra a los labios…`)
       try {
         // 1) cuándo dice Gemini cada palabra (los labios)
         let target: WordTiming[]
-        try { target = await (v?.align ?? alignWords)({ audio: voiceAudio, mimeType: "audio/wav", text }) }
-        catch { target = spreadWords(text, await (v?.span ?? speechSpan)(voiceAudio)) }
+        try { target = await (v?.align ?? alignWords)({ audio: geminiAudio, mimeType: "audio/wav", text }) }
+        catch { target = spreadWords(text, await (v?.span ?? speechSpan)(geminiAudio)) }
         // 2) la voz de ElevenLabs con sus propios tiempos
         const timed = await (v?.synthTimed ?? synthesizeLineTimed)({ voiceId: speaker.voice_id, text: scene.dialogue, settings })
         let own = timed.words
@@ -1155,14 +1175,23 @@ async function dressClip(
         }
         // 3) cada palabra de la voz cae en la ventana de la palabra de Gemini
         const warped = await (v?.warp ?? warpToTiming)(timed.bytes, own, target, scene.seconds)
-        bytes = await (v?.replace ?? replaceAudio)(bytes, warped, settings.volume)
-        return { bytes, words: target }
+        return { voice: warped, words: target }
       } catch (err) {
         const why = err instanceof Error ? err.message : String(err)
-        await note(id, opts, "warn", n, `${label} · No se pudo poner tu voz ajustada a los labios (${why.slice(0, 140)}). Se conserva la voz de Gemini en esta escena.`)
+        await note(id, opts, "warn", n, `${label} · No se pudo poner tu voz ajustada a los labios (${why.slice(0, 140)}). Se usa la voz de Gemini en esta escena.`)
       }
     } else if (speaker?.voice_id && !voiceOk) {
       await note(id, opts, "warn", n, `${label} · ElevenLabs no está conectado: se usa la voz de Gemini.`)
+    }
+    // Respaldo: solo el tramo hablado de Gemini (sin ruido de sala ni música del clip).
+    if (!voice && geminiAudio) {
+      try {
+        const span = await (v?.span ?? speechSpan)(geminiAudio)
+        voice = await (v?.gate ?? gateSpeech)(geminiAudio, span)
+      } catch (err) {
+        const why = err instanceof Error ? err.message : String(err)
+        await note(id, opts, "warn", n, `${label} · No se pudo aislar el habla de Gemini (${why.slice(0, 120)}). La escena queda sin voz.`)
+      }
     }
   }
 
@@ -1176,7 +1205,7 @@ async function dressClip(
       try { words = spreadWords(text, await (v?.span ?? speechSpan)(voiceAudio)) } catch { words = [] }
     }
   }
-  return { bytes, words }
+  return { voice, words }
 }
 
 /**
@@ -1192,23 +1221,32 @@ type Assembled = { bytes: Uint8Array | null; parts: string[]; warnings: string[]
 async function assembleReel(p: VideoProjectDoc, opts: ProductionOptions): Promise<Assembled> {
   const real = p.scenes.filter((s) => !!s.path)
   const master = opts.audioMaster !== undefined || (real.length > 0 && real.every((s) => probeAudio(s.path!) !== null))
-  const run = async (m: boolean) => {
+  const run = async (m: boolean, silent = false) => {
     const tmp = mkdtempSync(join(tmpdir(), "hive-assemble-"))
-    try { return await assembleReelIn(p, opts, tmp, m) } finally { rmSync(tmp, { recursive: true, force: true }) }
+    try { return await assembleReelIn(p, opts, tmp, m, silent) } finally { rmSync(tmp, { recursive: true, force: true }) }
   }
   if (!master) return run(false)
   try { return await run(true) } catch (err) {
     if (!(err instanceof MasterAudioError)) throw err
-    const legacy = await run(false)
-    legacy.warnings.unshift(`No se pudo armar el audio final de una vez (${err.message.slice(0, 120)}). Se usó el método anterior.`)
-    return legacy
+    // Una escena antigua trae la voz pegada a su clip: ahí el método anterior (el audio viaja con cada clip) todavía sirve.
+    // En los demás casos los clips van sin audio, así que lo único que se puede entregar es el reel sin sonido (y se avisa).
+    const baked = p.scenes.some((s) => !!s.path && !s.voice_path && !!s.dub_key)
+    const fallback = baked ? await run(false) : await run(true, true)
+    fallback.warnings.unshift(baked
+      ? `No se pudo armar el audio final de una vez (${err.message.slice(0, 120)}). Se usó el método anterior.`
+      : `No se pudo armar el audio final (${err.message.slice(0, 120)}). El reel se entrega sin sonido: vuelve a pulsar «Poner voz y música».`)
+    return fallback
   }
 }
 
-async function assembleReelIn(p: VideoProjectDoc, opts: ProductionOptions, tmp: string, master: boolean): Promise<Assembled> {
+async function assembleReelIn(p: VideoProjectDoc, opts: ProductionOptions, tmp: string, master: boolean, silent = false): Promise<Assembled> {
   const clips = p.scenes.filter((s) => !!s.path).map((s) => ({ ...s, captions: s.captions.map((w) => ({ ...w })) }))
   const paths = clips.map((s) => s.path!)
   const srcPaths = [...paths]
+  // De dónde sale el sonido de cada escena: su pista de voz. Los clips van sin audio (nada de ruido de sala ni música de Gemini).
+  // Excepción: una escena antigua con la voz pegada al clip (tiene dub_key y no tiene pista de voz) conserva el audio de su clip.
+  const audioSrc: Array<string | null> = clips.map((c) => (c.voice_path && existsSync(c.voice_path) ? c.voice_path : (!c.voice_path && c.dub_key ? c.path : null)))
+  const hasVoice = audioSrc.some((x) => x !== null)
   const winFrom = clips.map(() => 0)
   const durs = await Promise.all(clips.map(async (s) => {
     const d = await (opts.duration ?? durationOf)(s.path!).catch(() => 0)
@@ -1238,16 +1276,20 @@ async function assembleReelIn(p: VideoProjectDoc, opts: ProductionOptions, tmp: 
   const musicPath = st.music.enabled && p.music && existsSync(p.music.path) ? p.music.path : null
   /** Mezcla la música bajo la voz como último paso; si falla, el reel se entrega sin música y se avisa. */
   const finish = async (reel: Uint8Array, totalSec: number, starts: number[], overlap: number): Promise<Assembled> => {
+    // Sin voz ni música no hay nada que poner: el reel queda mudo (se avisa en la interfaz) y no se arma una pista de silencio.
+    if (master && (silent || (!hasVoice && !musicPath && !opts.audioMaster))) return { bytes: reel, parts, warnings }
     if (master) {
       // Pista maestra: el sonido se arma una sola vez, desde los clips originales, y se une al video sin recodificar.
       try {
         // El micrófono de estudio se ajusta a la voz de cada escena (mide su tono), salvo con audio simulado (tests).
-        const fxs = await Promise.all(clips.map((c, i) => opts.audioMaster ? Promise.resolve(fxFilter(fxFor(p, c))) : fxFilterFor(fxFor(p, c), srcPaths[i], winFrom[i])))
+        const fxs = await Promise.all(clips.map((c, i) => opts.audioMaster ? Promise.resolve(fxFilter(fxFor(p, c))) : fxFilterFor(fxFor(p, c), audioSrc[i] ?? srcPaths[i], winFrom[i])))
         const spec: MasterAudioSpec = {
           total: totalSec, overlap,
-          scenes: clips.map((_, i) => {
-            const a = opts.audioMaster ? { hasAudio: true, channels: 2 } : (probeAudio(srcPaths[i]) ?? { hasAudio: false, channels: 2 })
-            return { path: srcPaths[i], start: starts[i], duration: durs[i], from: winFrom[i], hasAudio: a.hasAudio, channels: a.channels, fx: fxs[i] }
+          scenes: clips.map((c, i) => {
+            const src = audioSrc[i]
+            const a = opts.audioMaster ? { hasAudio: true, channels: 2 } : (src ? (probeAudio(src) ?? { hasAudio: false, channels: 2 }) : { hasAudio: false, channels: 2 })
+            const gain = speakerFor(p, c)?.voice_settings.volume
+            return { path: src ?? srcPaths[i], start: starts[i], duration: durs[i], from: winFrom[i], hasAudio: a.hasAudio, channels: a.channels, fx: fxs[i], gain }
           }),
           music: musicPath ? { path: musicPath, volume: st.music.volume } : null,
         }
@@ -1273,7 +1315,7 @@ async function assembleReelIn(p: VideoProjectDoc, opts: ProductionOptions, tmp: 
   const wantsGraphics = st.graphics.enabled && (p.scenes.some((s) => s.graphic.kind !== "none") || st.graphics.progress_bar)
   const overlay = wantsSubs || wantsGraphics
   let overlap = effectiveTransition(st.transition, durs)
-  if (paths.length === 1 && !overlay && saved < 0.3 && !musicPath) return { bytes: null, parts: [], warnings }
+  if (paths.length === 1 && !overlay && saved < 0.3 && !musicPath && !hasVoice) return { bytes: null, parts: [], warnings }
 
   let reel: Uint8Array
   if (overlap > 0) {
@@ -1390,56 +1432,77 @@ async function finalizeReel(id: string, opts: ProductionOptions): Promise<void> 
 }
 
 /**
- * Rehace SOLO la voz (y los subtítulos que dependen de ella) de las escenas con diálogo, partiendo del clip original de Gemini
- * guardado: no vuelve a generar video ni imágenes, así que no cuesta nada de Gemini (solo los caracteres de ElevenLabs).
+ * Pone (o rehace) la VOZ y la MÚSICA del reel. El video ya está producido y no se toca: cada escena con diálogo recibe su pista de voz
+ * (ElevenLabs ajustada a los labios del clip original de Gemini) y al final se arma una sola pista maestra con voz + música. No cuesta
+ * video; solo caracteres de ElevenLabs y, si falta, la canción (≈0,08 USD).
  */
-async function runRedub(id: string, opts: ProductionOptions): Promise<void> {
+async function runRedub(id: string, opts: ProductionOptions, force: boolean): Promise<void> {
   try {
     let p = await getProject(id)
     const voiceOk = opts.voice?.enabled ?? await isVoiceEnabled()
     const total = p.scenes.length
-    const targets = p.scenes.filter(canRedub)
-    await note(id, opts, "step", null, `Rehago la voz de ${targets.length} escena${targets.length === 1 ? "" : "s"} con el clip original de Gemini: no se vuelve a generar video.`)
+    const targets = p.scenes.filter((s) => canRedub(s) && (force || voiceIsPending(p, s)))
+    if (targets.length > 0) {
+      await note(id, opts, "step", null, `Pongo la voz a ${targets.length} escena${targets.length === 1 ? "" : "s"} usando el clip original de Gemini para los labios: no se vuelve a generar video.`)
+    }
     for (const scene of targets) {
       const n = p.scenes.findIndex((x) => x.id === scene.id) + 1
       const speaker = speakerFor(p, scene)
       const rawBytes = new Uint8Array(readFileSync(scene.raw_path!))
-      const dressed = await dressClip(id, opts, { bytes: rawBytes, scene, speaker, voiceOk, n, total })
-      const artifact = await createArtifact({
-        bytes: dressed.bytes, mimeType: "video/mp4", kind: "generated_video", userId: p.user_id, expiresAt: null, extension: "mp4",
-        visible: { workspace: p.workspace, folder: STUDIO_VIDEOS_FOLDER, label: `${p.title} escena ${n}` },
-      })
+      const made = await makeSceneVoice(id, opts, { bytes: rawBytes, scene, speaker, voiceOk, n, total })
+      let voiceArtifact: { id: string; path: string } | null = null
+      if (made.voice) {
+        voiceArtifact = await createArtifact({
+          bytes: made.voice, mimeType: "audio/wav", kind: "generated_audio", userId: p.user_id, expiresAt: null, extension: "wav",
+          visible: { workspace: p.workspace, folder: `${STUDIO_FOLDER}/voces`, label: `${p.title} voz escena ${n}` },
+        })
+      }
       await mutate(id, (d) => {
         const s = d.scenes.find((x) => x.id === scene.id)
         if (!s) return
-        Object.assign(s, { artifact_id: artifact.id, path: artifact.path, captions: dressed.words, dub_key: dubKeyFor(d, s), error: null })
+        Object.assign(s, { voice_artifact_id: voiceArtifact?.id ?? null, voice_path: voiceArtifact?.path ?? null, captions: made.words, dub_key: dubKeyFor(d, s), error: null })
       })
-      await note(id, opts, "done", n, `${sceneLabel(n, total)} · Voz rehecha.`)
+      await note(id, opts, "done", n, `${sceneLabel(n, total)} · ${voiceArtifact ? "Voz lista." : "Sin voz en esta escena."}`)
       p = await getProject(id)
     }
+    await ensureMusic(id, opts)
     await finalizeReel(id, opts)
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
-    log.warn(`Rehacer la voz de ${id} se detuvo: ${message}`)
+    log.warn(`Poner la voz de ${id} se detuvo: ${message}`)
     await mutate(id, (d) => { d.status = "failed"; d.error = message; d.phase = null }).catch(() => { /* proyecto borrado */ })
-    await note(id, opts, "error", null, `Rehacer la voz se detuvo: ${message.slice(0, 200)}`)
+    await note(id, opts, "error", null, `Poner la voz y la música se detuvo: ${message.slice(0, 200)}`)
   } finally {
     running.delete(id)
   }
 }
 
-/** Empieza a rehacer la voz en segundo plano. No exige aprobar costo: no hay costo de video (solo caracteres de ElevenLabs). */
-export async function startRedub(id: string, opts: ProductionOptions & { wait?: boolean } = {}): Promise<VideoProjectDoc> {
+/** ¿A esta escena le falta la voz (nunca se hizo) o quedó desactualizada (cambió la voz, sus ajustes o el texto)? */
+export function voiceIsPending(p: Pick<VideoProjectDoc, "characters"> & { narrator?: Narrator | null }, s: StudioScene): boolean {
+  if (!canRedub(s)) return false
+  // Nunca se hizo la voz; o el archivo de voz desapareció; o cambió la voz, sus ajustes o el texto.
+  // (Una escena antigua con la voz pegada al clip trae dub_key y no tiene voice_path: solo cuenta si quedó desactualizada.)
+  if (s.dub_key === null) return true
+  if (s.voice_path && !existsSync(s.voice_path)) return true
+  return s.dub_key !== dubKeyFor(p, s)
+}
+
+/**
+ * Empieza a poner la voz y la música en segundo plano. No exige aprobar costo: no hay costo de video (solo caracteres de ElevenLabs y,
+ * si no existe, la canción de ≈0,08 USD, que la persona pide al pulsar el botón). `force` rehace también las escenas que ya tienen voz.
+ */
+export async function startRedub(id: string, opts: ProductionOptions & { wait?: boolean; force?: boolean } = {}): Promise<VideoProjectDoc> {
   if (running.has(id)) throw new StudioError("Este proyecto ya se está produciendo.", "busy")
   const p = await getProject(id)
-  if (!p.scenes.some(canRedub)) {
-    throw new StudioError(p.scenes.some((s) => s.status === "done" && s.dialogue.trim())
+  const withDialogue = p.scenes.some((s) => s.status === "done" && s.dialogue.trim())
+  if (!p.scenes.some(canRedub) && !(p.style.music.enabled && p.scenes.some((s) => s.status === "done"))) {
+    throw new StudioError(withDialogue
       ? "Estas escenas se hicieron antes de guardar el clip original, así que para cambiarles la voz hay que volver a generarlas."
-      : "No hay escenas terminadas con diálogo a las que rehacerles la voz.")
+      : "No hay escenas terminadas con diálogo a las que ponerles la voz.")
   }
   running.add(id)
   const started = await mutate(id, (d) => { d.status = "producing"; d.error = null }).catch((err) => { running.delete(id); throw err })
-  const job = runRedub(id, opts)
+  const job = runRedub(id, opts, !!opts.force)
   if (opts.wait) await job
   else void job
   return opts.wait ? getProject(id) : started
@@ -1515,16 +1578,14 @@ async function runProduction(id: string, opts: ProductionOptions): Promise<void>
           clip = { bytes: made.bytes, mimeType: made.mimeType, interactionId: made.interactionId, costUsd: made.costUsd }
         }
 
-        let words: WordTiming[] = []
+        // El clip original (con la voz de Gemini) se guarda aparte: de él salen los labios y los tiempos, y así la voz se puede rehacer
+        // sin pagar otra vez el video. Lo que va al reel es el clip SIN audio: la voz y la música se ponen al final.
         let raw: { id: string; path: string } | null = null
         if (scene.dialogue.trim()) {
-          // El clip original (con la voz de Gemini) se guarda aparte: así la voz se puede rehacer sin pagar otra vez el video.
           const rawArtifact = await createArtifact({ bytes: clip.bytes, mimeType: clip.mimeType, kind: "generated_video_raw", userId: p.user_id, expiresAt: null, extension: "mp4" })
           raw = { id: rawArtifact.id, path: rawArtifact.path }
-          const dressed = await dressClip(id, opts, { bytes: clip.bytes, scene, speaker, voiceOk, n, total })
-          clip.bytes = dressed.bytes
-          words = dressed.words
         }
+        clip.bytes = await (opts.strip ?? stripAudio)(clip.bytes)
         const artifact = await createArtifact({
           bytes: clip.bytes, mimeType: clip.mimeType, kind: "generated_video", userId: p.user_id, expiresAt: null, extension: "mp4",
           visible: { workspace: p.workspace, folder: STUDIO_VIDEOS_FOLDER, label: `${p.title} escena ${n}` },
@@ -1533,8 +1594,8 @@ async function runProduction(id: string, opts: ProductionOptions): Promise<void>
           const s = d.scenes.find((x) => x.id === scene.id)
           if (!s) return
           Object.assign(s, {
-            status: "done", artifact_id: artifact.id, path: artifact.path, interaction_id: clip.interactionId, cost_usd: clip.costUsd, error: null, captions: words,
-            raw_artifact_id: raw?.id ?? null, raw_path: raw?.path ?? null, dub_key: raw ? dubKeyFor(d, s) : null,
+            status: "done", artifact_id: artifact.id, path: artifact.path, interaction_id: clip.interactionId, cost_usd: clip.costUsd, error: null, captions: [],
+            raw_artifact_id: raw?.id ?? null, raw_path: raw?.path ?? null, dub_key: null, voice_artifact_id: null, voice_path: null,
           })
           d.spent_usd = round4(d.spent_usd + clip.costUsd)
         })
@@ -1550,7 +1611,6 @@ async function runProduction(id: string, opts: ProductionOptions): Promise<void>
       }
       p = await getProject(id)
     }
-    await ensureMusic(id, opts)
     await finalizeReel(id, opts)
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)

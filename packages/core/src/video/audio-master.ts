@@ -28,6 +28,8 @@ export interface MasterScene {
   channels: number
   /** Cadena de filtros del efecto de voz de esta escena ("" = sin efecto). */
   fx?: string
+  /** Volumen de la voz de esta escena (1 = sin cambio). */
+  gain?: number
 }
 
 export interface MasterAudioSpec {
@@ -64,8 +66,9 @@ export function buildMasterFilter(spec: MasterAudioSpec): { inputs: string[]; fi
     const dur = Math.max(0.05, s.duration)
     const ms = Math.max(0, Math.round(s.start * 1000))
     const fx = s.fx ? `${s.fx},` : ""
+    const gain = s.gain !== undefined && Math.abs(s.gain - 1) > 0.01 ? `volume=${Math.min(2, Math.max(0.3, s.gain)).toFixed(3)},` : ""
     const tail =
-      `${fx}afade=t=in:st=0:d=${num(Math.min(fadeIn, dur / 2))}:curve=qsin,afade=t=out:st=${num(Math.max(0, dur - Math.min(fadeOut, dur / 2)))}:d=${num(Math.min(fadeOut, dur / 2))}:curve=qsin,` +
+      `${fx}${gain}afade=t=in:st=0:d=${num(Math.min(fadeIn, dur / 2))}:curve=qsin,afade=t=out:st=${num(Math.max(0, dur - Math.min(fadeOut, dur / 2)))}:d=${num(Math.min(fadeOut, dur / 2))}:curve=qsin,` +
       `adelay=${ms}|${ms}`
     if (s.hasAudio) {
       inputs.push("-i", s.path)
@@ -87,7 +90,7 @@ export function buildMasterFilter(spec: MasterAudioSpec): { inputs: string[]; fi
     const fo = Math.min(2.5, spec.total / 3)
     f.push(`[${mi}:a]aresample=${SR},aformat=channel_layouts=stereo,volume=${vol.toFixed(3)},afade=t=in:d=1.5,afade=t=out:st=${num(Math.max(0, spec.total - fo))}:d=${num(fo)}[m]`)
     f.push(`[voice]asplit=2[vv][sc]`)
-    f.push(`[m][sc]sidechaincompress=threshold=0.02:ratio=6:attack=15:release=350[duck]`)
+    f.push(`[m][sc]sidechaincompress=threshold=0.04:ratio=3:attack=20:release=500[duck]`)
     f.push(`[vv][duck]amix=inputs=2:duration=first:normalize=0:dropout_transition=0[mix]`)
     out = "[mix]"
   }

@@ -134,6 +134,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
   const [waReconnectMaxAttempts, setWaReconnectMaxAttempts] = useState(5);
   const [waReconnectBaseDelayMs, setWaReconnectBaseDelayMs] = useState(1000);
   const [waConfigLoaded, setWaConfigLoaded] = useState(false);
+  const [waPhone, setWaPhone] = useState<string | null>(null);
 
     // ── helpers ───────────────────────────────────────────────────────────
     const openVoiceSettings = () => {
@@ -205,6 +206,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
       allowFrom?: string[];
       reconnectMaxAttempts?: number;
       reconnectBaseDelayMs?: number;
+      phoneNumber?: string;
     }>(`/api/channels/whatsapp/${channel.id}/details`, { showError: false })
       .then(data => {
         if (cancelled) return;
@@ -214,11 +216,12 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
         setWaAllowFrom(data.allowFrom ?? []);
         setWaReconnectMaxAttempts(data.reconnectMaxAttempts ?? 5);
         setWaReconnectBaseDelayMs(data.reconnectBaseDelayMs ?? 1000);
+        setWaPhone(data.phoneNumber ?? null);
         setWaConfigLoaded(true);
       })
       .catch(() => setWaConfigLoaded(false));
     return () => { cancelled = true; };
-  }, [isOpen, channel]);
+  }, [isOpen, channel?.id, channel?.type]);
 
     useEffect(() => {
         if (!isOpen || !formData.tts_enabled || !selectedTTSModelId || !selectedTTSProvider) return;
@@ -325,6 +328,84 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
             setIsConnecting(false);
         }
     };
+
+  // Reception toggles apply immediately: they used to wait for "Guardar Cambios",
+  // so closing the dialog silently discarded them.
+  const [waDisconnecting, setWaDisconnecting] = useState(false);
+  const [waConfirmDisconnect, setWaConfirmDisconnect] = useState(false);
+  const [waError, setWaError] = useState<string | null>(null);
+
+  const persistWaToggle = async (
+    patch: { selfMessagesOnly?: boolean; acceptGroups?: boolean },
+    revert: () => void,
+  ) => {
+    if (!channel) return;
+    setWaError(null);
+    try {
+      await apiClient(`/api/channels/whatsapp/${channel.id}/config`, { method: "PUT", body: patch });
+      await fetchChannels();
+    } catch (err) {
+      revert();
+      setWaError((err as Error).message || "No se pudo guardar el cambio");
+    }
+  };
+
+  const handleWaSelfOnly = (value: boolean) => {
+    const prev = waSelfMessagesOnly;
+    setWaSelfMessagesOnly(value);
+    void persistWaToggle({ selfMessagesOnly: value }, () => setWaSelfMessagesOnly(prev));
+  };
+
+  const handleWaAcceptGroups = (value: boolean) => {
+    const prev = waAcceptGroups;
+    setWaAcceptGroups(value);
+    void persistWaToggle({ acceptGroups: value }, () => setWaAcceptGroups(prev));
+  };
+
+  const handleWaDisconnect = async () => {
+    if (!channel) return;
+    setWaDisconnecting(true);
+    setWaError(null);
+    try {
+      await apiClient(`/api/channels/whatsapp/${channel.id}/disconnect`, {
+        method: "POST",
+        body: { clearSession: true },
+      });
+      await fetchChannels();
+      onClose();
+    } catch (err) {
+      setWaError((err as Error).message || "No se pudo desvincular el número");
+    } finally {
+      setWaDisconnecting(false);
+      setWaConfirmDisconnect(false);
+    }
+  };
+
+  // Generic disconnect for Telegram / Discord / Slack (WhatsApp has its own above).
+  const [chDisconnecting, setChDisconnecting] = useState(false);
+  const [chConfirmDisconnect, setChConfirmDisconnect] = useState(false);
+  const [chClearCredentials, setChClearCredentials] = useState(false);
+  const [chError, setChError] = useState<string | null>(null);
+
+  const handleChannelDisconnect = async () => {
+    if (!channel) return;
+    setChDisconnecting(true);
+    setChError(null);
+    try {
+      await apiClient(`/api/channels/${channel.id}/disconnect`, {
+        method: "POST",
+        body: { clearCredentials: chClearCredentials },
+      });
+      await fetchChannels();
+      onClose();
+    } catch (err) {
+      setChError((err as Error).message || "No se pudo desconectar el canal");
+    } finally {
+      setChDisconnecting(false);
+      setChConfirmDisconnect(false);
+      setChClearCredentials(false);
+    }
+  };
 
   const handleSaveSettings = async () => {
     if (!channel?.id) return;
@@ -643,6 +724,38 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
 
     const renderSettingsContent = () => (
         <div className="grid gap-4 py-4">
+    {/* Generic disconnect (Telegram / Discord / Slack) */}
+      {channel && (channel.type === "telegram" || channel.type === "discord" || channel.type === "slack") && (
+        <div className="space-y-2 pb-2 border-b border-white/10">
+          <Label className="text-xs text-white/50 uppercase tracking-widest">Conexión</Label>
+          {chConfirmDisconnect ? (
+            <div className="space-y-2">
+              <p className="text-[11px] text-white/50">
+                El canal dejará de responder y no volverá a iniciar con Hive hasta que lo reconectes.
+              </p>
+              <label className="flex items-center gap-2 text-[11px] text-white/60">
+                <Switch checked={chClearCredentials} onCheckedChange={setChClearCredentials} className="scale-75" />
+                Borrar también el token guardado
+              </label>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => { setChConfirmDisconnect(false); setChClearCredentials(false); }} disabled={chDisconnecting}>
+                  Cancelar
+                </Button>
+                <Button variant="destructive" size="sm" onClick={handleChannelDisconnect} disabled={chDisconnecting}>
+                  {chDisconnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Desconectar"}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button variant="outline" size="sm" className="text-red-400 border-red-500/30 hover:bg-red-500/10"
+              onClick={() => setChConfirmDisconnect(true)}>
+              Desconectar canal
+            </Button>
+          )}
+          {chError && <p className="text-[11px] text-red-400 pt-1">{chError}</p>}
+        </div>
+      )}
+
     {/* WhatsApp-specific settings */}
       {channel?.type === "whatsapp" && (
         <>
@@ -652,12 +765,33 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
             </div>
             <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10">
               <span className="font-mono text-sm text-white/70">
-                {channel.accountId ? `+${channel.accountId}` : "No conectado"}
+                {waPhone ? `+${waPhone}` : "No conectado"}
               </span>
               <span className="text-[10px] text-white/40 ml-auto">
                 {channel.status === "connected" ? "✓" : "sin conexión"}
               </span>
             </div>
+            {(waPhone || channel.status === "connected") && (
+              waConfirmDisconnect ? (
+                <div className="flex items-center gap-2 pt-1">
+                  <span className="text-[11px] text-white/50 flex-1">
+                    Se cerrará la sesión y tendrás que escanear un QR para volver a vincular.
+                  </span>
+                  <Button variant="outline" size="sm" onClick={() => setWaConfirmDisconnect(false)} disabled={waDisconnecting}>
+                    Cancelar
+                  </Button>
+                  <Button variant="destructive" size="sm" onClick={handleWaDisconnect} disabled={waDisconnecting}>
+                    {waDisconnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Desvincular"}
+                  </Button>
+                </div>
+              ) : (
+                <Button variant="outline" size="sm" className="mt-1 text-red-400 border-red-500/30 hover:bg-red-500/10"
+                  onClick={() => setWaConfirmDisconnect(true)}>
+                  Desconectar número de WhatsApp
+                </Button>
+              )
+            )}
+            {waError && <p className="text-[11px] text-red-400 pt-1">{waError}</p>}
           </div>
 
           {/* RECEPCIÓN DE MENSAJES */}
@@ -671,7 +805,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
               </div>
               <Switch
                 checked={waSelfMessagesOnly}
-                onCheckedChange={setWaSelfMessagesOnly}
+                onCheckedChange={handleWaSelfOnly}
               />
             </div>
 
@@ -682,7 +816,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
               </div>
               <Switch
                 checked={waAcceptGroups}
-                onCheckedChange={setWaAcceptGroups}
+                onCheckedChange={handleWaAcceptGroups}
               />
             </div>
 

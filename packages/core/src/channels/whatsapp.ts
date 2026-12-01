@@ -277,7 +277,9 @@ export class WhatsAppChannel extends BaseChannel {
         const ownNumber = ownJid.split(":")[0].split("@")[0];
         const ownLidNumber = ownLid.split(":")[0].split("@")[0];
         const isToSelf = fromNumber === ownNumber || fromNumber === ownLidNumber;
-        const isSelfMessage = !!typedMsg.key.fromMe && isToSelf;
+        // The self-chat arrives with remoteJid == own number/LID and, depending on the
+        // device, fromMe=false. Nobody else can produce a remoteJid equal to ours.
+        const isSelfMessage = isToSelf;
 
         this.log.info(`[filter] DM from=${fromNumber} ownNumber=${ownNumber} ownLid=${ownLidNumber} fromMe=${typedMsg.key.fromMe} selfMessagesOnly=${selfMessagesOnly} isSelfMessage=${isSelfMessage}`);
 
@@ -554,6 +556,11 @@ export class WhatsAppChannel extends BaseChannel {
     return { ...this.connectionState };
   }
 
+  /** Applies reception settings live, without tearing down the socket. */
+  updateConfig(patch: Partial<WhatsAppConfig>): void {
+    this.config = { ...this.config, ...patch };
+  }
+
   getConfig(): WhatsAppConfig {
     return { ...this.config };
   }
@@ -567,6 +574,15 @@ export class WhatsAppChannel extends BaseChannel {
     }
 
     if (this.socket) {
+      // Unlinking: ask WhatsApp to drop this device too, so it disappears from
+      // the phone's "Linked devices" list instead of staying as a ghost.
+      if (clearSession) {
+        try {
+          await this.socket.logout();
+        } catch {
+          // Offline or already logged out — the local session is wiped below anyway
+        }
+      }
       try {
         await this.socket.end(undefined);
       } catch {

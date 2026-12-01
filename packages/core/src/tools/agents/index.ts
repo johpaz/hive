@@ -368,7 +368,7 @@ export const agentFindTool: Tool = {
     type: "object",
     properties: {
       search: { type: "string", description: "Search term for agent name or description" },
-      availability: { type: "string", enum: ["enabled", "disabled", "any"], description: "Filter by whether the worker can accept tasks" },
+      availability: { type: "string", enum: ["enabled", "disabled", "any"], description: "Filter by whether the worker can accept tasks. Defaults to \"enabled\" (disabled workers cannot be delegated to); use \"any\" to list all." },
       status: { type: "string", enum: ["idle", "active", "any"], description: "Deprecated compatibility alias. It does not represent task execution; use task_list." },
     },
   },
@@ -377,7 +377,7 @@ export const agentFindTool: Tool = {
     const search = params.search as string | undefined;
     const legacyStatus = params.status as string | undefined;
     const availability = (params.availability as string | undefined)
-      ?? (legacyStatus === "any" ? "any" : legacyStatus ? "enabled" : "any");
+      ?? (legacyStatus === "any" ? "any" : "enabled");
 
     try {
       const agentsCol = await col<AgentDoc>("agents");

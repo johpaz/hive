@@ -314,6 +314,12 @@ export async function handleChannelAction(
     } else {
       await channelManager.stopChannel(name, accountId);
     }
+    // Persist it: otherwise a stopped channel comes back on the next restart
+    // (and a started one is gone), while the UI keeps showing the old state.
+    await updateDoc<ChannelDoc>("channels", accountId, action === "start"
+      ? { active: true, enabled: true, status: "connecting" }
+      : { active: false, enabled: false, status: "disconnected" },
+    ).catch(() => { /* config-only account, no DB row */ });
     return addCorsHeaders(Response.json({ success: true }), req);
   } catch (error) {
     return addCorsHeaders(Response.json(
@@ -377,7 +383,8 @@ export async function handleUpdateChannelSettings(
 export async function handleToggleChannel(
   req: Request,
   addCorsHeaders: (r: Response, req: Request) => Response,
-  channelId: string
+  channelId: string,
+  channelManager?: any
 ): Promise<Response> {
   const body = await req.json().catch(() => ({}));
   const { active } = body;
@@ -386,9 +393,62 @@ export async function handleToggleChannel(
     return addCorsHeaders(Response.json({ success: false, error: "Missing active field", message: "Falta el campo 'active'" }, { status: 400 }), req);
   }
 
-  await updateDoc<ChannelDoc>("channels", channelId, { active: !!active, enabled: !!active }).catch(() => { /* not found */ })
+  const entry = await (await col<ChannelDoc>("channels")).get(channelId).catch(() => null);
+  await updateDoc<ChannelDoc>("channels", channelId, {
+    active: !!active,
+    enabled: !!active,
+    ...(active ? {} : { status: "disconnected" }),
+  }).catch(() => { /* not found */ })
+
+  // The switch used to only flip the flag in the DB, so a bot "turned off" kept
+  // answering until the next restart. Apply it to the live channel too.
+  if (channelManager && entry) {
+    const type = entry.doc.type;
+    try {
+      if (!active) {
+        await channelManager.removeChannel(type, channelId);
+      } else if (type !== "whatsapp") {
+        // WhatsApp needs an explicit QR link from the dialog, not a silent start.
+        const config = await loadChannelConfig(channelId);
+        await channelManager.removeChannel(type, channelId).catch(() => {});
+        channelManager.addChannel(type, channelId, config).catch((err: Error) => {
+          console.error(`[channels] Failed to start ${type}:${channelId}:`, err.message);
+        });
+      }
+    } catch (err) {
+      console.error(`[channels] Failed to apply toggle for ${channelId}:`, (err as Error).message);
+    }
+  }
 
   return addCorsHeaders(Response.json({ success: true, active, message: active ? `Canal "${channelId}" activado` : `Canal "${channelId}" desactivado` }), req);
+}
+
+/**
+ * Generic disconnect for Telegram/Discord/Slack/WebChat: stops the live channel,
+ * persists it as off and, if asked, wipes the stored credentials.
+ */
+export async function handleDisconnectChannel(
+  req: Request,
+  addCorsHeaders: (r: Response, req: Request) => Response,
+  channelId: string,
+  channelManager?: any
+): Promise<Response> {
+  const body = await req.json().catch(() => ({}));
+  const clearCredentials = body.clearCredentials === true;
+
+  const entry = await (await col<ChannelDoc>("channels")).get(channelId).catch(() => null);
+  if (!entry) {
+    return addCorsHeaders(Response.json({ success: false, error: "Channel not found" }, { status: 404 }), req);
+  }
+
+  try {
+    if (channelManager) await channelManager.removeChannel(entry.doc.type, channelId);
+    if (clearCredentials) await deleteChannelSecrets(channelId);
+    await updateDoc<ChannelDoc>("channels", channelId, { status: "disconnected", active: false, enabled: false });
+    return addCorsHeaders(Response.json({ success: true }), req);
+  } catch (error) {
+    return addCorsHeaders(Response.json({ success: false, error: (error as Error).message }, { status: 500 }), req);
+  }
 }
 
 export async function handleGetWhatsAppDetails(
@@ -401,9 +461,24 @@ export async function handleGetWhatsAppDetails(
     return addCorsHeaders(Response.json({ error: "Channel manager not available", status: 500 }), req);
   }
 
-  const details = channelManager.getWhatsAppDetails(channelId);
+  let details = channelManager.getWhatsAppDetails(channelId);
   if (!details) {
-    return addCorsHeaders(Response.json({ error: "WhatsApp channel not found", status: 404 }), req);
+    // Not instantiated (disconnected): answer from the stored config so the
+    // dialog shows the saved values instead of its defaults.
+    const exists = await (await col<ChannelDoc>("channels")).get(channelId);
+    if (!exists) {
+      return addCorsHeaders(Response.json({ error: "WhatsApp channel not found", status: 404 }), req);
+    }
+    const cfg = await loadChannelConfig(channelId);
+    details = {
+      status: "disconnected",
+      reconnectAttempts: 0,
+      reconnectMaxAttempts: (cfg.reconnectMaxAttempts as number) ?? 10,
+      acceptGroups: (cfg.acceptGroups as boolean) ?? false,
+      selfMessagesOnly: cfg.selfMessagesOnly !== false,
+      dmPolicy: cfg.dmPolicy,
+      allowFrom: (cfg.allowFrom as string[]) ?? [],
+    };
   }
 
   return addCorsHeaders(Response.json(details), req);
@@ -433,6 +508,13 @@ export async function handleDisconnectWhatsApp(
     if (typeof (channel as any).disconnect === "function") {
       await (channel as any).disconnect(clearSession === true);
     }
+    // Persist it: otherwise the channel comes back on the next restart and the
+    // UI keeps showing it as connected.
+    await updateDoc<ChannelDoc>("channels", channelId, {
+      status: "disconnected",
+      active: false,
+      enabled: false,
+    }).catch(() => { /* not found */ });
     return addCorsHeaders(Response.json({ success: true }), req);
   } catch (error) {
     return addCorsHeaders(Response.json({ success: false, error: (error as Error).message }, { status: 500 }), req);
@@ -466,12 +548,19 @@ export async function handleUpdateWhatsAppConfig(
   if (allowFrom !== undefined) merged.allowFrom = Array.isArray(allowFrom) ? allowFrom : [];
   await storeChannelConfig(channelId, merged);
 
-  // Restart the running channel so it picks up the new config immediately.
-  if (channelManager) {
-    try {
-      await channelManager.removeChannel("whatsapp", channelId);
-      await channelManager.addChannel("whatsapp", channelId, merged);
-    } catch { /* ignore restart errors */ }
+  // Apply live. Rebuilding the channel tore the socket down on every save, and two
+  // saves in a row (toggle + "Guardar Cambios") fought over the same session and
+  // dropped the connection.
+  const live = channelManager?.channels?.get?.(`whatsapp:${channelId}`);
+  if (live && typeof live.updateConfig === "function") {
+    live.updateConfig({
+      acceptGroups: merged.acceptGroups as boolean | undefined,
+      selfMessagesOnly: merged.selfMessagesOnly !== false,
+      dmPolicy: merged.dmPolicy as any,
+      allowFrom: (merged.allowFrom as string[]) ?? [],
+      reconnectMaxAttempts: merged.reconnectMaxAttempts as number | undefined,
+      reconnectBaseDelayMs: merged.reconnectBaseDelayMs as number | undefined,
+    });
   }
 
   return addCorsHeaders(Response.json({ success: true }), req);

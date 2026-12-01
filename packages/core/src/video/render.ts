@@ -54,6 +54,8 @@ export interface SceneGraphic {
   text: string
   /** Línea secundaria opcional (cargo, etiqueta de la cifra…). */
   sub: string
+  /** Segundo de la escena en que aparece (0 = al empezar). Sirve en clips largos: el gráfico entra cuando se habla de eso. */
+  at?: number
 }
 
 export interface GraphicsStyle {
@@ -95,7 +97,7 @@ export const DEFAULT_REEL_STYLE: ReelStyle = {
   transition: { type: "fade", duration: 0.4 },
   graphics: { enabled: true, accent: "#2563EB", progress_bar: false },
   trim: { enabled: true, lead: 0.2, tail: 0.35 },
-  music: { enabled: true, volume: 0.14, mood: "" },
+  music: { enabled: true, volume: 0.28, mood: "" },
 }
 
 const HEX = /^#[0-9a-fA-F]{6}$/
@@ -140,7 +142,8 @@ export function normalizeGraphic(i?: Partial<SceneGraphic> | null): SceneGraphic
   const kind = pick(i?.kind, GRAPHIC_KINDS, "none")
   const clean = (t: unknown, max: number) => (typeof t === "string" ? t.replace(/[{}\\]/g, "").replace(/[\n\r]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "")
   const text = clean(i?.text, 60)
-  return kind === "none" || !text ? { kind: "none", text: "", sub: "" } : { kind, text, sub: clean(i?.sub, 60) }
+  const at = Number(i?.at)
+  return kind === "none" || !text ? { kind: "none", text: "", sub: "" } : { kind, text, sub: clean(i?.sub, 60), ...(Number.isFinite(at) && at > 0 ? { at: Math.min(60, Math.round(at * 10) / 10) } : {}) }
 }
 
 // ─── ASS ─────────────────────────────────────────────────────────────────────
@@ -226,14 +229,16 @@ export function buildOverlayAss(spec: OverlaySpec, dims: { width: number; height
     const gr = g.enabled ? sc.graphic : undefined
     if (gr && gr.kind !== "none" && gr.text) {
       const t = esc(gr.kind === "title" || gr.kind === "cta" ? gr.text : gr.text)
-      if (gr.kind === "title") line(1, sc.start + 0.25, Math.min(sc.start + 3, end - 0.25), "GTitle", `{\\fad(250,250)\\move(${Math.round(W / 2)},${Math.round(H * 0.07)},${Math.round(W / 2)},${Math.round(H * 0.1)},0,300)}${t}`.replace("\\move", "\\an8\\move"))
+      // En un clip largo el gráfico entra en `at`; siempre deja al menos 1 s antes del final de la escena.
+      const gs = sc.start + Math.min(Math.max(0, gr.at ?? 0), Math.max(0, sc.duration - 1))
+      if (gr.kind === "title") line(1, gs + 0.25, Math.min(gs + 3, end - 0.25), "GTitle", `{\\fad(250,250)\\move(${Math.round(W / 2)},${Math.round(H * 0.07)},${Math.round(W / 2)},${Math.round(H * 0.1)},0,300)}${t}`.replace("\\move", "\\an8\\move"))
       if (gr.kind === "lower_third") {
-        const a = sc.start + 0.5, b = Math.min(sc.start + 4.2, end - 0.2)
+        const a = gs + 0.5, b = Math.min(gs + 4.2, end - 0.2)
         line(1, a, b, "GName", `{\\fad(250,250)\\move(${-Math.round(W * 0.4)},${Math.round(H * 0.7)},${mH},${Math.round(H * 0.7)},0,350)\\an1}${t}`)
         if (gr.sub) line(1, a + 0.1, b, "GRole", `{\\fad(250,250)\\move(${-Math.round(W * 0.4)},${Math.round(H * 0.7) + Math.round(base * 1.9)},${mH},${Math.round(H * 0.7) + Math.round(base * 1.9)},0,350)\\an1}${esc(gr.sub)}`)
       }
       if (gr.kind === "stat") {
-        const a = sc.start + 0.3, b = Math.min(sc.start + 3.6, end - 0.2)
+        const a = gs + 0.3, b = Math.min(gs + 3.6, end - 0.2)
         line(1, a, b, "GStat", `{\\an5\\pos(${Math.round(W / 2)},${Math.round(H * 0.38)})\\fad(150,250)\\fscx40\\fscy40\\t(0,260,\\fscx108\\fscy108)\\t(260,420,\\fscx100\\fscy100)}${t}`)
         if (gr.sub) line(1, a + 0.15, b, "GStatLabel", `{\\an5\\pos(${Math.round(W / 2)},${Math.round(H * 0.38) + Math.round(base * 2.4)})\\fad(200,250)}${esc(gr.sub)}`)
       }

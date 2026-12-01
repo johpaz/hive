@@ -210,6 +210,8 @@ export class ChannelManager {
             dmPolicy: (config.dmPolicy as "open" | "pairing" | "allowlist") ?? "allowlist",
             allowFrom: (config.allowFrom as string[]) ?? [],
             acceptGroups: (config.acceptGroups as boolean) ?? false,
+            // Without this the saved toggle was ignored and the channel always ran in self-only mode.
+            selfMessagesOnly: config.selfMessagesOnly !== false,
             reconnectMaxAttempts: (config.reconnectMaxAttempts as number) ?? 10,
             reconnectBaseDelayMs: (config.reconnectBaseDelayMs as number) ?? 5000,
           } as WhatsAppConfig);
@@ -374,7 +376,7 @@ export class ChannelManager {
     }
   }
 
-  getChannelStatus(type: string, accountId: string): { status: string; qrCode?: string } {
+  getChannelStatus(type: string, accountId: string): { status: string; qrCode?: string; error?: string } {
     const key = `${type}:${accountId}`;
     const channel = this.channels.get(key);
     if (!channel) return { status: "not_found" };
@@ -386,7 +388,7 @@ export class ChannelManager {
 
     if ("getState" in channel) {
       const state = (channel as any).getState();
-      return { status: state.status };
+      return { status: state.status, ...(state.error ? { error: state.error } : {}) };
     }
 
     return { status: channel.isRunning() ? "connected" : "disconnected" };

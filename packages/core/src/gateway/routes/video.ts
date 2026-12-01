@@ -86,7 +86,7 @@ export async function handleVideoProjects(req: Request, cors: Cors): Promise<Res
     try { return cors(Response.json({ ok: true, project: view(await applyAvatar(av[1], av[2], url.searchParams.get("character") || undefined)) }), req) }
     catch (err) { return fail(req, cors, err) }
   }
-  const m = url.pathname.match(/^\/api\/video\/projects(?:\/([^/]+))?(?:\/(approve|revoke|produce|redub|music)|\/characters\/([^/]+)\/(image|face))?$/)
+  const m = url.pathname.match(/^\/api\/video\/projects(?:\/([^/]+))?(?:\/(approve|revoke|produce|redub|voice|music)|\/characters\/([^/]+)\/(image|face))?$/)
   if (!m) return null
   const [, id, action, characterId, characterAction] = m
   try {
@@ -122,7 +122,9 @@ export async function handleVideoProjects(req: Request, cors: Cors): Promise<Res
       if (action === "approve") return cors(Response.json({ ok: true, project: view(await approveProject(id)) }), req)
       if (action === "revoke") return cors(Response.json({ ok: true, project: view(await revokeApproval(id)) }), req)
       if (action === "music") return cors(Response.json({ ok: true, project: view(await startMusic(id)) }, { status: 202 }), req)
-      if (action === "redub") return cors(Response.json({ ok: true, project: view(await startRedub(id)) }, { status: 202 }), req)
+      // «voice» = poner la voz y la música a lo que falta; «redub» = rehacer la voz de todas las escenas.
+      if (action === "voice") return cors(Response.json({ ok: true, project: view(await startRedub(id)) }, { status: 202 }), req)
+      if (action === "redub") return cors(Response.json({ ok: true, project: view(await startRedub(id, { force: true })) }, { status: 202 }), req)
       return cors(Response.json({ ok: true, project: view(await startProduction(id)) }, { status: 202 }), req)
     }
     if (req.method === "GET") return cors(Response.json({ project: view(await getProject(id)) }), req)

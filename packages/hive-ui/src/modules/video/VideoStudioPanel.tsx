@@ -641,8 +641,6 @@ function VoiceControls({ settings, onChange, voiceId, status, disabled, hideMode
         <div className="space-y-3 border-t border-white/10 pt-3">
           <Slider label="Volumen de la voz" value={settings.volume} min={0.5} max={2} step={0.05} format={pct} disabled={disabled}
             hint="Lo aplica Hive al mezclar con el clip (ElevenLabs no tiene volumen). Más de 100 % usa un limitador para no distorsionar." onChange={(v) => set({ volume: v })} />
-          {narration && <Slider label="Sonido ambiente del clip" value={settings.ambient_volume} min={0} max={1} step={0.05} format={pct} disabled={disabled}
-            hint="Qué tanto se oye el audio original del clip por debajo de la voz. 0 % deja solo la voz." onChange={(v) => set({ ambient_volume: v })} />}
         </div>
 
         <div className="space-y-1.5 border-t border-white/10 pt-3">
@@ -999,7 +997,7 @@ function FinishSection({ style, setStyle, identity, setIdentity, subtitles, onTo
             <p className="text-[11px] text-white/30">Gemini (Lyria) compone un instrumental según el tema del reel; queda bajito y se agacha solo cuando alguien habla. Cuesta unos US$0,08 por reel{hasMusic ? " (ya está compuesta: no se vuelve a cobrar)" : ""}.</p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <label className="flex items-center gap-2 text-[11px] text-white/60">Volumen
-                <input type="range" min={0.04} max={0.4} step={0.02} value={style.music.volume} disabled={locked} className="accent-blue-500"
+                <input type="range" min={0.04} max={0.6} step={0.02} value={style.music.volume} disabled={locked} className="accent-blue-500"
                   onChange={(e) => setStyle({ ...style, music: { ...style.music, volume: Number(e.target.value) } })} />
                 <span className="w-9 text-white/40">{Math.round(style.music.volume * 100)} %</span>
               </label>
@@ -1152,9 +1150,9 @@ function ProjectEditor({ project, status, avatars, onChange, onDeleted, onAvatar
     const ok = await swal.fire({
       title: "Aprobar costo y producir",
       html: `Se generarán <b>${c.pending_scenes}</b> clip(s) (${c.pending_seconds} s) a ${saved.resolution}` +
-        (c.looks_pending ? ` y <b>${c.looks_pending}</b> imagen(es) de escena con tu rostro de referencia` : "") + (c.music_usd ? ` y la música de fondo (Lyria)` : "") + `.<br/>` +
+        (c.looks_pending ? ` y <b>${c.looks_pending}</b> imagen(es) de escena con tu rostro de referencia` : "") + `.<br/>` +
         `Costo estimado: <b>${usd(c.total_usd)}</b>. Se cobra a tu saldo de Gemini y no se puede deshacer.` +
-        (c.dialogue_chars ? `<br/><small>Además, ElevenLabs descuenta ${c.dialogue_chars} caracteres de tu plan por la voz.</small>` : ""),
+        `<br/><small>El reel sale <b>mudo</b>: la voz de ElevenLabs y la música se ponen después, en el paso «Voz y música».</small>`,
       icon: "question", showCancelButton: true, confirmButtonText: "Aprobar y producir", cancelButtonText: "Cancelar",
     });
     if (!ok.isConfirmed) return;
@@ -1172,6 +1170,21 @@ function ProjectEditor({ project, status, avatars, onChange, onDeleted, onAvatar
     });
     if (!ok.isConfirmed) return;
     onChange(await videoApi.music(project.id));
+  });
+
+  /** Pone la voz y la música al reel mudo ya producido: el video no se toca ni se vuelve a pagar. */
+  const putVoice = () => run("voice", async () => {
+    const saved = dirty ? await save() : project;
+    const needMusic = saved.style.music.enabled && !saved.music;
+    const ok = await swal.fire({
+      title: "Poner voz y música",
+      html: `Se pone la voz a <b>${saved.cost.voice_pending}</b> escena(s), ajustada a los labios del clip original, y se arma <b>una sola pista de sonido</b> con la música bajo la voz.<br/>` +
+        `<b>No se vuelve a generar el video.</b>` + (needMusic ? `<br/>La música (Gemini Lyria) cuesta ≈ <b>${usd(0.08)}</b>.` : "") +
+        (saved.cost.dialogue_chars ? `<br/><small>ElevenLabs descuenta ${saved.cost.dialogue_chars} caracteres de tu plan por la voz.</small>` : ""),
+      icon: "question", showCancelButton: true, confirmButtonText: "Poner voz y música", cancelButtonText: "Cancelar",
+    });
+    if (!ok.isConfirmed) return;
+    onChange(await videoApi.voice(project.id));
   });
 
   /** Rehace solo la voz con el clip original de Gemini guardado: no se vuelve a pagar el video. */
@@ -1371,7 +1384,7 @@ function ProjectEditor({ project, status, avatars, onChange, onDeleted, onAvatar
         </div>
       </SectionCard>
 
-      <SectionCard step={3} title="Escenas" hint={`Cada escena es un clip de ${status.limits.min_clip_seconds} a ${status.limits.max_clip_seconds} s. El vestuario y la escenografía los propone el Director de video; puedes ajustarlos.`}
+      <SectionCard step={3} title="Escenas" hint={`Cada escena es un clip de ${status.limits.min_clip_seconds} a ${status.limits.max_clip_seconds} s; los clips largos (10 a 15 s) dan menos cortes y un personaje más consistente. El vestuario y la escenografía los propone el Director de video; puedes ajustarlos.`}
         action={
           <div className="flex flex-wrap gap-2">
           <button className={ghostBtn} disabled={locked || !scenes.some((s) => s.dialogue.trim())} title="Pone en cada escena con voz el efecto que le va según lo que dice"
@@ -1560,25 +1573,7 @@ function ProjectEditor({ project, status, avatars, onChange, onDeleted, onAvatar
         )}
         {project.final_artifact_id && !dirty && cost.pending_scenes === 0 ? (
           <div className="space-y-2">
-            <p className="text-sm text-emerald-300">Todos los clips están listos y el reel está terminado. Si cambias una escena, solo se vuelve a generar esa.</p>
-            {style.music.enabled && !locked && (
-              <div className="flex flex-wrap items-center gap-3">
-                <button className={primaryBtn} onClick={addMusic} disabled={busy === "music"}>
-                  {busy === "music" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-                  {project.music ? "Rehacer la música" : "Agregar música de fondo"}
-                </button>
-                <span className="text-[11px] text-white/30">{project.music ? "Usa el estilo y volumen de «Acabado». " : "Este reel aún no tiene música. "}Cuesta ≈ US$0,08; los clips no se regeneran.</span>
-              </div>
-            )}
-            {cost.redub_available > 0 && !locked && (
-              <div className="flex flex-wrap items-center gap-3">
-                <button className={primaryBtn} onClick={redub} disabled={busy === "redub"}>
-                  {busy === "redub" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-                  Rehacer la voz{cost.redub_stale > 0 ? ` (${cost.redub_stale} desactualizada${cost.redub_stale === 1 ? "" : "s"})` : ""}
-                </button>
-                <span className="text-[11px] text-white/30">Usa el clip original guardado: sin costo de video. {cost.redub_unavailable > 0 ? `${cost.redub_unavailable} escena(s) antiguas no se pueden rehacer sin volver a generarlas.` : ""}</span>
-              </div>
-            )}
+            <p className="text-sm text-emerald-300">Todos los clips están listos. El reel está terminado y sin sonido todavía: pon la voz y la música en el paso siguiente. Si cambias una escena, solo se vuelve a generar esa.</p>
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
@@ -1591,8 +1586,51 @@ function ProjectEditor({ project, status, avatars, onChange, onDeleted, onAvatar
         )}
       </SectionCard>
 
+      {project.final_artifact_id && !dirty && cost.pending_scenes === 0 && (
+        <SectionCard step={6} title="Voz y música" hint="El video se produce primero, sin audio. Aquí se pone la voz que elegiste (sincronizada con los labios) y la música, en una sola pista al final.">
+          {(() => {
+            const talking = project.scenes.filter((s) => s.dialogue.trim());
+            const voices = new Map<string, string>();
+            for (const s of talking) {
+              const c = project.characters.find((x) => s.character_ids.includes(x.id));
+              const who = c ? { n: c.name || "Personaje", v: c.voice_name ?? (c.voice_id ? "voz de ElevenLabs" : null) } : { n: "Narrador", v: project.narrator ? (project.narrator.voice_name ?? "voz de ElevenLabs") : null };
+              voices.set(who.n, who.v ?? "sin voz de ElevenLabs: se usará la de Gemini");
+            }
+            const pending = cost.voice_pending;
+            return (
+              <div className="space-y-3">
+                {talking.length === 0 ? (
+                  <p className="text-xs text-white/40">Este reel no tiene diálogo ni voz en off: solo se le puede poner música.</p>
+                ) : (
+                  <ul className="space-y-1 text-xs text-white/60">
+                    {[...voices.entries()].map(([n, v]) => <li key={n}><b className="text-white/80">{n}</b>: {v}</li>)}
+                    <li className="text-white/30">La voz se elige en el paso 2 (Personajes). Con «Gemini habla» los labios se mueven con la línea y tu voz se ajusta palabra por palabra.</li>
+                  </ul>
+                )}
+                <div className="flex flex-wrap items-center gap-3">
+                  <button className={primaryBtn} onClick={putVoice} disabled={locked || busy === "voice" || (pending === 0 && (!!project.music || !style.music.enabled))}>
+                    {busy === "voice" || locked ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+                    {locked ? "Trabajando…" : pending > 0 ? `Poner voz y música (${pending} escena${pending === 1 ? "" : "s"})` : !project.music && style.music.enabled ? "Poner la música" : "Voz y música al día"}
+                  </button>
+                  {cost.redub_available > 0 && !locked && (
+                    <button className={ghostBtn} onClick={redub} disabled={busy === "redub"}>{busy === "redub" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Rehacer toda la voz</button>
+                  )}
+                  {style.music.enabled && project.music && !locked && (
+                    <button className={ghostBtn} onClick={addMusic} disabled={busy === "music"}>{busy === "music" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Rehacer la música</button>
+                  )}
+                </div>
+                <p className="text-[11px] text-white/30">
+                  Sin costo de video. {style.music.enabled && !project.music ? "La música (Lyria) cuesta ≈ US$0,08 una sola vez. " : ""}
+                  {cost.redub_unavailable > 0 ? `${cost.redub_unavailable} escena(s) antiguas no se pueden rehacer sin volver a generarlas.` : ""}
+                </p>
+              </div>
+            );
+          })()}
+        </SectionCard>
+      )}
+
       {project.final_artifact_id && (
-        <SectionCard step={6} title="Reel terminado">
+        <SectionCard step={7} title="Reel terminado">
           {(() => {
             // Avisos de la última producción (p. ej. «no se pudo cambiar la voz»): se muestran aquí para que no pasen desapercibidos.
             const acts = project.activity;

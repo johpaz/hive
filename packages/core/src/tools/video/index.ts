@@ -53,6 +53,9 @@ function summarize(p: VideoProjectDoc) {
     estimated_cost_usd: cost.total_usd,
     cost_breakdown: { clips_usd: cost.estimated_usd, scene_images_usd: cost.images_usd, scene_images: cost.looks_pending },
     dialogue_chars: cost.dialogue_chars,
+    // El reel sale mudo: la voz y la música las pone la persona al final («Poner voz y música»). music_usd se cobra entonces, aparte.
+    voice_pending_scenes: cost.voice_pending,
+    music_usd_when_added: cost.music_usd,
     spent_usd: p.spent_usd,
     cost_approved: p.approved_cost_usd !== null,
     final_path: p.final_path,
@@ -79,15 +82,15 @@ async function guarded(fn: () => Promise<object>): Promise<object> {
 const sceneSchema = {
   type: "object",
   properties: {
-    seconds: { type: "number", description: "Duración del clip, 3 a 15 s (10 si usa dos personajes)." },
-    prompt: { type: "string", description: "Qué se ve y qué pasa: sujeto, acción, cámara, luz, ambiente y, si hay voz o sonido, qué se oye." },
+    seconds: { type: "number", description: "Duración de la escena. Un clip de video: de 8 a 15 s (10 si usa dos personajes); prefiere pocos clips largos a muchos cortos, para menos cortes y mejor consistencia. Tarjetas e imágenes pueden durar 3 a 8 s." },
+    prompt: { type: "string", description: "Qué se ve y qué pasa: sujeto, acción, cámara, luz y ambiente. NO describas música ni sonido: la voz y la música se ponen al final." },
     character_ids: { type: "array", items: { type: "string" }, description: "Ids de personajes que salen (máximo 2)." },
     wardrobe: { type: "string", description: "Vestuario del personaje en ESTA escena (prendas, colores, accesorios). Decídelo tú según el guion y el tono; el rostro no cambia." },
     setting: { type: "string", description: "Escenografía y ambiente de ESTA escena (lugar, época, decorado, luz, clima). Decídelo tú según el guion." },
     graphic: {
       type: "object",
       description: "Gráfico animado sobre la escena: kind = title (gancho arriba, primera escena), lower_third (nombre en text y cargo en sub, cuando un personaje aparece), stat (cifra grande en text y su significado en sub; solo con datos reales) o cta (llamada a la acción abajo, última escena); none si no aporta. text corto (máx. 32 caracteres).",
-      properties: { kind: { type: "string", enum: ["none", "title", "lower_third", "stat", "cta"] }, text: { type: "string" }, sub: { type: "string" } },
+      properties: { kind: { type: "string", enum: ["none", "title", "lower_third", "stat", "cta"] }, text: { type: "string" }, sub: { type: "string" }, at: { type: "number", description: "Segundo de la escena en que entra el gráfico (útil en clips largos); 0 = al empezar." } },
     },
     fx: { type: "string", enum: [...VOICE_FX_IDS], description: "Efecto de voz de ESTA escena (gratis, se aplica al armar el audio): studio = micrófono de estudio, podcast, intimate = micrófono pegado/susurro, radio = noticiero, telephone = llamada, megaphone, cinematic = tráiler, hall = eco de sala, none. Si no lo pones, usa el del personaje o narrador. Cada escena trae suggested_voice_fx en video_project_status." },
     source: {

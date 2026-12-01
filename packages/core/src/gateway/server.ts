@@ -99,7 +99,7 @@ import {
   handleGetCronStatus,
   handleGetCronChannels,
 } from "./routes/cron-api";
-import { handleGetChannels, handleGetChannelConfig, handleActivateChannel, handleDeactivateChannel, handleCreateChannel, handleGetChannelAccount, handleUpdateChannelAccount, handleDeleteChannelAccount, handleChannelAction, handleUpdateChannelSettings, handleToggleChannel, handleGetChannelStatus, handleReconnectChannel, handleGetWhatsAppDetails, handleDisconnectWhatsApp, handleUpdateWhatsAppConfig } from "./routes/channels";
+import { handleGetChannels, handleGetChannelConfig, handleActivateChannel, handleDeactivateChannel, handleCreateChannel, handleGetChannelAccount, handleUpdateChannelAccount, handleDeleteChannelAccount, handleChannelAction, handleUpdateChannelSettings, handleToggleChannel, handleDisconnectChannel, handleGetChannelStatus, handleReconnectChannel, handleGetWhatsAppDetails, handleDisconnectWhatsApp, handleUpdateWhatsAppConfig } from "./routes/channels";
 import { handleGetMcpServers, handleGetMcpServerDetail, handleCreateMcpServer, handleUpdateMcpServer, handleDeleteMcpServer, handleToggleMcpServer, handleGetMCPServerTools } from "./routes/mcp";
 import { handleGetModels, handleCreateModel, handleToggleModel, handleGetModelsConfig, handleUpdateModelsConfig, handleDeleteModel, handleUpdateModel } from "./routes/models";
 import { handleGetVoiceProviders, handleGetConfiguredVoiceProviders, handleSaveVoiceProviderKey, handleTestVoice, handleGetChannelVoice, handleUpdateChannelVoice, handleGetVoiceProviderVoices } from "./routes/voice";
@@ -1870,7 +1870,15 @@ export async function startGateway(
         if (url.pathname.match(/^\/api\/channels\/[^/]+\/toggle$/)) {
           const channelId = url.pathname.split("/")[3];
           if (req.method === "POST") {
-            return await handleToggleChannel(req, addCorsHeaders, channelId);
+            return await handleToggleChannel(req, addCorsHeaders, channelId, channelManager);
+          }
+        }
+
+        // POST /api/channels/:id/disconnect — generic stop + persist (+ optional credential wipe)
+        if (url.pathname.match(/^\/api\/channels\/[^/]+\/disconnect$/) && req.method === "POST") {
+          {
+            const channelId = url.pathname.split("/")[3];
+            return await handleDisconnectChannel(req, addCorsHeaders, channelId, channelManager);
           }
         }
 

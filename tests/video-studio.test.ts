@@ -1,6 +1,6 @@
 process.env.HIVE_DB_PATH = ":memory:";
 
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
@@ -12,7 +12,7 @@ import { deleteProviderApiKey } from "../packages/core/src/storage/crypto";
 import { syncVideoCapabilities, VIDEO_AGENT_ID } from "../packages/core/src/storage/video-capabilities";
 import {
   StudioError, approveProject, clearCharacterFace, createProject, generateCharacterImage, getProject, projectCost, setCharacterFace,
-  startProduction, updateProject,
+  startProduction, startRedub, updateProject,
 } from "../packages/core/src/video/studio";
 import { concatClips } from "../packages/core/src/video/studio";
 import {
@@ -30,6 +30,14 @@ async function mkProject(input: Parameters<typeof createProject>[0]) {
   return p;
 }
 
+/**
+ * El estudio produce primero el VIDEO (clips sin audio) y la voz y la música se ponen después, en un segundo paso que la persona pide
+ * al elegir su voz. Estos tests miden el resultado de los dos pasos juntos.
+ */
+async function produceThenVoice(id: string, opts: any) {
+  await startProduction(id, opts);
+  return startRedub(id, opts);
+}
 
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(300, 7)]);
 const MP4 = Buffer.concat([Buffer.from("AAAAGGZ0eXBtcDQy", "base64"), Buffer.alloc(2000, 1)]);
@@ -350,10 +358,12 @@ describe("voz con ElevenLabs", () => {
     const c = await updateProject(p.id, { characters: [{ name: "Ana", description: "x", voice_id: "v", voice_settings: { mode: "narration", volume: 1.5, ambient_volume: 0.1 } }] });
     await updateProject(p.id, { scenes: [{ seconds: 3, prompt: "Ana", character_ids: [c.characters[0].id], dialogue: "Hola" }] });
     await approveProject(p.id);
-    let gains: any;
-    await startProduction(p.id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true,
-      voice: { enabled: true, synthesize: async () => ({ bytes: new Uint8Array(3) }), mix: async (clip, _v, g) => { gains = g; return clip; } } });
-    expect(gains).toEqual({ voiceGain: 1.5, ambientGain: 0.1 });
+    // La voz va a su propia pista y el volumen se aplica al armar la pista maestra (el ambiente de Gemini ya no existe en el reel).
+    let spec: any;
+    await produceThenVoice(p.id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true,
+      voice: { enabled: true, synthesize: async () => ({ bytes: new Uint8Array(3) }) },
+      audioMaster: async (sp: any) => { spec = sp; return new Uint8Array(3); }, mux: async (v: Uint8Array) => v });
+    expect(spec.scenes[0].gain).toBe(1.5);
   });
 
   test.skipIf(!Bun.which("ffmpeg"))("mixDialogue: más volumen de voz suena más fuerte y 0 de ambiente deja solo la voz", async () => {
@@ -409,8 +419,8 @@ describe("voz con ElevenLabs", () => {
     await updateProject(p.id, { scenes: [{ seconds: 3, prompt: "Ana habla", character_ids: [withChar.characters[0].id], dialogue: "[whispering] Hola" }] });
     await approveProject(p.id);
     let got: any;
-    await startProduction(p.id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true,
-      voice: { enabled: true, synthesize: async (i) => { got = i; return { bytes: new Uint8Array(3) }; }, mix: async (c) => c } });
+    await produceThenVoice(p.id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true,
+      voice: { enabled: true, synthesize: async (i: any) => { got = i; return { bytes: new Uint8Array(3) }; }, mix: async (c) => c } });
     expect(got.settings).toMatchObject({ model_id: "eleven_multilingual_v2", speed: 1.15 });
     expect(got.text).toBe("[whispering] Hola");
   });
@@ -484,9 +494,9 @@ describe("voz con ElevenLabs", () => {
     ] });
     await approveProject(p.id);
     const spoken: string[] = [];
-    const done = await startProduction(p.id, {
+    const done = await produceThenVoice(p.id, {
       fetchImpl: fakeFetch, concat: fakeConcat, wait: true,
-      voice: { enabled: true, synthesize: async ({ voiceId, text }) => { spoken.push(`${voiceId}:${text}`); return { bytes: new Uint8Array(3) }; }, mix: async (clip) => clip },
+      voice: { enabled: true, synthesize: async ({ voiceId, text }: any) => { spoken.push(`${voiceId}:${text}`); return { bytes: new Uint8Array(3) }; }, mix: async (clip) => clip },
     });
     expect(done.status).toBe("done");
     expect(spoken).toEqual(["voz-ana:Bienvenidos a mi canal"]);
@@ -622,7 +632,7 @@ describe("voz sincronizada con los labios, subtítulos y narración en vivo", ()
     const id = await talkingProject();
     expect((await getProject(id)).characters[0].voice_settings.mode).toBe("sync");
     const { seen, ...hooks } = stubs();
-    const done = await startProduction(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks });
+    const done = await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks });
     expect(done.status).toBe("done");
     // Omni recibe la orden de HABLAR con labios sincronizados, sin etiquetas de audio y sin la orden de callar
     const input = calls.find((c) => c.url.endsWith("/interactions"))!.body.input;
@@ -640,8 +650,9 @@ describe("voz sincronizada con los labios, subtítulos y narración en vivo", ()
     expect(seen.warp[0].from).toEqual(OWN);
     expect(seen.warp[0].to).toEqual(WORDS(0));
     expect(seen.warp[0].total).toBe(3);
-    expect(seen.replace[0]).toMatchObject({ gain: 1.4 });
-    expect(seen.replace[0].audio).toEqual(WARPED);
+    // el clip de la escena va SIN audio y la voz queda en su propia pista (alineada a los labios)
+    expect(readFileSync(done.scenes[0].voice_path!)).toEqual(Buffer.from(WARPED));
+    expect(done.scenes[0].voice_path).not.toBe(done.scenes[0].path);
     // los subtítulos usan los tiempos de los labios (los de Gemini), sin la etiqueta
     expect(done.scenes[0].captions).toEqual(WORDS(0));
     expect(seen.align[0].text).toBe("Hola mundo");
@@ -650,19 +661,19 @@ describe("voz sincronizada con los labios, subtítulos y narración en vivo", ()
   test("modo cambio de voz: Gemini habla y ElevenLabs convierte esa voz con el voice changer", async () => {
     const id = await talkingProject({ voice: true, mode: "convert" });
     const { seen, ...hooks } = stubs();
-    const done = await startProduction(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks });
+    const done = await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks });
     expect(done.status).toBe("done");
     expect(seen.synth).toHaveLength(0);
     expect(seen.convert).toHaveLength(2);
     expect(seen.convert[0]).toMatchObject({ voiceId: "voz-ana", settings: { stability: 1, volume: 1.4 } });
-    expect(seen.replace[0].audio).toEqual(CONVERTED);
+    expect(readFileSync(done.scenes[0].voice_path!)).toEqual(Buffer.from(CONVERTED));
     expect(done.scenes[0].captions).toEqual(WORDS(0));
   });
 
   test("con distinto número de palabras entre la voz y los labios se ajusta el habla completa", async () => {
     const id = await talkingProject();
     const { seen, ...hooks } = stubs({ synthTimed: async () => ({ bytes: TTS, words: [{ text: "Hola", start: 0, end: 1 }] }) });
-    await startProduction(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks });
+    await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks });
     expect(seen.warp[0].from).toHaveLength(1);
     expect(seen.warp[0].to).toEqual(WORDS(0)); // dos palabras: la función de ajuste decide
   });
@@ -670,8 +681,8 @@ describe("voz sincronizada con los labios, subtítulos y narración en vivo", ()
   test("los subtítulos se graban al unir, con los tiempos de cada escena desplazados por la transición", async () => {
     const id = await talkingProject();
     const { seen, ...hooks } = stubs();
-    const done = await startProduction(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks });
-    expect(seen.join).toHaveLength(1); // transición por omisión: fundido de 0,4 s
+    const done = await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks });
+    expect(seen.join).toHaveLength(2); // una vez al terminar el video (mudo) y otra al poner la voz; transición por omisión: fundido de 0,4 s
     expect(seen.join[0].t).toMatchObject({ type: "fade", duration: 0.4 });
     expect(seen.burn).toHaveLength(1); // una sola vez, no por clip
     const spec = seen.burn[0];
@@ -691,7 +702,7 @@ describe("voz sincronizada con los labios, subtítulos y narración en vivo", ()
     expect(p0.style).toEqual({
       subtitles: { preset: "classic", position: "bottom", size: "m", uppercase: false, color: "#FFFFFF", highlight: "#FACC15", font: "montserrat" },
       transition: { type: "fade", duration: 0.4 }, graphics: { enabled: true, accent: "#2563EB", progress_bar: false },
-      trim: { enabled: false, lead: 0.2, tail: 0.35 }, music: { enabled: false, volume: 0.14, mood: "" },
+      trim: { enabled: false, lead: 0.2, tail: 0.35 }, music: { enabled: false, volume: 0.28, mood: "" },
     });
     const p1 = await updateProject(id, { style: {
       subtitles: { preset: "karaoke", position: "middle", size: "l", uppercase: true, color: "#ffffff", highlight: "#ff00aa", font: "serif" },
@@ -707,15 +718,15 @@ describe("voz sincronizada con los labios, subtítulos y narración en vivo", ()
     // llega al render
     await updateProject(id, { style: { subtitles: { preset: "pop", highlight: "#00FF00" }, graphics: { progress_bar: true } } });
     const { seen, ...hooks } = stubs();
-    await startProduction(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks });
-    expect(seen.burn[0].subtitles).toMatchObject({ preset: "pop", highlight: "#00FF00" });
+    await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks });
+    expect(seen.burn.at(-1).subtitles).toMatchObject({ preset: "pop", highlight: "#00FF00" });
     expect(seen.burn[0].graphics).toMatchObject({ enabled: true, progress_bar: true });
   });
 
   test("gráficos por escena: se normalizan, se guardan y cambiarlos NO invalida el clip ni cuesta", async () => {
     const id = await talkingProject();
     const first = stubs();
-    await startProduction(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...first });
+    await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...first });
     const done = await getProject(id);
     const cid = done.characters[0].id;
     const plain = (i: number) => ({ id: done.scenes[i].id, seconds: 3, prompt: done.scenes[i].prompt, character_ids: [cid], dialogue: done.scenes[i].dialogue });
@@ -732,7 +743,7 @@ describe("voz sincronizada con los labios, subtítulos y narración en vivo", ()
     expect(none.scenes[0].graphic).toEqual({ kind: "none", text: "", sub: "" });
     calls = [];
     const second = stubs();
-    const redone = await startProduction(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...second });
+    const redone = await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...second });
     expect(redone.status).toBe("done");
     expect(calls).toHaveLength(0);
     expect(second.seen.burn[0].scenes[1].graphic).toMatchObject({ kind: "cta", text: "Comenta" });
@@ -743,14 +754,14 @@ describe("voz sincronizada con los labios, subtítulos y narración en vivo", ()
     const a = await talkingProject();
     await updateProject(a, { style: { transition: { type: "none" } } });
     const sa = stubs();
-    const doneA = await startProduction(a, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...sa });
+    const doneA = await produceThenVoice(a, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...sa });
     expect(sa.seen.join).toHaveLength(0);
     expect(sa.seen.burn[0].scenes[1].start).toBeCloseTo(3); // sin solape
     expect(doneA.activity.at(-1)!.text).not.toContain("transiciones");
 
     const b = await talkingProject();
     const sb = stubs();
-    const doneB = await startProduction(b, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...sb, join: async () => { throw new Error("sin xfade"); } });
+    const doneB = await produceThenVoice(b, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...sb, join: async () => { throw new Error("sin xfade"); } });
     expect(doneB.status).toBe("done");
     expect(doneB.activity.some((x) => x.kind === "warn" && x.text.includes("No se pudieron aplicar las transiciones") && x.text.includes("sin xfade"))).toBe(true);
     expect(sb.seen.burn[0].scenes[1].start).toBeCloseTo(3); // el corte directo no solapa
@@ -760,7 +771,7 @@ describe("voz sincronizada con los labios, subtítulos y narración en vivo", ()
   test("cambiar los subtítulos rehace solo la unión: sin costo y sin tocar los clips", async () => {
     const id = await talkingProject();
     const first = stubs();
-    await startProduction(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, voice: first.voice, burn: first.burn, duration: first.duration });
+    await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, voice: first.voice, burn: first.burn, duration: first.duration });
     const off = await updateProject(id, { subtitles: false });
     expect(off.subtitles).toBe(false);
     expect(off.final_path).toBeNull();
@@ -768,7 +779,7 @@ describe("voz sincronizada con los labios, subtítulos y narración en vivo", ()
     expect(projectCost(off).total_usd).toBe(0);
     calls = [];
     const second = stubs();
-    const redone = await startProduction(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, voice: second.voice, burn: second.burn, duration: second.duration });
+    const redone = await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, voice: second.voice, burn: second.burn, duration: second.duration });
     expect(redone.status).toBe("done");
     expect(calls).toHaveLength(0); // ni imágenes ni video ni voz
     expect(second.seen.burn).toHaveLength(0); // sin subtítulos
@@ -778,7 +789,7 @@ describe("voz sincronizada con los labios, subtítulos y narración en vivo", ()
   test("si grabar los subtítulos falla, el reel se entrega sin ellos y se avisa", async () => {
     const id = await talkingProject();
     const { seen, ...hooks } = stubs();
-    const done = await startProduction(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks, burn: async () => { throw new Error("sin libass"); } });
+    const done = await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks, burn: async () => { throw new Error("sin libass"); } });
     expect(done.status).toBe("done");
     expect(done.final_path).toBeTruthy();
     expect(done.activity.some((a) => a.kind === "warn" && a.text.includes("El reel se entrega sin ellos") && a.text.includes("sin libass"))).toBe(true);
@@ -791,7 +802,7 @@ describe("voz sincronizada con los labios, subtítulos y narración en vivo", ()
     await updateProject(id, { style: { trim: { enabled: true } } });
     const cuts: Array<[number, number]> = [];
     const { seen, ...hooks } = stubs({ synthTimed: async () => ({ bytes: TTS, words: [{ text: "Hola", start: 1.2, end: 1.6 }, { text: "mundo", start: 1.7, end: 2.0 }] }) });
-    const done = await startProduction(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks, trim: async (_s: string, _o: string, a: number, b: number) => { cuts.push([a, b]); } });
+    const done = await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks, trim: async (_s: string, _o: string, a: number, b: number) => { cuts.push([a, b]); } });
     expect(done.status).toBe("done");
     expect(cuts).toHaveLength(2);
     const w = done.scenes[0].captions;
@@ -806,7 +817,7 @@ describe("voz sincronizada con los labios, subtítulos y narración en vivo", ()
   test("si poner tu voz ajustada falla, se conserva la voz de Gemini, se avisa y la escena no falla", async () => {
     const id = await talkingProject();
     const { seen, ...hooks } = stubs({ synthTimed: async () => { throw new Error("sin permiso de texto a voz"); } });
-    const done = await startProduction(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks });
+    const done = await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks });
     expect(done.status).toBe("done");
     expect(done.scenes.every((s) => s.status === "done")).toBe(true);
     const warns = done.activity.filter((a) => a.kind === "warn");
@@ -819,7 +830,7 @@ describe("voz sincronizada con los labios, subtítulos y narración en vivo", ()
   test("si el cambio de voz falla (modo cambio de voz), se conserva la voz de Gemini y se avisa", async () => {
     const id = await talkingProject({ voice: true, mode: "convert" });
     const { seen, ...hooks } = stubs({ convert: async () => { throw new Error("plan sin voice changer"); } });
-    const done = await startProduction(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks });
+    const done = await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks });
     expect(done.status).toBe("done");
     const warns = done.activity.filter((a) => a.kind === "warn");
     expect(warns[0].text).toContain("No se pudo cambiar la voz");
@@ -829,7 +840,7 @@ describe("voz sincronizada con los labios, subtítulos y narración en vivo", ()
   test("sin alineado de ElevenLabs, los tiempos salen de la detección del habla", async () => {
     const id = await talkingProject({ voice: false });
     const { seen, ...hooks } = stubs({ align: async () => { throw new Error("sin forced-alignment"); } });
-    const done = await startProduction(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks });
+    const done = await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks });
     expect(seen.convert).toHaveLength(0); // sin voz asignada no se cambia nada
     expect(seen.synth).toHaveLength(0);
     const w = done.scenes[0].captions;
@@ -842,7 +853,7 @@ describe("voz sincronizada con los labios, subtítulos y narración en vivo", ()
     const id = await talkingProject();
     const { seen, ...hooks } = stubs();
     const told: Array<{ kind: string; scene: number | null; label: string }> = [];
-    const done = await startProduction(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, narrate: (n) => { told.push(n); }, ...hooks });
+    const done = await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, narrate: (n) => { told.push(n); }, ...hooks });
     const texts = done.activity.map((a) => a.text);
     expect(texts[0]).toContain("Empiezo a producir 2 de 2 escenas");
     expect(texts.some((t) => t.startsWith("Escena 1 de 2 · Gemini está grabando el clip de 3 s con el personaje hablando"))).toBe(true);
@@ -978,7 +989,7 @@ describe("música de fondo (Lyria)", () => {
     const id = await reel();
     const c = projectCost(await getProject(id));
     expect(c.music_usd).toBeCloseTo(0.08, 4);
-    expect(c.total_usd).toBeCloseTo(c.estimated_usd + c.images_usd + 0.08, 4);
+    expect(c.total_usd).toBeCloseTo(c.estimated_usd + c.images_usd, 4); // la música se pide aparte, al poner la voz y la música
     await updateProject(id, { style: { music: { enabled: false } } });
     expect(projectCost(await getProject(id)).music_usd).toBe(0);
   });
@@ -995,7 +1006,7 @@ describe("música de fondo (Lyria)", () => {
       musicMix: async (r: Uint8Array, path: string, o: { volume: number }) => { mixes.push({ path, volume: o.volume }); return new Uint8Array(Buffer.concat([r, Buffer.from("MUSIC")])); },
       burn: async (r: Uint8Array) => r,
     };
-    const done = await startProduction(id, hooks);
+    const done = await produceThenVoice(id, hooks);
     expect(done.status).toBe("done");
     expect(prompts).toHaveLength(1);
     expect(prompts[0]).toContain("Instrumental only, no vocals");
@@ -1013,7 +1024,7 @@ describe("música de fondo (Lyria)", () => {
   test("si Lyria falla, el reel se entrega sin música y se avisa", async () => {
     const id = await reel();
     await approveProject(id);
-    const done = await startProduction(id, {
+    const done = await produceThenVoice(id, {
       fetchImpl: fakeFetch, concat: fakeConcat, wait: true, duration: async () => 3,
       musicGen: async () => { throw new Error("sin saldo"); }, burn: async (r: Uint8Array) => r,
     });
@@ -1109,7 +1120,7 @@ describe("pista de audio maestra (el sonido se arma una sola vez al final)", () 
     expect(done.activity.some((a) => a.kind === "warn")).toBe(false);
   });
 
-  test("si armar el audio final falla, se usa el método anterior y se avisa; el reel no se pierde", async () => {
+  test("si armar el audio final falla, el reel se entrega sin sonido y se avisa; el reel no se pierde", async () => {
     const id = await reel();
     const { MasterAudioError } = await import("../packages/core/src/video/audio-master");
     const joins: Array<{ audio?: boolean }> = [];
@@ -1120,8 +1131,9 @@ describe("pista de audio maestra (el sonido se arma una sola vez al final)", () 
     });
     expect(done.status).toBe("done");
     expect(done.final_path).toBeTruthy();
-    expect(joins).toEqual([{ audio: false }, { audio: true }]);
-    expect(done.activity.some((a) => a.kind === "warn" && a.text.includes("método anterior") && a.text.includes("sin memoria"))).toBe(true);
+    // los clips van sin audio: no hay método anterior que valga, el reel se entrega mudo y se avisa
+    expect(joins).toEqual([{ audio: false }, { audio: false }]);
+    expect(done.activity.some((a) => a.kind === "warn" && a.text.includes("sin sonido") && a.text.includes("sin memoria"))).toBe(true);
   });
 
   test.skipIf(!Bun.which("ffmpeg"))("buildMasterAudio + muxAudio (ffmpeg real): un solo AAC, largo exacto, voz mono sin perder nivel y música bajo la voz", async () => {
@@ -1154,6 +1166,112 @@ describe("pista de audio maestra (el sonido se arma una sola vez al final)", () 
       // la normalización final (−15 LUFS, pico máx. −1.5 dB) puede subir un clip muy bajo, pero nunca lo baja ni lo deja pegado al techo
       expect(res).toBeGreaterThan(src - 2);
       expect(res).toBeLessThan(-0.5);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+});
+
+describe("video primero, voz y música después", () => {
+  async function talkingReel() {
+    const p = await mkProject({ userId: "u1", title: "Dos pasos", targetSeconds: 6, resolution: "360p" });
+    const c = await updateProject(p.id, { characters: [{ name: "Ana", description: "presentadora", voice_id: "voz-ana", voice_settings: { volume: 1.3 } }] });
+    const cid = c.characters[0].id;
+    await updateProject(p.id, { scenes: [{ seconds: 3, prompt: "Ana saluda", character_ids: [cid], dialogue: "Hola mundo" }, { seconds: 3, prompt: "Paisaje" }] });
+    await updateProject(p.id, { style: { trim: { enabled: false } } });
+    await approveProject(p.id);
+    return p.id;
+  }
+  const voiceHooks = () => ({
+    enabled: true,
+    extract: async () => new Uint8Array(Buffer.alloc(300, 4)),
+    synthTimed: async () => ({ bytes: new Uint8Array(Buffer.alloc(400, 3)), words: [{ text: "Hola", start: 0, end: 0.4 }, { text: "mundo", start: 0.5, end: 1.1 }] }),
+    warp: async () => new Uint8Array(Buffer.alloc(600, 7)),
+    align: async () => [{ text: "Hola", start: 0.5, end: 0.9 }, { text: "mundo", start: 1, end: 1.6 }],
+    span: async () => ({ start: 0.5, end: 1.6, duration: 3 }),
+  });
+
+  test("la producción entrega clips SIN audio: nada de voz, subtítulos ni música hasta el segundo paso", async () => {
+    const id = await talkingReel();
+    const stripped: number[] = [];
+    let masters = 0;
+    const done = await startProduction(id, {
+      fetchImpl: fakeFetch, concat: fakeConcat, wait: true, duration: async () => 3, burn: async (r: Uint8Array) => r,
+      strip: async (b: Uint8Array) => { stripped.push(b.length); return new Uint8Array(Buffer.from("SILENT")); },
+      voice: voiceHooks(), audioMaster: undefined, mux: async (v: Uint8Array) => { masters++; return v; },
+    });
+    expect(done.status).toBe("done");
+    expect(stripped).toHaveLength(2); // cada clip pasa por «quitar audio»
+    expect(readFileSync(done.scenes[0].path!).toString()).toBe("SILENT");
+    expect(done.scenes[0].raw_path).toBeTruthy(); // el original con el habla de Gemini se guarda solo como referencia de labios
+    expect(done.scenes[0].voice_path).toBeNull();
+    expect(done.scenes[0].captions).toEqual([]);
+    expect(masters).toBe(0);
+    expect(done.final_path).toBeTruthy(); // reel mudo ya previsualizable
+    expect(done.activity.some((a) => a.text.includes("voz"))).toBe(false);
+    expect(projectCost(done).voice_pending).toBe(1);
+    // ElevenLabs no se llamó
+    expect(calls.some((c) => c.url.includes("elevenlabs"))).toBe(false);
+  });
+
+  test("«Poner voz y música»: la voz va en su propia pista, la maestra solo lleva voz (con su volumen) y música, y el video no se vuelve a generar", async () => {
+    const id = await talkingReel();
+    const base = { fetchImpl: fakeFetch, concat: fakeConcat, wait: true as const, duration: async () => 3, burn: async (r: Uint8Array) => r };
+    await startProduction(id, { ...base, strip: async (b: Uint8Array) => b });
+    const clipCalls = calls.filter((c) => c.url.endsWith("/interactions")).length;
+    const specs: any[] = [];
+    const done = await startRedub(id, {
+      ...base, voice: voiceHooks(),
+      audioMaster: async (sp: any) => { specs.push(sp); return new Uint8Array(Buffer.from("AUDIO")); }, mux: async (v: Uint8Array) => v,
+    });
+    expect(done.status).toBe("done");
+    expect(calls.filter((c) => c.url.endsWith("/interactions")).length).toBe(clipCalls); // sin video nuevo
+    const s0 = done.scenes[0];
+    expect(s0.voice_path).toBeTruthy();
+    expect(readFileSync(s0.voice_path!).length).toBe(600);
+    expect(s0.captions).toHaveLength(2);
+    expect(projectCost(done).voice_pending).toBe(0);
+    const sp = specs.at(-1);
+    expect(sp.scenes[0].path).toBe(s0.voice_path); // el audio sale de la pista de voz, no del clip
+    expect(sp.scenes[0].gain).toBe(1.3);
+    expect(sp.scenes[1].hasAudio === false || sp.scenes[1].path !== done.scenes[1].voice_path).toBe(true);
+    // al terminar, el reel final lleva subtítulos y ya no queda nada pendiente
+    expect(done.activity.at(-1)!.text).toContain("Reel terminado");
+  });
+
+  test("sin voz de ElevenLabs se usa solo el tramo hablado de Gemini, nunca el audio completo del clip", async () => {
+    const p = await mkProject({ userId: "u1", title: "Sin voz", targetSeconds: 3, resolution: "360p" });
+    const c = await updateProject(p.id, { characters: [{ name: "Ana", description: "x" }] });
+    await updateProject(p.id, { scenes: [{ seconds: 3, prompt: "Ana", character_ids: [c.characters[0].id], dialogue: "Hola mundo" }] });
+    await approveProject(p.id);
+    const base = { fetchImpl: fakeFetch, concat: fakeConcat, wait: true as const, duration: async () => 3, burn: async (r: Uint8Array) => r };
+    await startProduction(p.id, { ...base, strip: async (b: Uint8Array) => b });
+    const gated: any[] = [];
+    const done = await startRedub(p.id, { ...base, voice: { ...voiceHooks(), gate: async (_a: Uint8Array, span: any) => { gated.push(span); return new Uint8Array(Buffer.alloc(50, 1)); } }, audioMaster: async () => new Uint8Array(3), mux: async (v: Uint8Array) => v });
+    expect(gated).toEqual([{ start: 0.5, end: 1.6, duration: 3 }]);
+    expect(readFileSync(done.scenes[0].voice_path!).length).toBe(50);
+  });
+
+  test.skipIf(!Bun.which("ffmpeg"))("la música se oye entre las frases (no queda enterrada) y se agacha bajo la voz", async () => {
+    const { buildMasterAudio } = await import("../packages/core/src/video/audio-master");
+    const { ffmpegRun } = await import("../packages/core/src/video/voice");
+    const { writeFileSync } = await import("node:fs");
+    const dir = mkdtempSync(join(tmpdir(), "music-"));
+    try {
+      // voz: 2 s de tono y 4 s de silencio (pista de 6 s); música: ruido rosa continuo
+      await ffmpegRun(["-y", "-f", "lavfi", "-i", "sine=f=300:d=2,volume=0.6,apad=whole_dur=6", "-ac", "1", "voz.wav"], dir);
+      await ffmpegRun(["-y", "-f", "lavfi", "-i", "anoisesrc=d=8:c=pink:a=0.5", "-c:a", "libmp3lame", "m.mp3"], dir);
+      const audio = await buildMasterAudio({
+        total: 6, overlap: 0, music: { path: join(dir, "m.mp3"), volume: 0.28 },
+        scenes: [{ path: join(dir, "voz.wav"), start: 0, duration: 6, from: 0, hasAudio: true, channels: 1 }],
+      });
+      writeFileSync(join(dir, "mix.m4a"), audio);
+      const rms = (ss: number, t: number) => {
+        const r = Bun.spawnSync(["ffmpeg", "-hide_banner", "-ss", String(ss), "-t", String(t), "-i", join(dir, "mix.m4a"), "-af", "volumedetect", "-f", "null", "-"]);
+        return Number(/mean_volume: (-?[\d.]+) dB/.exec(r.stderr.toString())![1]);
+      };
+      const gap = rms(3, 2);          // solo música
+      const speech = rms(0.3, 1.2);   // voz + música agachada
+      expect(gap).toBeGreaterThan(-32); // antes quedaba por debajo de −45 dB (inaudible)
+      expect(speech).toBeGreaterThan(gap + 3); // la voz sigue mandando
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });
@@ -1249,7 +1367,7 @@ describe("reels sin personaje (voz en off)", () => {
   test("la escena sin personaje NO pide a nadie hablando a cámara y su línea se narra con la voz del narrador", async () => {
     const id = await noCharProject(true);
     const seen = { synth: [] as any[], mix: [] as any[] };
-    const done = await startProduction(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, duration: async () => 3, burn: async (r: Uint8Array) => r, ...hooks(seen) });
+    const done = await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, duration: async () => 3, burn: async (r: Uint8Array) => r, ...hooks(seen) });
     expect(done.status).toBe("done");
     const prompt = String(calls.find((c) => String(c.url).includes("interactions"))!.body.input);
     expect(prompt).not.toContain("speaks directly");
@@ -1267,7 +1385,7 @@ describe("reels sin personaje (voz en off)", () => {
     const seen = { synth: [] as any[], mix: [] as any[] };
     const gem: string[] = [];
     const h = hooks(seen);
-    const done = await startProduction(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, duration: async () => 3, burn: async (r: Uint8Array) => r, ...h, voice: { ...h.voice, geminiSpeech: async (i: { text: string }) => { gem.push(i.text); return { bytes: new Uint8Array(Buffer.alloc(400, 4)) }; } } });
+    const done = await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, duration: async () => 3, burn: async (r: Uint8Array) => r, ...h, voice: { ...h.voice, geminiSpeech: async (i: { text: string }) => { gem.push(i.text); return { bytes: new Uint8Array(Buffer.alloc(400, 4)) }; } } });
     expect(done.status).toBe("done");
     expect(seen.synth).toHaveLength(0);   // ElevenLabs no interviene
     expect(gem.length).toBeGreaterThan(0); // la voz sale de Gemini
@@ -1279,7 +1397,7 @@ describe("reels sin personaje (voz en off)", () => {
     const id = await noCharProject(false);
     const seen = { synth: [] as any[], mix: [] as any[] };
     const h = hooks(seen);
-    const done = await startProduction(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, duration: async () => 3, burn: async (r: Uint8Array) => r, ...h, voice: { ...h.voice, geminiSpeech: async () => { throw new Error("cuota"); } } });
+    const done = await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, duration: async () => 3, burn: async (r: Uint8Array) => r, ...h, voice: { ...h.voice, geminiSpeech: async () => { throw new Error("cuota"); } } });
     expect(done.status).toBe("done");
     expect(done.activity.some((a) => a.kind === "warn" && a.text.includes("voz en off con Gemini"))).toBe(true);
   });
@@ -1337,7 +1455,7 @@ describe("tarjetas de gráficos, imágenes con movimiento e identidad visual", (
     const prompts: string[] = [];
     const seen = { synth: [] as any[] };
     const PNG = new Uint8Array(Buffer.alloc(300, 5));
-    const done = await startProduction(id, {
+    const done = await produceThenVoice(id, {
       fetchImpl: fakeFetch, concat: fakeConcat, wait: true, duration: async () => 3, burn: async (r: Uint8Array) => r,
       card: async (c: any, ident: any, o: any) => { cards.push({ c, ident, o }); return new Uint8Array(Buffer.from("CARD")); },
       imageScene: async (pr: string) => { prompts.push(pr); return { bytes: PNG }; },
