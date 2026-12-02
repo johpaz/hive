@@ -21,6 +21,7 @@ import * as path from "node:path";
 import * as fs from "node:fs";
 import { hexValido } from "./office-style";
 import { cargarImagen } from "./office-imagen.ts";
+import { inyectarGraficos, normalizarGrafico, MAX_GRAFICOS_POR_HOJA, TIPOS_GRAFICO, type GraficosDeHoja } from "./xlsx-graficos.ts";
 
 const log = logger.child("office-escribir-xlsx");
 
@@ -45,6 +46,8 @@ interface HojaInput {
   autofiltro?: boolean;
   /** [{artifact_id | ruta, celda (p. ej. "F2"), ancho (cm)}] */
   imagenes?: Array<Record<string, unknown>>;
+  /** Gráficos nativos: [{tipo, titulo, categorias, series:[{nombre, valores}], celda, ancho, alto, apilado}] */
+  graficos?: Array<Record<string, unknown>>;
 }
 
 const FORMATOS: Record<string, string> = {
@@ -102,7 +105,7 @@ function letraDeColumna(n: number): string {
 export const officeEscribirXlsxTool: Tool = {
   name: "office_escribir_xlsx",
   description:
-    "Generar un archivo Excel (.xlsx) con estilo desde hojas de objetos o de arrays. La primera fila es el encabezado (se estiliza, se fija y recibe autofiltro por defecto). Por hoja, `columnas` fija formato (fecha, fecha_hora, hora, entero, decimal, miles, porcentaje, moneda, texto o un código de formato de Excel; los textos ISO como 2025-03-01 en una columna de fecha se guardan como fechas reales), ancho, negrita, color, relleno, alineacion y ajustar para una columna indicada por el texto de su encabezado o su índice. Colores #RRGGBB. Las celdas son siempre valores: un texto que empieza por = nunca es fórmula. Spanish: crear excel, generar xlsx, escribir excel, exportar a xlsx, hoja de cálculo, reporte",
+    "Generar un archivo Excel (.xlsx) con estilo desde hojas de objetos o de arrays. La primera fila es el encabezado (se estiliza, se fija y recibe autofiltro por defecto). Por hoja, `columnas` fija formato (fecha, fecha_hora, hora, entero, decimal, miles, porcentaje, moneda, texto o un código de formato de Excel; los textos ISO como 2025-03-01 en una columna de fecha se guardan como fechas reales), ancho, negrita, color, relleno, alineacion y ajustar para una columna indicada por el texto de su encabezado o su índice. Colores #RRGGBB. Las celdas son siempre valores: un texto que empieza por = nunca es fórmula. Con `graficos` por hoja crea gráficos nativos de Excel (barras, columnas, líneas, torta, área, dispersión) sobre las columnas de esa hoja. Spanish: gráfico, grafica, barras, líneas, torta, pastel, crear excel, generar xlsx, escribir excel, exportar a xlsx, hoja de cálculo, reporte",
   parameters: {
     type: "object",
     properties: {
@@ -121,6 +124,11 @@ export const officeEscribirXlsxTool: Tool = {
             estilo_encabezado: { type: "object" },
             congelar_encabezado: { type: "boolean" },
             autofiltro: { type: "boolean" },
+            graficos: {
+              type: "array",
+              items: { type: "object" },
+              description: `Gráficos NATIVOS de Excel (editables, leen las celdas de la hoja): [{tipo: ${TIPOS_GRAFICO.join("|")}, titulo, categorias: "encabezado de columna" o rango "A2:A10", series: [{nombre?, valores: "encabezado de columna" o rango "B2:B10"}], celda: 'H2' (esquina superior izquierda, opcional), ancho: cm (16), alto: cm (9), apilado: boolean}]. En torta solo cuenta la primera serie; en dispersión categorias es el eje X.`,
+            },
             imagenes: { type: "array", items: { type: "object" }, description: "Imágenes de la hoja: [{artifact_id | ruta, celda: 'F2' (esquina superior izquierda), ancho: cm (default 8)}]. PNG, JPEG o GIF." },
           },
         },
@@ -145,6 +153,9 @@ export const officeEscribirXlsxTool: Tool = {
 
       let totalFilas = 0;
       const imagenesFallidas: string[] = [];
+      const graficosFallidos: string[] = [];
+      const graficosPorHoja: GraficosDeHoja[] = [];
+      let graficosInsertados = 0;
       let imagenesInsertadas = 0;
       const usados = new Set<string>();
 
@@ -253,6 +264,18 @@ export const officeEscribirXlsxTool: Tool = {
 
         totalFilas += Math.max(0, matriz.length - 1);
 
+        const pedidos = Array.isArray(hojaInput.graficos) ? hojaInput.graficos : [];
+        if (pedidos.length) {
+          const ctx = { nombreHoja: nombre, encabezados, nFilas: Math.max(0, matriz.length - 1), nCols };
+          const validos: GraficosDeHoja["graficos"] = [];
+          for (const [i, g] of pedidos.slice(0, MAX_GRAFICOS_POR_HOJA).entries()) {
+            const r = normalizarGrafico(g, ctx, validos.length);
+            if (r.ok) validos.push(r.grafico); else graficosFallidos.push(`${nombre} #${i + 1}: ${r.error}`);
+          }
+          if (pedidos.length > MAX_GRAFICOS_POR_HOJA) graficosFallidos.push(`${nombre}: máximo ${MAX_GRAFICOS_POR_HOJA} gráficos por hoja`);
+          if (validos.length) { graficosPorHoja.push({ hojaId: hoja.id, graficos: validos }); graficosInsertados += validos.length; }
+        }
+
         for (const ref of Array.isArray(hojaInput.imagenes) ? hojaInput.imagenes : []) {
           const cargada = cargarImagen(ref, config);
           if ("error" in cargada) { imagenesFallidas.push(cargada.error); continue; }
@@ -271,7 +294,8 @@ export const officeEscribirXlsxTool: Tool = {
       const dirDestino = path.dirname(rutaAbsoluta);
       if (!fs.existsSync(dirDestino)) fs.mkdirSync(dirDestino, { recursive: true });
 
-      const buffer = Buffer.from(await libro.xlsx.writeBuffer());
+      let buffer = Buffer.from(await libro.xlsx.writeBuffer());
+      if (graficosPorHoja.length) buffer = await inyectarGraficos(buffer, graficosPorHoja);
       fs.writeFileSync(rutaAbsoluta, buffer);
 
       log.info(`XLSX generado: ${rutaAbsoluta} (${hojasInput.length} hojas, ${totalFilas} filas)`);
@@ -284,7 +308,13 @@ export const officeEscribirXlsxTool: Tool = {
         totalFilas,
         bytesEscritos: buffer.length,
         imagenes: imagenesInsertadas,
-        ...(imagenesFallidas.length ? { aviso: `Imágenes omitidas: ${imagenesFallidas.join(" | ")}` } : {}),
+        graficos: graficosInsertados,
+        ...(imagenesFallidas.length || graficosFallidos.length
+          ? { aviso: [
+              imagenesFallidas.length ? `Imágenes omitidas: ${imagenesFallidas.join(" | ")}` : "",
+              graficosFallidos.length ? `Gráficos omitidos: ${graficosFallidos.join(" | ")}` : "",
+            ].filter(Boolean).join(" · ") }
+          : {}),
       };
     } catch (error) {
       log.error(`Error generando XLSX: ${(error as Error).message}`);

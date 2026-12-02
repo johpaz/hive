@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import type { WebSocketStatus } from "@/types";
-import { useWelcomeStore, type WelcomeData } from "./useWelcomeStore";
 import { getWsBaseUrl } from "@/lib/gateway-url";
 
 interface WebSocketMessage {
@@ -204,7 +203,6 @@ export const useWebSocketStore = create<WebSocketStore>((set, get) => {
 
                         if (type === "welcome" && data.sessionId) {
                             set({ sessionId: data.sessionId });
-                            useWelcomeStore.getState().show(data as WelcomeData);
                         }
 
                         const handlers = get().handlers.get(type);

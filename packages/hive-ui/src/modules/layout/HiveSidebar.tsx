@@ -18,7 +18,6 @@ import {
   Clapperboard,
   Globe,
   Hexagon,
-  ArrowUpCircle,
   MonitorCog,
   type LucideProps,
 } from "lucide-react";
@@ -79,7 +78,6 @@ export const configGroups = [
     label: "Sistema",
     items: [
       { id: "pantalla", label: "Pantalla y audio", icon: MonitorCog },
-      { id: "actualizaciones", label: "Actualizaciones", icon: ArrowUpCircle },
     ],
   },
 ];

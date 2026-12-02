@@ -83,6 +83,7 @@ import {
 import { setNarrationDelivery } from "../events/narration";
 import {
   resolveNarrationMode,
+  migrateLegacyNarrationMode,
   shouldDeliverToChannel,
   formatNarrationForChannel,
   enqueueChannelNarration,
@@ -115,7 +116,7 @@ import { handleGetLocalTTSStatus, handleStartLocalTTS, handleStopLocalTTS, handl
 import { startLocalTTS, stopLocalTTS } from "./tts/kitten";
 import { handleCreateMeeting, handleListMeetings, handleGetMeeting, handleAddMeetingSegment, handleStopMeeting, handleGenerateMeetingReport, handleDownloadMeetingReport } from "./routes/meeting";
 import { handleDownloadArtifact } from "./routes/artifacts";
-import { handleGetActivityStats, handleGetSystemStats, handleGetUsageStats, handleSystemReload, handleApiReload, handleGetVersion, handleTriggerUpdate } from "./routes/system";
+import { handleGetActivityStats, handleGetSystemStats, handleGetUsageStats, handleSystemReload, handleApiReload, handleGetVersion } from "./routes/system";
 import { handleGetChatHistory, handleGetNotes, handleUpdateNote } from "./routes/chat";
 import { handleChat as handlePostChat } from "./routes/chat";
 import {
@@ -262,6 +263,7 @@ export async function startGateway(
     dbModel = init.model;
 
     startLocalTTS();
+    await migrateLegacyNarrationMode();
 
     // Conectar channel-notify singleton para que las tools (notify, report_progress) puedan enviar mensajes
     setChannelSendFn(async (channel, sessionId, content, metadata) => {
@@ -683,6 +685,7 @@ export async function startGateway(
       const responseContent = delegationGroup ? "" : response.content?.trim() || "";
       if (!responseContent) {
         log.warn(`📤 LLM response: empty — skipping send`);
+        await channelManager.stopTyping(message.channel, routingSessionId);
         return;
       }
       log.info(`📤 LLM response: ${responseContent.substring(0, 100)}${responseContent.length > 100 ? "..." : ""}`);
@@ -1268,13 +1271,6 @@ export async function startGateway(
         // ── Version Check ──────────────────────────────────────────────────
         if (url.pathname === "/api/version" || url.pathname === "/api/version/") {
           return await handleGetVersion(req, addCorsHeaders)
-        }
-
-        // ── Trigger Update ─────────────────────────────────────────────────
-        if (url.pathname === "/api/update" || url.pathname === "/api/update/") {
-          if (req.method === "POST") {
-            return await handleTriggerUpdate(req, addCorsHeaders)
-          }
         }
 
         // ── Usage Stats ─────────────────────────────────────────────────────

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, Copy, Loader2, Mail } from "lucide-react";
 import { apiClient } from "@/lib/api";
 import { swal } from "@/lib/swal";
-import { isDesktopApp } from "@/stores/useDesktopUpdateStore";
+import { isDesktopApp } from "@/lib/desktop";
 import { GoogleFlowCancelled, connectGoogleExternal } from "@/lib/google-external";
 
 type ServiceAgent = { id: string; name: string; enabled: boolean };

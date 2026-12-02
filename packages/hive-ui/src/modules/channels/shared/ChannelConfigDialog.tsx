@@ -1093,10 +1093,10 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                     <Label className="text-right text-xs pt-2">Narración</Label>
                     <div className="col-span-3 space-y-1">
                         <Select
-                            /* Legacy rows stored "new_messages"; it maps to "milestones". */
+                            /* Legacy rows stored "new_messages"/"milestones"; the default is now "off". */
                             value={formData.step_delivery_mode === "off" || formData.step_delivery_mode === "all"
                                 ? formData.step_delivery_mode
-                                : "milestones"}
+                                : "off"}
                             onValueChange={v => setFormData(p => ({ ...p, step_delivery_mode: v }))}
                         >
                             <SelectTrigger>

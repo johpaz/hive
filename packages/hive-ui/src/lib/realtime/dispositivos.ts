@@ -17,7 +17,7 @@
  * ninguna lista escrita a mano.
  */
 
-import { isDesktopApp } from "@/stores/useDesktopUpdateStore";
+import { isDesktopApp } from "@/lib/desktop";
 
 export interface DispositivoAudio {
   id: string;

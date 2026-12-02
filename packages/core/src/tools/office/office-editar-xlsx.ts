@@ -15,6 +15,7 @@ import type { Tool } from "../types.ts";
 import { logger } from "../../utils/logger.ts";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import JSZip from "jszip";
 import { resolveOfficeInput, ARTIFACT_ID_PARAM } from "./resolve-input.ts";
 import { cargarImagen } from "./office-imagen.ts";
 import { resolveInWorkspace, getWorkspace } from "../filesystem/workspace-guard.ts";
@@ -31,7 +32,7 @@ interface Cambio {
 export const officeEditarXlsxTool: Tool = {
   name: "office_editar_xlsx",
   description:
-    "Editar un Excel (.xlsx) existente cambiando solo las celdas indicadas, conservando el formato del resto. Guarda una copia (no pisa el original) y devuelve su ruta para enviarla con send_file. Spanish: editar excel, corregir excel, modificar celdas, mejorar hoja de cálculo",
+    "Editar un Excel (.xlsx) existente cambiando solo las celdas indicadas, conservando el formato del resto. Guarda una copia (no pisa el original) y devuelve su ruta para enviarla con send_file. Spanish: editar excel, corregir excel, modificar celdas, mejorar hoja de cálculo. Limitación: no conserva gráficos nativos del original",
   parameters: {
     type: "object",
     properties: {
@@ -89,6 +90,10 @@ export const officeEditarXlsxTool: Tool = {
       );
       if (destino === origen) return { ok: false, error: "El destino no puede ser el archivo original." };
 
+      // ExcelJS no conserva los gráficos nativos al reescribir el archivo.
+      let tieneGraficos = false;
+      try { tieneGraficos = Object.keys((await JSZip.loadAsync(fs.readFileSync(origen))).files).some((n) => n.startsWith("xl/charts/chart")); } catch { /* el lector de abajo dará el error útil */ }
+
       const ExcelJS = (await import("exceljs")).default;
       const wb = new ExcelJS.Workbook();
       await wb.xlsx.readFile(origen);
@@ -138,6 +143,7 @@ export const officeEditarXlsxTool: Tool = {
         imagenes_anadidas: imagenesAnadidas,
         ...(omitidos.length ? { omitidos } : {}),
         nota: "Las fórmulas se recalculan al abrir el archivo en Excel. Envíalo con send_file.",
+        ...(tieneGraficos ? { aviso: "El original tenía gráficos nativos y esta edición NO los conserva. Para tener gráficos, recrea el libro con office_escribir_xlsx (parámetro `graficos`)." } : {}),
       };
     } catch (error) {
       return { ok: false, error: `No se pudo editar el Excel: ${(error as Error).message}` };

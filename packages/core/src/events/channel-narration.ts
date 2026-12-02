@@ -15,7 +15,9 @@ const log = logger.child("narration:channel");
 /** `off` = silent, `milestones` = delegation lifecycle only, `all` = + per-tool steps. */
 export type NarrationMode = "off" | "milestones" | "all";
 
-export const DEFAULT_NARRATION_MODE: NarrationMode = "milestones";
+// Messaging channels get only the agent's final answer (plus the native
+// "typing…" indicator while it works). Progress messages are opt-in.
+export const DEFAULT_NARRATION_MODE: NarrationMode = "off";
 
 /** Legacy `step_delivery_mode` values predate this feature — map them forward. */
 function coerceMode(raw: string | null | undefined): NarrationMode {
@@ -29,6 +31,26 @@ function coerceMode(raw: string | null | undefined): NarrationMode {
       return DEFAULT_NARRATION_MODE;
     default:
       return DEFAULT_NARRATION_MODE;
+  }
+}
+
+/**
+ * One-time migration: before 2026-12 the seeded default was `milestones`, so
+ * almost every channel row holds it without the user ever choosing it. Those
+ * rows flip to `off`; an explicit `all` is left alone.
+ */
+export async function migrateLegacyNarrationMode(): Promise<void> {
+  try {
+    const channels = await col<ChannelDoc>("channels");
+    for (const row of await channels.scan({})) {
+      const mode = row.doc.step_delivery_mode;
+      if (mode === "milestones" || mode === "new_messages") {
+        await channels.put(row.id, { ...row.doc, step_delivery_mode: "off" }, { expectedVersion: row.version });
+      }
+    }
+    invalidateNarrationModeCache();
+  } catch (error) {
+    log.warn(`Narration mode migration failed: ${(error as Error).message}`);
   }
 }
 

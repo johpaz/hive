@@ -7,7 +7,7 @@
  * tiene su zoom— así que ahí no se ofrece.
  */
 
-import { isDesktopApp } from "@/stores/useDesktopUpdateStore";
+import { isDesktopApp } from "@/lib/desktop";
 
 export const ZOOM_MIN = 0.6;
 export const ZOOM_MAX = 2;

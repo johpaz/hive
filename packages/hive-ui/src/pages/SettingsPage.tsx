@@ -7,12 +7,11 @@ import { UserProfileEditor } from "@/modules/agent-config/user/UserProfileEditor
 import { SkillsTab } from "@/modules/agent-config/skills/SkillsTab";
 import { NotesPanel } from "@/components/NotesPanel";
 import { CronJobsPanel } from "@/components/CronJobsPanel";
-import { DesktopUpdateCard } from "@/components/DesktopUpdateCard";
 import { PantallaAudioCard } from "@/components/PantallaAudioCard";
 import { useSkills, useTools, useMCPServers } from "@/hooks/useProviders";
 import { splitPanelTitle } from "./settingsTitle";
 
-export type PanelId = "etica" | "herramientas" | "mcp" | "skills" | "perfil" | "notas" | "cron-jobs" | "actualizaciones" | "pantalla";
+export type PanelId = "etica" | "herramientas" | "mcp" | "skills" | "perfil" | "notas" | "cron-jobs" | "pantalla";
 
 function PanelContent({ panel }: { panel: PanelId }) {
   switch (panel) {
@@ -58,12 +57,6 @@ function PanelContent({ panel }: { panel: PanelId }) {
           <CronJobsPanel />
         </div>
       );
-    case "actualizaciones":
-      return (
-        <div className="p-4">
-          <DesktopUpdateCard />
-        </div>
-      );
     case "pantalla":
       return (
         <div className="p-4">
@@ -77,7 +70,7 @@ function PanelContent({ panel }: { panel: PanelId }) {
 
 // Esta lista decide si la URL es válida: un panel que falte acá cae en
 // "herramientas" y el ítem del menú parece no hacer nada.
-export const VALID_PANELS: PanelId[] = ["etica", "herramientas", "mcp", "skills", "perfil", "notas", "cron-jobs", "actualizaciones", "pantalla"];
+export const VALID_PANELS: PanelId[] = ["etica", "herramientas", "mcp", "skills", "perfil", "notas", "cron-jobs", "pantalla"];
 
 export function SettingsPage({ forcePanel }: { forcePanel?: PanelId }) {
   const { panel } = useParams<{ panel: string }>();
@@ -131,11 +124,6 @@ export function SettingsPage({ forcePanel }: { forcePanel?: PanelId }) {
       eyebrow: "AUTOMATIZACIÓN TEMPORAL",
       title: "Tareas Programadas",
       subtitle: "Gestión de ejecuciones recurrentes y disparadores cron."
-    },
-    actualizaciones: {
-      eyebrow: "MANTENIMIENTO",
-      title: "Actualizaciones",
-      subtitle: "Consulta tu versión, busca una nueva e instálala sin salir de la app."
     },
     pantalla: {
       eyebrow: "APARIENCIA Y SONIDO",

@@ -28,8 +28,6 @@ const RecoverPage = lazy(() => import("@/pages/RecoverPage"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 import { useInitializeGlobalConfig } from "@/stores/useGlobalConfigStore";
 import { useUserStore } from "@/stores/userStore";
-import { WelcomeDialog } from "@/components/WelcomeDialog";
-import { DesktopUpdater } from "@/components/DesktopUpdater";
 import { DesktopZoom } from "@/components/DesktopZoom";
 import { useEffect, useState, type ReactNode } from "react";
 import { BeeLoader } from "@/components/ui/bee-loader";
@@ -147,8 +145,6 @@ const AppContent = () => {
   return (
     <>
       <BeeLoader />
-      <WelcomeDialog />
-      <DesktopUpdater />
       <DesktopZoom />
 
       <Routes>

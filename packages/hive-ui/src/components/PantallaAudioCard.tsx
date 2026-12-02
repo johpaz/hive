@@ -22,7 +22,7 @@ import {
 } from "@/hooks/useAudioDevices";
 import { cambiarMotorNativo, getMediaEngine, loadNativeAudioPref } from "@/lib/realtime/engine";
 import { loadVoicePrefs, saveVoicePrefs, useRealtimeStore } from "@/stores/realtimeStore";
-import { isDesktopApp } from "@/stores/useDesktopUpdateStore";
+import { isDesktopApp } from "@/lib/desktop";
 
 export function PantallaAudioCard() {
   const usarSalida = useRealtimeStore((s) => s.usarSalida);

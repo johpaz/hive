@@ -401,7 +401,11 @@ export class TelegramChannel extends BaseChannel {
     const chatId = this.getChatIdFromSession(sessionId);
     if (isNaN(chatId)) return;
 
-    await this.bot.api.sendChatAction(chatId, "typing");
+    // A second call (e.g. a new message mid-turn) must not leak the old timer.
+    const previous = this.typingIntervals.get(sessionId);
+    if (previous) clearInterval(previous);
+
+    await this.bot.api.sendChatAction(chatId, "typing").catch(() => {});
 
     const interval = setInterval(async () => {
       try {
@@ -427,7 +431,10 @@ export class TelegramChannel extends BaseChannel {
       throw new Error("Telegram bot not started");
     }
 
-    await this.stopTyping(sessionId);
+    // Interim messages (explicit notify/progress) must not clear "typing…":
+    // only the final answer ends the indicator.
+    const isInterim = message.type === "progress";
+    if (!isInterim) await this.stopTyping(sessionId);
 
     const chatId = this.getChatIdFromSession(sessionId);
 

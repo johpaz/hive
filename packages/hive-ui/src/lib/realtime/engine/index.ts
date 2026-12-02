@@ -6,7 +6,7 @@
  * la aplicación no se entera de la diferencia.
  */
 
-import { isDesktopApp } from "@/stores/useDesktopUpdateStore";
+import { isDesktopApp } from "@/lib/desktop";
 import {
   crearMotorHibrido,
   crearMotorNativo,

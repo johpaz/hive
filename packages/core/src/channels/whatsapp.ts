@@ -443,18 +443,33 @@ export class WhatsAppChannel extends BaseChannel {
     return jid;
   }
 
+  // WhatsApp drops "composing" after ~10–25 s, so a long turn needs a refresh
+  // loop or the user sees the agent go silent while it is still working.
   async startTyping(sessionId: string): Promise<void> {
     if (!this.socket || this.connectionState.status !== "connected") return;
 
     const jid = this.getJid(sessionId);
-    try {
-      await this.socket.sendPresenceUpdate("composing", jid);
-    } catch {
-      // Ignore typing errors
-    }
+    const previous = this.typingIntervals.get(sessionId);
+    if (previous) clearInterval(previous);
+
+    const pulse = async () => {
+      if (!this.socket || this.connectionState.status !== "connected") return;
+      try {
+        await this.socket.sendPresenceUpdate("composing", jid);
+      } catch {
+        // Ignore typing errors
+      }
+    };
+    await pulse();
+    this.typingIntervals.set(sessionId, setInterval(pulse, 8000));
   }
 
   async stopTyping(sessionId: string): Promise<void> {
+    const interval = this.typingIntervals.get(sessionId);
+    if (interval) {
+      clearInterval(interval);
+      this.typingIntervals.delete(sessionId);
+    }
     if (!this.socket || this.connectionState.status !== "connected") return;
 
     const jid = this.getJid(sessionId);
@@ -524,7 +539,6 @@ export class WhatsAppChannel extends BaseChannel {
     if (!text) return;
 
     await this.socket.sendMessage(jid, { text });
-    if (isInterim) await this.startTyping(sessionId);
     this.log.debug(`Sent message to ${jid}`);
   }
 
