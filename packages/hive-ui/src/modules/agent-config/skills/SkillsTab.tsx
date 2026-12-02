@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { Wand2, Loader2, Info, Sparkles, Cpu, Trash2, Plus, Search, X } from "lucide-react";
+import { Wand2, Loader2, Info, Sparkles, Cpu, Trash2, Plus, Search, X, Upload, Download } from "lucide-react";
 import { useSkills } from "@/hooks/useProviders";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { Toast } from "@/lib/swal";
 import { loader } from "@/stores/useLoaderStore";
 import { apiClient } from "@/lib/api";
 import { SkillCard } from "./SkillCard";
+import { parseSkillMarkdown, SKILL_TEMPLATE } from "./skillMarkdown";
 import type { Skill } from "@/types";
 
 const EMPTY_FORM = { name: "", body: "", tools: "", triggers: "", category: "", version: 1, active: true };
@@ -41,6 +42,32 @@ export function SkillsTab() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [runtimeStatus, setRuntimeStatus] = useState<RuntimeStatus | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const parsed = parseSkillMarkdown(await file.text(), file.name.replace(/\.(md|markdown)$/i, ""));
+      setEditingSkill(null);
+      setConfirmingDelete(false);
+      setEditForm({ ...EMPTY_FORM, ...parsed });
+      setIsCreating(true);
+      Toast.fire({ icon: "info", title: "Archivo cargado. Revisa y guarda." });
+    } catch {
+      Toast.fire({ icon: "error", title: "No se pudo leer el archivo" });
+    }
+  };
+
+  const handleDownloadTemplate = () => {
+    const url = URL.createObjectURL(new Blob([SKILL_TEMPLATE], { type: "text/markdown" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "SKILL.md";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const adjustHeight = () => {
     const ta = textareaRef.current;
@@ -181,12 +208,12 @@ export function SkillsTab() {
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-6 animate-in fade-in duration-500 min-w-0 max-w-full">
 
       {/* ── Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
+          <div className="flex flex-wrap items-center gap-2 mb-1.5">
             <Wand2 className="h-4 w-4 text-blue-400" />
             <h3 className="hive-title-section !text-lg">Habilidades del Sistema</h3>
             <span className="hive-tag bg-blue-500/10 text-blue-400 border-blue-500/20">
@@ -201,14 +228,14 @@ export function SkillsTab() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="relative">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <div className="relative w-full sm:w-52">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/20" />
             <Input
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Buscar habilidad..."
-              className="pl-8 pr-8 h-8 w-52 bg-white/5 border-white/10 text-white text-xs placeholder:text-white/20 focus-visible:ring-blue-500/30"
+              className="pl-8 pr-8 h-8 w-full bg-white/5 border-white/10 text-white text-xs placeholder:text-white/20 focus-visible:ring-blue-500/30"
             />
             {searchQuery && (
               <button
@@ -221,6 +248,26 @@ export function SkillsTab() {
               </button>
             )}
           </div>
+          <input ref={fileInputRef} type="file" accept=".md,.markdown,text/markdown" className="hidden" onChange={handleImportFile} />
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={handleDownloadTemplate}
+            title="Descargar plantilla SKILL.md"
+            className="h-8 border border-white/10 text-white/60 hover:text-white font-black text-[10px] tracking-widest uppercase px-3"
+          >
+            <Download className="h-3.5 w-3.5 mr-1.5" />
+            Plantilla
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => fileInputRef.current?.click()}
+            className="h-8 border border-white/10 text-white/60 hover:text-white font-black text-[10px] tracking-widest uppercase px-3"
+          >
+            <Upload className="h-3.5 w-3.5 mr-1.5" />
+            Importar .md
+          </Button>
           <Button
             onClick={handleOpenCreate}
             className="h-8 bg-blue-600 hover:bg-blue-500 text-white font-black text-[10px] tracking-widest uppercase px-4 shadow-btn-primary"

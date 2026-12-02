@@ -55,6 +55,8 @@ const INDEXES: IndexSpec[] = [
   { collection: "refreshTokens", field: "user_id" },
   { collection: "notifications", field: "user_id" },
   { collection: "notifications", field: "channel" },
+  // Paneles interactivos guardados por el usuario
+  { collection: "savedPanels", field: "user_id" },
   // Stage 4 — chat/ACE
   { collection: "traces", field: "thread_id" },
   { collection: "traces", field: "agent_id" },

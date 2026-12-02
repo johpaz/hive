@@ -62,7 +62,14 @@ import { handleGetAgents, handleCreateAgent, handleUpdateAgent, handleDeleteAgen
 import { handleGetProviders, handleCreateProvider, handleToggleProvider, handleUpdateProvider, handleSyncProviderModels, handleGetProviderAvailableModels, handleLoadHiveAgentsModel, handleGetHiveAgentsModelStatus } from "./routes/providers";
 import { handleGetUsers, handleCreateUser, handleUpdateUserSettings, handleGetUserChannels, handleLinkUserChannel } from "./routes/users";
 import { handleGetSkills, handleActivateSkill, handleUpdateSkill, handleDeleteSkill, handleCreateSkill } from "./routes/skills";
-import { handleGetA2UISurfaces, handleDeleteA2UISurface } from "./routes/a2ui";
+import {
+  handleGetA2UISurfaces,
+  handleDeleteA2UISurface,
+  handleListSavedPanels,
+  handleSaveA2UIPanel,
+  handleDeleteSavedPanel,
+  handleRestoreSavedPanel,
+} from "./routes/a2ui";
 import { handleGetRuntimeStatus } from "./routes/runtime";
 import { handleGetEthics, handleActivateEthics, handleDeleteEthics } from "./routes/ethics";
 import { handleGetTools, handleActivateTool, handleUpdateTool } from "./routes/tools";
@@ -1136,6 +1143,18 @@ export async function startGateway(
         const a2uiSurfaceMatch = url.pathname.match(/^\/api\/a2ui\/surfaces\/([^/]+)$/)
         if (a2uiSurfaceMatch && req.method === "DELETE") {
           return await handleDeleteA2UISurface(req, addCorsHeaders)
+        }
+
+        // Saved A2UI panels — persisted snapshots of the interactive panel
+        if (url.pathname === "/api/a2ui/saved" || url.pathname === "/api/a2ui/saved/") {
+          if (req.method === "GET") return await handleListSavedPanels(req, addCorsHeaders)
+          if (req.method === "POST") return await handleSaveA2UIPanel(req, addCorsHeaders)
+        }
+        if (/^\/api\/a2ui\/saved\/[^/]+\/restore$/.test(url.pathname) && req.method === "POST") {
+          return await handleRestoreSavedPanel(req, addCorsHeaders)
+        }
+        if (/^\/api\/a2ui\/saved\/[^/]+$/.test(url.pathname) && req.method === "DELETE") {
+          return await handleDeleteSavedPanel(req, addCorsHeaders)
         }
 
         // GET /api/system/runtime — catalog/sidecar diagnostics for desktop support

@@ -148,7 +148,7 @@ export function SettingsPage({ forcePanel }: { forcePanel?: PanelId }) {
   const titleParts = splitPanelTitle(title);
 
   return (
-    <div className="hive-page-container">
+    <div className="hive-page-container w-full min-w-0">
       <div className="hive-page-header">
         <div className="relative z-10">
           <div className="hive-page-header__eyebrow">
@@ -163,7 +163,7 @@ export function SettingsPage({ forcePanel }: { forcePanel?: PanelId }) {
         </div>
       </div>
 
-      <div className="animate-fade-in">
+      <div className="animate-fade-in min-w-0">
         <PanelContent panel={activePanel} />
       </div>
     </div>

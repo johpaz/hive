@@ -44,9 +44,11 @@ export interface A2UIRendererProps {
   surface: A2UISurface;
   onAction?: (action: A2UIActionMessage) => void;
   isLoading?: boolean;
+  /** Recibe lo que el usuario ha escrito en los campos (estado local), para poder guardarlo. */
+  onLocalDataModel?: (surfaceId: string, model: Record<string, unknown>) => void;
 }
 
-export function A2UIRenderer({ surface, onAction, isLoading }: A2UIRendererProps) {
+export function A2UIRenderer({ surface, onAction, isLoading, onLocalDataModel }: A2UIRendererProps) {
   const { components, dataModel, rootId, theme } = surface;
 
   // Local state for two-way binding (input values before action)
@@ -58,6 +60,10 @@ export function A2UIRenderer({ surface, onAction, isLoading }: A2UIRendererProps
   useEffect(() => {
     setLocalDataModel(structuredClone(dataModel));
   }, [dataModel]);
+
+  useEffect(() => {
+    onLocalDataModel?.(surface.surfaceId, localDataModel);
+  }, [onLocalDataModel, surface.surfaceId, localDataModel]);
 
   // Build component map from ordered list
   const compMap = useMemo(() => {

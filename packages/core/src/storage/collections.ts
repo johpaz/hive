@@ -344,6 +344,25 @@ export interface ConversationThreadDoc {
   message_count: number
 }
 
+/**
+ * Un panel del Panel interactivo (A2UI) que el usuario guardó. Es una foto de la
+ * superficie —componentes y datos, incluido lo que el usuario escribió en los
+ * campos— para poder reabrirla después de cerrar la app o reiniciar el equipo.
+ */
+export interface SavedPanelDoc {
+  id: string
+  user_id: string
+  title: string
+  surface_id: string
+  catalog_id: string
+  theme: Record<string, unknown> | null
+  root_id: string | null
+  components: unknown[]
+  data_model: Record<string, unknown>
+  created_at: number
+  updated_at: number
+}
+
 export interface TraceDoc {
   id: string
   thread_id: string

@@ -1,16 +1,104 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Layers, Trash2 } from "lucide-react";
+import { Check, FolderOpen, Layers, Save, Trash2 } from "lucide-react";
 import { useCanvasStore } from "@/stores/canvasStore";
 import { A2UIRenderer } from "./A2UIRenderer";
-import type { A2UIActionMessage } from "@/types/a2ui";
+import type { A2UIActionMessage, A2UISurface } from "@/types/a2ui";
 import { apiClient } from "@/lib/api";
+
+interface SavedPanel {
+  id: string;
+  title: string;
+  surface_id: string;
+  updated_at: number;
+  components: unknown[];
+}
+
+/** Huella del contenido: el agente reutiliza el surfaceId, así que el id no identifica el panel. */
+const signature = (components: unknown[]) => JSON.stringify(components);
+
+/** Primer texto legible del panel (el título que ve el usuario). */
+function deriveTitle(surface: A2UISurface): string | undefined {
+  for (const c of surface.components) {
+    const text = (c as { text?: unknown }).text;
+    if (typeof text === "string" && text.trim()) return text.trim().replace(/^\W+/u, "").slice(0, 80);
+  }
+  return surface.theme?.agentDisplayName;
+}
 
 export function A2UISurfacePanel() {
   const a2uiSurfaces = useCanvasStore((s) => s.a2uiSurfaces);
   const sendA2UIAction = useCanvasStore((s) => s.sendA2UIAction);
   const deleteA2UISurface = useCanvasStore((s) => s.deleteA2UISurface);
   const [deletingSurfaceId, setDeletingSurfaceId] = useState<string | null>(null);
+
+  const [savingSurfaceId, setSavingSurfaceId] = useState<string | null>(null);
+  const [savedPanels, setSavedPanels] = useState<SavedPanel[]>([]);
+  const [showSaved, setShowSaved] = useState(false);
+  // Lo que el usuario ha escrito en los campos, por superficie: el store no lo tiene.
+  const localModels = useRef(new Map<string, Record<string, unknown>>());
+  const handleLocalDataModel = useCallback((surfaceId: string, model: Record<string, unknown>) => {
+    localModels.current.set(surfaceId, model);
+  }, []);
+
+  const loadSaved = useCallback(async () => {
+    try {
+      const res = await apiClient<{ panels: SavedPanel[] }>("/api/a2ui/saved");
+      setSavedPanels(res.panels ?? []);
+    } catch {
+      // Sin lista guardada el panel sigue funcionando.
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSaved();
+  }, [loadSaved]);
+
+  const savedMatch = (surface: A2UISurface) =>
+    savedPanels.find((p) => signature(p.components) === signature(surface.components));
+
+  const handleSaveSurface = async (surface: A2UISurface) => {
+    setSavingSurfaceId(surface.surfaceId);
+    try {
+      await apiClient("/api/a2ui/saved", {
+        method: "POST",
+        body: {
+          id: savedMatch(surface)?.id,
+          title: savedMatch(surface) ? undefined : deriveTitle(surface),
+          surfaceId: surface.surfaceId,
+          catalogId: surface.catalogId,
+          theme: surface.theme ?? null,
+          rootId: surface.rootId ?? null,
+          components: surface.components,
+          dataModel: { ...surface.dataModel, ...(localModels.current.get(surface.surfaceId) ?? {}) },
+        },
+        showError: true,
+      });
+      await loadSaved();
+    } catch {
+      // apiClient already presents the server error to the user.
+    } finally {
+      setSavingSurfaceId(null);
+    }
+  };
+
+  const handleRestorePanel = async (id: string) => {
+    try {
+      await apiClient(`/api/a2ui/saved/${encodeURIComponent(id)}/restore`, { method: "POST", showError: true });
+      setShowSaved(false);
+    } catch {
+      // apiClient already presents the server error to the user.
+    }
+  };
+
+  const handleDeleteSaved = async (id: string) => {
+    try {
+      await apiClient(`/api/a2ui/saved/${encodeURIComponent(id)}`, { method: "DELETE", showError: true });
+      await loadSaved();
+    } catch {
+      // apiClient already presents the server error to the user.
+    }
+  };
 
   const handleA2UIAction = useCallback((action: A2UIActionMessage) => {
     sendA2UIAction(action);
@@ -71,6 +159,22 @@ export function A2UISurfacePanel() {
                       </span>
                       </div>
                     ) : <span className="font-mono text-[10px] text-white/40">{surface.surfaceId}</span>}
+                    <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      title={savedMatch(surface) ? "Actualizar panel guardado" : "Guardar panel"}
+                      aria-label="Guardar panel"
+                      disabled={savingSurfaceId === surface.surfaceId}
+                      onClick={() => handleSaveSurface(surface)}
+                      className="flex items-center gap-1.5 rounded-md border border-blue-400/30 bg-blue-500/10 px-2.5 py-1 text-[11px] font-medium text-blue-300 transition hover:bg-blue-500/20 disabled:opacity-40"
+                    >
+                      {savedMatch(surface)
+                        ? <Check className="h-3.5 w-3.5 text-emerald-400" />
+                        : <Save className="h-3.5 w-3.5" />}
+                      {savingSurfaceId === surface.surfaceId
+                        ? "Guardando…"
+                        : savedMatch(surface) ? "Actualizar" : "Guardar"}
+                    </button>
                     <button
                       type="button"
                       title={`Eliminar superficie ${surface.surfaceId}`}
@@ -81,8 +185,9 @@ export function A2UISurfacePanel() {
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
+                    </div>
                   </div>
-                  <A2UIRenderer surface={surface} onAction={handleA2UIAction} />
+                  <A2UIRenderer surface={surface} onAction={handleA2UIAction} onLocalDataModel={handleLocalDataModel} />
                 </div>
               ))}
             </div>
@@ -91,7 +196,44 @@ export function A2UISurfacePanel() {
         </ScrollArea>
       )}
 
-      <div className="border-t border-white/5 bg-white/[0.02] px-6 py-2.5">
+      {showSaved && (
+        <div className="max-h-56 overflow-y-auto border-t border-white/5 bg-white/[0.03] px-6 py-3">
+          {savedPanels.length === 0 ? (
+            <p className="text-xs text-white/30">Aún no has guardado ningún panel. Usa el botón de guardar en la cabecera de un panel.</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {savedPanels.map((p) => (
+                <li key={p.id} className="flex items-center justify-between gap-3 rounded-md border border-white/5 px-3 py-1.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs text-white/70">{p.title}</p>
+                    <p className="text-[10px] text-white/30">{new Date(p.updated_at).toLocaleString()}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleRestorePanel(p.id)}
+                      className="rounded-md px-2 py-1 text-[11px] text-blue-300 transition hover:bg-blue-500/10"
+                    >
+                      Abrir
+                    </button>
+                    <button
+                      type="button"
+                      title="Borrar panel guardado"
+                      aria-label="Borrar panel guardado"
+                      onClick={() => handleDeleteSaved(p.id)}
+                      className="rounded-md p-1.5 text-white/25 transition hover:bg-red-500/10 hover:text-red-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      <div className="flex items-center justify-between border-t border-white/5 bg-white/[0.02] px-6 py-2.5">
         <div className="flex items-center gap-2">
           <Layers className="h-3 w-3 text-blue-400/50" />
           <span className="hive-mono">
@@ -100,6 +242,14 @@ export function A2UISurfacePanel() {
               : "Panel interactivo · sin superficies"}
           </span>
         </div>
+        <button
+          type="button"
+          onClick={() => { setShowSaved((v) => !v); void loadSaved(); }}
+          className="flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] text-white/50 transition hover:bg-white/5 hover:text-white/80"
+        >
+          <FolderOpen className="h-3.5 w-3.5" />
+          Guardados{savedPanels.length > 0 ? ` (${savedPanels.length})` : ""}
+        </button>
       </div>
     </div>
   );
