@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs"
-import { copyFile, mkdir, mkdtemp, readFile, rename, rm } from "node:fs/promises"
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rename, rm } from "node:fs/promises"
 import { join } from "node:path"
 import { randomUUID } from "node:crypto"
 import pkg from "../../../../../package.json"
@@ -167,7 +167,50 @@ async function installFromUpstream(target: KittenPackage, staging: string, unpac
   if (code !== 0) throw new Error(`Falló la instalación de Kitten desde sus fuentes oficiales (código ${code})`)
 }
 
+/** Carpetas de otras versiones de Hive para esta plataforma (`1.2.0-linux-x64`…). */
+async function otherVersions(): Promise<string[]> {
+  const current = bundlePath()
+  const root = join(current, "..")
+  const names = await readdir(root).catch(() => [] as string[])
+  return names
+    .filter(name => /^\d+\.\d+\.\d+.*-/.test(name) && name.endsWith(`-${platform}`))
+    .sort((a, b) => b.localeCompare(a, undefined, { numeric: true })) // la más nueva primero
+    .map(name => join(root, name))
+    .filter(dir => dir !== current)
+}
+
+/**
+ * El modelo, Python y dependencias no cambian entre versiones de Hive (sólo el `worker.py`, que va
+ * embebido). Al actualizar se reutiliza la instalación anterior en vez de bajar ~380 MB otra vez.
+ * Devuelve true si adoptó una.
+ */
+export async function adoptPrevious(): Promise<boolean> {
+  const bundle = bundlePath()
+  for (const dir of await otherVersions()) {
+    if (!installed(dir)) continue
+    try {
+      await rename(dir, bundle)
+      await Bun.write(join(bundle, "worker.py"), workerSource)
+      log.info(`Kitten: se reutiliza la instalación de ${dir.split(/[\\/]/).pop()}; no hace falta descargarla otra vez.`)
+      return true
+    } catch (cause) {
+      log.warn(`Kitten: no se pudo reutilizar ${dir}: ${cause instanceof Error ? cause.message : cause}`)
+      await rm(bundle, { recursive: true, force: true }).catch(() => {})
+    }
+  }
+  return false
+}
+
+/** Borra las instalaciones de versiones anteriores, que ya no se usan. */
+export async function pruneOldVersions() {
+  for (const dir of await otherVersions()) await rm(dir, { recursive: true, force: true }).catch(() => {})
+}
+
 async function install(signal: AbortSignal) {
+  if (await adoptPrevious()) {
+    await pruneOldVersions()
+    return
+  }
   const target = detectKittenPackage(pkg.version)
   if (!target) throw new Error(`Kitten no está disponible para ${platform}`)
   const bundle = bundlePath()
@@ -190,6 +233,7 @@ async function install(signal: AbortSignal) {
     } catch (cause) {
       if (!installed()) throw cause
     }
+    await pruneOldVersions()
   } finally {
     await rm(staging, { recursive: true, force: true })
   }
@@ -213,6 +257,7 @@ export function startLocalTTS(): boolean {
   phase = installed() ? "starting" : "installing"
   work = (async () => {
     if (!installed()) await install(signal)
+    else await pruneOldVersions()
     signal.throwIfAborted()
     phase = "starting"
     const token = randomUUID()

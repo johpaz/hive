@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { apiClient } from "@/lib/api";
@@ -9,6 +10,18 @@ import { useConnectorsStore, type Connector } from "@/stores/connectorsStore";
 import { ConnectorsPage } from "./ConnectorsPage";
 
 vi.mock("@/lib/api", () => ({ apiClient: vi.fn() }));
+vi.mock("@/components/ui/select", () => {
+  const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>;
+  return {
+    Select: ({ children, value, onValueChange }: { children: ReactNode; value: string; onValueChange: (v: string) => void }) => (
+      <select value={value} onChange={(e) => onValueChange(e.target.value)}>{children}</select>
+    ),
+    SelectTrigger: () => null,
+    SelectValue: () => null,
+    SelectContent: Pass,
+    SelectItem: ({ value, children }: { value: string; children: ReactNode }) => <option value={value}>{children}</option>,
+  };
+});
 vi.mock("@/lib/swal", () => ({ swal: { fire: vi.fn() } }));
 vi.mock("@/lib/connectors-external", async (orig) => ({
   ...(await orig<typeof import("@/lib/connectors-external")>()),

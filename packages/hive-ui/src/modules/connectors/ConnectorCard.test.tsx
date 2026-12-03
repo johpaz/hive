@@ -1,9 +1,23 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Connector } from "@/stores/connectorsStore";
 import { ConnectorCard } from "./ConnectorCard";
+
+vi.mock("@/components/ui/select", () => {
+  const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>;
+  return {
+    Select: ({ children, value, onValueChange }: { children: ReactNode; value: string; onValueChange: (v: string) => void }) => (
+      <select value={value} onChange={(e) => onValueChange(e.target.value)}>{children}</select>
+    ),
+    SelectTrigger: () => null,
+    SelectValue: () => null,
+    SelectContent: Pass,
+    SelectItem: ({ value, children }: { value: string; children: ReactNode }) => <option value={value}>{children}</option>,
+  };
+});
 
 afterEach(cleanup);
 

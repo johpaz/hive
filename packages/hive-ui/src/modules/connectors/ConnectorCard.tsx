@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, ChevronDown, ChevronRight, ExternalLink, Loader2, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { ConfirmMode, Connector } from "@/stores/connectorsStore";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CONNECTOR_ICONS } from "./connector-icons";
 
 const STATUS_LABEL: Record<Connector["status"], string> = {
@@ -96,16 +97,16 @@ export function ConnectorCard({ connector, busy, locked, onConnect, onCancel, on
             <label className="flex items-center gap-2 text-xs text-white/60">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
               <span className="sr-only">Confirmación de acciones</span>
-              <select
-                aria-label="Confirmación de acciones"
-                value={connector.confirmMode}
-                onChange={(e) => onConfirmMode(connector.id, e.target.value as ConfirmMode)}
-                className="w-full rounded-md border border-white/10 bg-white/5 px-2 py-1 text-xs text-white"
-              >
-                {(Object.keys(CONFIRM_LABEL) as ConfirmMode[]).map((m) => (
-                  <option key={m} value={m} className="bg-neutral-900">{CONFIRM_LABEL[m]}</option>
-                ))}
-              </select>
+              <Select value={connector.confirmMode} onValueChange={(m) => onConfirmMode(connector.id, m as ConfirmMode)}>
+                <SelectTrigger aria-label="Confirmación de acciones" className="h-8 w-full border-white/10 bg-white/5 px-2 text-xs text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(Object.keys(CONFIRM_LABEL) as ConfirmMode[]).map((m) => (
+                    <SelectItem key={m} value={m} className="text-xs">{CONFIRM_LABEL[m]}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
           </div>
         )}
