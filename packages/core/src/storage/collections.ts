@@ -157,6 +157,12 @@ export interface McpServerDoc {
   tools_count: number
   /** Present only for user-created (non-builtin) servers, e.g. `"<userId>:<name>"` ids. */
   user_id?: string
+  /** "oauth": el servidor remoto exige OAuth; los tokens viven en el almacén de secretos. */
+  auth?: "oauth"
+  /** Id del catálogo de conectores que originó este servidor (ausente en servidores manuales). */
+  connector_id?: string
+  /** Cuándo pedir confirmación antes de ejecutar tools del conector. Por defecto "writes". */
+  confirm_mode?: "always" | "writes" | "never"
 }
 
 export interface SkillDoc {

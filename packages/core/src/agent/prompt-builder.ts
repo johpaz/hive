@@ -172,6 +172,19 @@ export async function buildSystemPrompt(opts: BuildSystemPromptOpts): Promise<st
           `nunca digas que ya se produjo sin que el Director lo confirme, y recuérdale al usuario que debe aprobar el costo.\n\n`
       }
     } catch { /* sin estudio de video: no se anuncia */ }
+    // Conectores (Notion, Linear…): sus tools no están en la lista inicial, se descubren buscando.
+    // Solo se anuncian los que están conectados, para no prometer acceso que no existe.
+    try {
+      const { listConnectedConnectorNames } = await import("../connectors/service")
+      const connectors = await listConnectedConnectorNames()
+      if (connectors.length > 0) {
+        capabilitiesSection += `# CONECTORES\n\n` +
+          `El usuario conectó estos servicios externos: ${connectors.join(", ")}. ` +
+          `Sus herramientas no están en tu lista inicial: descúbrelas con \`search_knowledge\` (type="mcp") y úsalas enseguida. ` +
+          `Nunca respondas que no tienes acceso a uno de ellos sin haber buscado antes la herramienta. ` +
+          `Si una herramienta responde \`needs_confirmation\`, muéstrale el resumen al usuario y repite la llamada con \`confirmed=true\` solo cuando lo apruebe.\n\n`
+      }
+    } catch { /* sin conectores: no se anuncia */ }
   }
 
   const systemPrompt = `${ethicsSection}${agentSection}${userSection}${capabilitiesSection}`.trim()

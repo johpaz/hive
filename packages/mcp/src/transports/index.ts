@@ -1,6 +1,7 @@
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
+import type { OAuthClientProvider } from "@modelcontextprotocol/sdk/client/auth.js";
 
 // CORRECCIÓN 1 — quitar extensión .ts de los imports
 // Bun resuelve los módulos sin extensión correctamente
@@ -38,6 +39,8 @@ export interface HttpTransportConfig {
   headers?: Record<string, string>;
   /** Sesión previa a reanudar, si el servidor emitió un id de sesión. */
   sessionId?: string;
+  /** OAuth del SDK: maneja el 401, el descubrimiento, el refresh y la reconexión. */
+  authProvider?: OAuthClientProvider;
 }
 
 export type TransportType = "stdio" | "sse" | "websocket" | "http";
@@ -96,6 +99,7 @@ export function createTransport(options: TransportOptions): Transport {
       return new StreamableHTTPClientTransport(url, {
         requestInit: options.http.headers ? { headers: options.http.headers } : undefined,
         sessionId: options.http.sessionId,
+        authProvider: options.http.authProvider,
       });
     }
 

@@ -19,6 +19,7 @@ import {
   Globe,
   Hexagon,
   MonitorCog,
+  Plug,
   type LucideProps,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
@@ -50,6 +51,7 @@ const navItems = [
   { title: "Agentes", url: "/agents", icon: Bot },
   { title: "Canales", url: "/channels", icon: MessageSquare },
   { title: "Providers", url: "/providers", icon: Brain },
+  { title: "Conectores", url: "/conectores", icon: Plug },
   { title: "Oficina 3D", url: "/office", icon: Hexagon },
   { title: "Panel interactivo", url: "/a2ui", icon: Layers },
   { title: "Reuniones", url: "/meeting", icon: Video },

@@ -19,7 +19,8 @@ import { resolveAgentId } from "../storage/onboarding";
 import { createMCPManager, type MCPClientManager } from "@johpaz/hive-agents-mcp";
 import { setMCPManager } from "../mcp/singleton";
 import { startMCPHotReload } from "../mcp/hot-reload";
-import { loadMcpHeaders } from "../storage/crypto";
+import { buildMcpServerConfig } from "../mcp/server-config";
+import { mcpAuthProviderFactory } from "../mcp/oauth-provider";
 import { initializeBrowserService } from "../tools/web/browser-service";
 import { activateBrowserTools } from "../storage/onboarding";
 
@@ -309,18 +310,7 @@ export async function initializeGateway(
     const mcpServersFromDB: Record<string, any> = {};
     for (const server of dbServers) {
       try {
-        const mcpServerConfig: any = {
-          transport: server.transport,
-          command: server.command,
-          args: server.args ? JSON.parse(server.args) : [],
-          url: server.url,
-          enabled: true,
-        };
-
-        const headers = await loadMcpHeaders(server.id || server.name);
-        if (Object.keys(headers).length > 0) {
-          mcpServerConfig.headers = headers;
-        }
+        const mcpServerConfig = await buildMcpServerConfig(server);
 
         mcpServersFromDB[server.id || server.name] = mcpServerConfig;
       } catch (error) {
@@ -342,6 +332,7 @@ export async function initializeGateway(
         mcpManager.setLogHandler((level, context, message) => {
           mcpLog[level](`[${context}] ${message}`);
         });
+        mcpManager.setAuthProviderFactory(mcpAuthProviderFactory);
         await mcpManager.initialize();
         setMCPManager(mcpManager); // Save to singleton for global access
         log.info(`MCP Manager initialized with ${Object.keys(mergedMcpServers).length} server(s) from config + DB`);
@@ -361,6 +352,7 @@ export async function initializeGateway(
         mcpManager.setLogHandler((level, context, message) => {
           mcpLog2[level](`[${context}] ${message}`);
         });
+        mcpManager.setAuthProviderFactory(mcpAuthProviderFactory);
         await mcpManager.initialize();
         setMCPManager(mcpManager);
         startMCPHotReload(mcpManager);

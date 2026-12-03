@@ -155,12 +155,13 @@ export function isDesktopGatewayRequest(req: Request): boolean {
  * libre), así que se toma del origen real; un cliente OAuth de Google «de
  * escritorio» lo admite sin registrarlo, uno «web» exige registrar cada URI.
  */
-export function resolveRedirectUri(req: Request): string {
-  const forced = process.env.GOOGLE_REDIRECT_URI?.trim();
+export function resolveRedirectUri(req: Request, callbackPath: string = CALLBACK_PATH): string {
+  // GOOGLE_REDIRECT_URI solo aplica al callback de Google.
+  const forced = callbackPath === CALLBACK_PATH ? process.env.GOOGLE_REDIRECT_URI?.trim() : undefined;
   if (forced) return forced;
   const url = new URL(req.url);
-  if (isLoopbackRequest(req)) return `${url.origin}${CALLBACK_PATH}`;
-  return `${publicBaseUrl() ?? url.origin}${CALLBACK_PATH}`;
+  if (isLoopbackRequest(req)) return `${url.origin}${callbackPath}`;
+  return `${publicBaseUrl() ?? url.origin}${callbackPath}`;
 }
 
 /** A dónde vuelve el navegador al terminar: la misma origin desde la que empezó. */
@@ -194,6 +195,19 @@ let opener: Opener = defaultOpener;
 export function openExternal(url: string): boolean {
   if (new URL(url).origin !== "https://accounts.google.com") return false;
   opener(url);
+  return true;
+}
+
+/**
+ * Para conectores MCP: el servidor de autorización lo descubre el SDK (Notion, Linear…),
+ * así que el origen no se conoce de antemano. Se exige `https` y se descarta cualquier
+ * credencial embebida en la URL; la URL siempre la generó este proceso, nunca la UI.
+ */
+export function openExternalHttps(url: string): boolean {
+  let u: URL;
+  try { u = new URL(url); } catch { return false; }
+  if (u.protocol !== "https:" || u.username || u.password) return false;
+  opener(u.toString());
   return true;
 }
 

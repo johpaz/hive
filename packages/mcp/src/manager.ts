@@ -1,5 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
+import { UnauthorizedError, type OAuthClientProvider } from "@modelcontextprotocol/sdk/client/auth.js";
 import type { MCPConfig, MCPServerConfig } from "./config";
 import { logger, type LogHandler } from "./logger";
 import * as path from "node:path";
@@ -9,11 +10,27 @@ import {
   type TransportType,
 } from "./transports/index";
 
+/** Pistas de comportamiento que el servidor MCP declara por tool (spec 2025-03). */
+export interface MCPToolAnnotations {
+  readOnlyHint?: boolean;
+  destructiveHint?: boolean;
+  idempotentHint?: boolean;
+  openWorldHint?: boolean;
+  title?: string;
+}
+
 export interface MCPTool {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
+  annotations?: MCPToolAnnotations;
 }
+
+/** Crea el provider OAuth de un servidor; el host decide dónde viven los tokens. */
+export type MCPAuthProviderFactory = (
+  serverName: string,
+  config: MCPServerConfig,
+) => OAuthClientProvider | undefined;
 
 export interface MCPResource {
   uri: string;
@@ -37,7 +54,7 @@ interface MCPServerState {
   config: MCPServerConfig;
   client: Client | null;
   transport: Transport | null;
-  status: "connected" | "disconnected" | "error" | "connecting";
+  status: "connected" | "disconnected" | "error" | "connecting" | "needs_auth";
   tools: MCPTool[];
   resources: MCPResource[];
   prompts: MCPPrompt[];
@@ -49,9 +66,15 @@ export class MCPClientManager {
   private servers: Map<string, MCPServerState> = new Map();
   private config: MCPConfig;
   private log = logger.child("mcp");
+  private authProviderFactory?: MCPAuthProviderFactory;
 
   constructor(config: MCPConfig) {
     this.config = config;
+  }
+
+  /** El host inyecta cómo se construye el provider OAuth (tokens en su almacén cifrado). */
+  setAuthProviderFactory(factory: MCPAuthProviderFactory | undefined): void {
+    this.authProviderFactory = factory;
   }
 
   setLogHandler(handler: LogHandler): void {
@@ -139,6 +162,25 @@ export class MCPClientManager {
     }
   }
 
+  /** Registra o actualiza un servidor sin tocar los demás (conecta si es nuevo, ver updateConfig). */
+  async upsertServer(name: string, serverConfig: MCPServerConfig): Promise<void> {
+    await this.updateConfig({
+      ...this.config,
+      servers: { ...(this.config.servers ?? {}), [name]: serverConfig },
+    });
+  }
+
+  /** Desconecta y olvida un servidor. */
+  async removeServer(name: string): Promise<void> {
+    const servers = { ...(this.config.servers ?? {}) };
+    delete servers[name];
+    await this.updateConfig({ ...this.config, servers });
+  }
+
+  hasServer(name: string): boolean {
+    return this.servers.has(name);
+  }
+
   private expandPath(p: string): string {
     if (p.startsWith("~")) {
       return path.join(homedir(), p.slice(1));
@@ -188,9 +230,16 @@ export class MCPClientManager {
       case "http": {
         const url = state.config.url;
         if (!url) throw new Error("Streamable HTTP transport requires 'url' config");
+        const authProvider =
+          state.config.auth?.type === "oauth"
+            ? this.authProviderFactory?.(state.name, state.config)
+            : undefined;
+        if (state.config.auth?.type === "oauth" && !authProvider) {
+          throw new Error(`El servidor ${state.name} requiere OAuth pero no hay proveedor de autorización configurado`);
+        }
         return createTransport({
           type: "http",
-          http: { url, headers: state.config.headers },
+          http: { url, headers: state.config.headers, authProvider },
         });
       }
 
@@ -231,6 +280,16 @@ export class MCPClientManager {
         prompts: state.prompts.length,
       });
     } catch (error) {
+      if (error instanceof UnauthorizedError) {
+        // No es un fallo: falta (o caducó) la autorización del usuario. El provider ya
+        // dejó la URL de autorización lista; el host la abre y luego llama a finishAuth.
+        state.status = "needs_auth";
+        state.lastError = "Requiere autorización";
+        state.client = null;
+        state.transport = null;
+        this.log.info(`MCP server ${name} requires authorization`);
+        throw error;
+      }
       state.status = "error";
       // CORRECCIÓN 3 — guardar el mensaje de error para mostrarlo en el dashboard
       state.lastError = (error as Error).message;
@@ -249,6 +308,7 @@ export class MCPClientManager {
         name: t.name,
         description: t.description ?? "",
         inputSchema: t.inputSchema as Record<string, unknown>,
+        annotations: (t as { annotations?: MCPToolAnnotations }).annotations,
       }));
     } catch (err) {
       this.log.warn(`Failed to list tools from MCP server ${name}: ${(err as Error).message}`);
@@ -318,6 +378,11 @@ export class MCPClientManager {
       // hold sessionId client-side with no expiry signal — a server restart or timeout
       // invalidates it silently). Reconnect this one server (fresh Client + Transport,
       // re-runs the MCP initialize handshake to get a new session) and retry once.
+      if (error instanceof UnauthorizedError) {
+        state.status = "needs_auth";
+        state.lastError = "Requiere autorización";
+        throw new Error(`El conector ${serverName} necesita que vuelvas a autorizarlo desde Conectores.`);
+      }
       if (!this.isSessionError(error)) throw error;
 
       this.log.warn(`MCP tool call ${serverName}/${toolName} failed with a stale session — reconnecting and retrying once: ${(error as Error).message}`);
@@ -337,6 +402,34 @@ export class MCPClientManager {
   }
 
   private async reconnectServer(name: string): Promise<void> {
+    await this.disconnectServer(name);
+    await this.connectServer(name);
+  }
+
+  /**
+   * Cierra el flujo OAuth: canjea el código por tokens (el provider los persiste) y
+   * conecta con una transporte nuevo. Funciona con cualquier instancia de transporte
+   * porque el verifier PKCE y el cliente registrado viven en el provider, no en ella.
+   */
+  async finishAuth(name: string, authorizationCode: string): Promise<void> {
+    const state = this.servers.get(name);
+    if (!state) throw new Error(`MCP server not found: ${name}`);
+    if (state.config.transport !== "http" || state.config.auth?.type !== "oauth") {
+      throw new Error(`El servidor ${name} no usa OAuth`);
+    }
+    const transport = this.createTransportForServer(state) as Transport & {
+      finishAuth?: (code: string) => Promise<void>;
+    };
+    if (typeof transport.finishAuth !== "function") {
+      throw new Error(`El transporte de ${name} no soporta OAuth`);
+    }
+    await transport.finishAuth(authorizationCode);
+    await this.disconnectServer(name);
+    await this.connectServer(name);
+  }
+
+  /** Reintenta la conexión sin forzar nada más: sirve para el botón «Reconectar». */
+  async retryConnect(name: string): Promise<void> {
     await this.disconnectServer(name);
     await this.connectServer(name);
   }
@@ -404,6 +497,7 @@ export class MCPClientManager {
       prompts: MCPPrompt[];
       config: MCPServerConfig;
       error?: string;
+      authStatus: "none" | "connected" | "needs_auth" | "error";
     }
     | undefined {
     const s = this.servers.get(name);
@@ -434,7 +528,15 @@ export class MCPClientManager {
       prompts: s.prompts,
       config: safeConfig,
       error: s.lastError,
+      authStatus: this.authStatusOf(s),
     };
+  }
+
+  private authStatusOf(s: MCPServerState): "none" | "connected" | "needs_auth" | "error" {
+    if (s.config.auth?.type !== "oauth") return "none";
+    if (s.status === "needs_auth") return "needs_auth";
+    if (s.status === "connected") return "connected";
+    return s.status === "error" ? "error" : "needs_auth";
   }
 
   async connectAll(): Promise<void> {

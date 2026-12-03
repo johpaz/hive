@@ -57,6 +57,10 @@ import { handleAuthStatus, handleLogin, handleSetupCredentials, handleChangePass
 import { handleVideoStatus, handleVideoProjects, handleVideoVoices, handleVideoImprove, handleVideoResearch, handleVideoScript, handleVideoAvatars } from "./routes/video";
 import { handleGoogleStatus, handleGoogleTicket, handleGoogleConnect, handleGoogleCallback, handleGoogleDisconnect } from "./routes/google";
 import { initGoogleFromEnv } from "./google-host.ts";
+import {
+  handleListConnectors, handleConnectConnector, handleConnectorTicket, handleConnectorCallback,
+  handleDisconnectConnector, handleSetConnectorConfirm,
+} from "./routes/connectors";
 import { resolveUserId } from "../storage/onboarding";
 import { handleGetAgents, handleCreateAgent, handleUpdateAgent, handleDeleteAgent, handleGetAgentProposals } from "./routes/agents";
 import { handleGetProviders, handleCreateProvider, handleToggleProvider, handleUpdateProvider, handleSyncProviderModels, handleGetProviderAvailableModels, handleLoadHiveAgentsModel, handleGetHiveAgentsModelStatus } from "./routes/providers";
@@ -792,6 +796,9 @@ export async function startGateway(
     // Google: el inicio del flujo, el callback de Google y el canje del código son públicos
     if (url.pathname === "/api/google/ticket") return true;
     if (url.pathname === "/api/google/oauth/callback") return true;
+    // Conectores: el callback del proveedor y el ticket de la app de escritorio son públicos
+    if (url.pathname === "/api/connectors/ticket") return true;
+    if (url.pathname === "/api/connectors/oauth/callback") return true;
 
     // Users endpoint is public when no credentials configured (matches /api/auth/status behavior)
     // This allows the UI to load user data when login is not configured yet
@@ -1194,6 +1201,23 @@ export async function startGateway(
         // GET /api/auth/status
         if (url.pathname === "/api/auth/status" && req.method === "GET") {
           return handleAuthStatus(req, addCorsHeaders);
+        }
+        // ── Conectores ───────────────────────────────────────────────────────
+        if (url.pathname === "/api/connectors" && req.method === "GET") {
+          return handleListConnectors(req, addCorsHeaders);
+        }
+        if (url.pathname === "/api/connectors/ticket" && req.method === "GET") {
+          return handleConnectorTicket(req, addCorsHeaders);
+        }
+        if (url.pathname === "/api/connectors/oauth/callback" && req.method === "GET") {
+          return handleConnectorCallback(req);
+        }
+        const connectorMatch = url.pathname.match(/^\/api\/connectors\/([a-z0-9-]+)\/(connect|disconnect|confirm)$/);
+        if (connectorMatch) {
+          const [, connectorId, action] = connectorMatch;
+          if (action === "connect" && req.method === "POST") return handleConnectConnector(req, addCorsHeaders, connectorId);
+          if (action === "disconnect" && req.method === "POST") return handleDisconnectConnector(req, addCorsHeaders, connectorId);
+          if (action === "confirm" && req.method === "PUT") return handleSetConnectorConfirm(req, addCorsHeaders, connectorId);
         }
         // ── Google ───────────────────────────────────────────────────────────
         if (url.pathname === "/api/google/ticket" && req.method === "GET") {

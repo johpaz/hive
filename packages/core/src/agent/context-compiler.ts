@@ -28,6 +28,7 @@ import { logger } from "../utils/logger"
 import type { LLMMessage, LLMToolDef, ContentPart } from "./llm-client"
 import type { MCPClientManager } from "@johpaz/hive-agents-mcp"
 import { syncToolCatalogToIndex, mcpToolFullName } from "./tool-selector"
+import { gateConnectorCall, withConfirmedParam } from "../connectors/confirmation"
 import { syncSkillsToIndex, getMinimalSkills, selectSkills, getSkillByName, type SkillDescriptor } from "./skill-selector"
 import { syncPlaybookToIndex, selectPlaybookRules } from "./playbook-selector"
 import { getRecentMessages, getMessagesBefore, getSummary, getScratchpad, toAPIMessages } from "./conversation-store"
@@ -345,12 +346,26 @@ export async function compileContext(opts: {
               continue
             }
 
+            const isConnector = !!server.connector_id
+
             // Executor for agent-loop (has the real call)
             mcpToolExecutors.push({
               name: fullName,
               description: mcpTool.description || `Tool from ${server.name}`,
-              parameters: normalizeJsonSchema(mcpTool.inputSchema || { type: "object", properties: {} }),
-              execute: async (params: Record<string, unknown>, config?: { configurable?: Record<string, unknown> }) => {
+              parameters: isConnector
+                ? withConfirmedParam(normalizeJsonSchema(mcpTool.inputSchema || { type: "object", properties: {} }))
+                : normalizeJsonSchema(mcpTool.inputSchema || { type: "object", properties: {} }),
+              execute: async (rawParams: Record<string, unknown>, config?: { configurable?: Record<string, unknown> }) => {
+                // Conectores: las acciones que no son de solo lectura esperan la aprobación del usuario.
+                let params = rawParams
+                if (isConnector) {
+                  const gate = gateConnectorCall(
+                    server.connector_id!, mcpTool.name, rawParams,
+                    server.confirm_mode ?? "writes", mcpTool.annotations,
+                  )
+                  if ("pending" in gate) return gate.pending
+                  params = gate.params
+                }
                 // Return raw JS value — agent-loop will TOON-encode via formatToolResult.
                 // Never pre-stringify here: formatToolResult(string) double-encodes.
                 const raw = await effectiveMcpManager.callTool(resolvedServerKey, mcpTool.name, params)

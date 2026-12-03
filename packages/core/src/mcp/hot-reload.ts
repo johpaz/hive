@@ -11,7 +11,7 @@
 import { col, updateDoc } from "../storage/hive";
 import type { McpServerDoc } from "../storage/collections";
 import { logger } from "../utils/logger";
-import { loadMcpHeaders } from "../storage/crypto";
+import { buildMcpServerConfig } from "./server-config";
 import { syncMCPToolsToDB, syncMCPToolsToIndex, clearMCPToolsFromDB } from "./tool-sync";
 import type { MCPClientManager } from "@johpaz/hive-agents-mcp";
 
@@ -75,18 +75,7 @@ async function syncMCPServers(mcpManager: MCPClientManager): Promise<void> {
         log.info(`New MCP server detected: ${serverName} - connecting...`);
 
         try {
-          const mcpServerConfig: any = {
-            transport: server.transport,
-            command: server.command,
-            args: server.args ? JSON.parse(server.args) : [],
-            url: server.url,
-            enabled: true,
-          };
-
-          const mcpHeaders = await loadMcpHeaders(server.id || server.name);
-          if (Object.keys(mcpHeaders).length > 0) {
-            mcpServerConfig.headers = mcpHeaders;
-          }
+          const mcpServerConfig = await buildMcpServerConfig(server);
 
           // Register (or refresh) the server's config in the manager.
           const currentConfig = (mcpManager as any).config || { servers: {} };
@@ -109,8 +98,9 @@ async function syncMCPServers(mcpManager: MCPClientManager): Promise<void> {
           // Get tools count and update status from the manager's real state —
           // never assume success.
           const tools = mcpManager.getServerTools(serverName) || [];
-          const connected = mcpManager.getServerStatus(serverName) === "connected";
-          await updateDoc<McpServerDoc>("mcpServers", server.id, { status: connected ? "connected" : "error", tools_count: tools.length }).catch(() => { /* not found */ });
+          const liveStatus = mcpManager.getServerStatus(serverName);
+          const docStatus = liveStatus === "connected" ? "connected" : liveStatus === "needs_auth" ? "needs_auth" : "error";
+          await updateDoc<McpServerDoc>("mcpServers", server.id, { status: docStatus, tools_count: tools.length }).catch(() => { /* not found */ });
 
           // Persist MCP tool definitions to DB and the HiveDB index
           // Use server.name (human-readable) for mcpToolId consistency with context-compiler
