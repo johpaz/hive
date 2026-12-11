@@ -8,6 +8,8 @@
     MSIX_IDENTITY_NAME            Package/Identity/Name
     MSIX_PUBLISHER                Package/Identity/Publisher  (p. ej. CN=XXXXXXXX-...)
     MSIX_PUBLISHER_DISPLAY_NAME   Package/Properties/PublisherDisplayName
+    MSIX_DISPLAY_NAME             (opcional) Package/Properties/DisplayName: el nombre
+                                  reservado en Partner Center. Por defecto "Hive Agents".
 #>
 param(
   [Parameter(Mandatory = $true)][string]$Version,          # semver: 1.2.6
@@ -21,6 +23,8 @@ foreach ($name in 'MSIX_IDENTITY_NAME', 'MSIX_PUBLISHER', 'MSIX_PUBLISHER_DISPLA
     throw "Falta la variable de entorno $name (cópiala de Partner Center → Identidad del producto)."
   }
 }
+
+$displayName = if ($env:MSIX_DISPLAY_NAME) { $env:MSIX_DISPLAY_NAME } else { 'Hive Agents' }
 
 # MSIX exige 4 componentes y la Store reserva el último (debe ser 0).
 $core = ($Version -split '[-+]')[0]
@@ -55,7 +59,8 @@ $manifest = Get-Content "$PSScriptRoot\AppxManifest.xml.template" -Raw -Encoding
 $manifest = $manifest.
   Replace('{{IDENTITY_NAME}}', $env:MSIX_IDENTITY_NAME).
   Replace('{{PUBLISHER}}', $env:MSIX_PUBLISHER).
-  Replace('{{PUBLISHER_DISPLAY_NAME}}', $env:MSIX_PUBLISHER_DISPLAY_NAME).
+  Replace('{{PUBLISHER_DISPLAY_NAME}}', [Security.SecurityElement]::Escape($env:MSIX_PUBLISHER_DISPLAY_NAME)).
+  Replace('{{DISPLAY_NAME}}', [Security.SecurityElement]::Escape($displayName)).
   Replace('{{VERSION}}', $msixVersion)
 [xml]$null = $manifest   # falla aquí si el XML quedó mal formado (p. ej. un & sin escapar)
 [IO.File]::WriteAllText("$stage\AppxManifest.xml", $manifest, (New-Object Text.UTF8Encoding $false))

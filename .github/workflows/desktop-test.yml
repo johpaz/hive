@@ -39,7 +39,7 @@ jobs:
       HIVE_DESKTOP_PREBUILT_UI: "1"
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -64,7 +64,7 @@ jobs:
         run: cargo tauri build --bundles "${{ matrix.platform.bundles }}"
         working-directory: apps/hive-desktop/src-tauri
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: hive-agents-test-${{ matrix.platform.name }}
           path: apps/hive-desktop/src-tauri/target/release/bundle/

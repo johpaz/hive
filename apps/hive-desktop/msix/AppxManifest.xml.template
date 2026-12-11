@@ -14,7 +14,7 @@
     ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>Hive Agents</DisplayName>
+    <DisplayName>{{DISPLAY_NAME}}</DisplayName>
     <PublisherDisplayName>{{PUBLISHER_DISPLAY_NAME}}</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -32,7 +32,7 @@
   <Applications>
     <Application Id="HiveAgents" Executable="hive-desktop.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="Hive Agents"
+        DisplayName="{{DISPLAY_NAME}}"
         Description="Hive Agents"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"

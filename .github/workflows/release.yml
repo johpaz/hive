@@ -28,7 +28,7 @@ jobs:
       # el commit del tag — así que se resuelve el SHA real del tag con
       # checkout+rev-parse. Todo job de aquí en adelante usa estos outputs en
       # vez de GITHUB_REF_NAME / github.ref_name / github.sha.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.tag || github.ref_name }}
       - id: resolve
@@ -44,7 +44,7 @@ jobs:
     runs-on: ubuntu-24.04
     needs: resolve-tag
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.resolve-tag.outputs.tag }}
       - name: Match tag and package version
@@ -65,7 +65,7 @@ jobs:
     runs-on: ubuntu-24.04
     needs: [resolve-tag, validate-version]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.resolve-tag.outputs.tag }}
       - uses: oven-sh/setup-bun@v2
@@ -77,7 +77,7 @@ jobs:
         run: bun --cwd=packages/hive-ui run build
       - name: Verify UI entrypoint
         run: test -f packages/hive-ui/dist/index.html
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: hive-ui-dist
           path: packages/hive-ui/dist/
@@ -88,7 +88,7 @@ jobs:
     runs-on: ubuntu-24.04
     needs: [resolve-tag, validate-version]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.resolve-tag.outputs.tag }}
       - uses: oven-sh/setup-bun@v2
@@ -103,7 +103,7 @@ jobs:
           ! grep -Fq '../native.cjs' tool-worker.js
           ! grep -Fq '@johpaz/hive-db' tool-worker.js
           ! grep -Fq 'JsHiveDb' tool-worker.js
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: tool-worker
           path: tool-worker.js
@@ -175,7 +175,7 @@ jobs:
       # de los bundles.
       NO_STRIP: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.resolve-tag.outputs.tag }}
       - uses: oven-sh/setup-bun@v2
@@ -206,12 +206,12 @@ jobs:
             libxcb-randr0-dev
       - name: Install JavaScript dependencies
         run: bun install --frozen-lockfile
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: hive-ui-dist
           path: packages/hive-ui/dist/
-      - uses: astral-sh/setup-uv@v6
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Build and smoke-test Kitten local TTS
@@ -223,7 +223,7 @@ jobs:
           python packages/core/src/gateway/tts/build.py kitten-release
           bun scripts/smoke-kitten.ts kitten-release/hive-kitten-*.tar.gz
           bun scripts/smoke-kitten.ts kitten-release/hive-kitten-*.tar.gz --upstream
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: kitten-${{ matrix.platform.name }}
           path: kitten-release/
@@ -269,6 +269,7 @@ jobs:
           MSIX_IDENTITY_NAME: ${{ secrets.MSIX_IDENTITY_NAME }}
           MSIX_PUBLISHER: ${{ secrets.MSIX_PUBLISHER }}
           MSIX_PUBLISHER_DISPLAY_NAME: ${{ secrets.MSIX_PUBLISHER_DISPLAY_NAME }}
+          MSIX_DISPLAY_NAME: ${{ secrets.MSIX_DISPLAY_NAME }}
         run: ./apps/hive-desktop/msix/build-msix.ps1 -Version "${{ needs.resolve-tag.outputs.version }}"
       - name: Install Flatpak tooling
         if: matrix.platform.flatpak
@@ -291,7 +292,7 @@ jobs:
             apps/hive-desktop/flatpak/io.hiveagents.desktop.yml
           flatpak build-bundle flatpak-repo \
             "Hive-${VERSION}-linux-x86_64.flatpak" io.hiveagents.desktop
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: desktop-${{ matrix.platform.name }}
           path: |
@@ -305,18 +306,18 @@ jobs:
     runs-on: ubuntu-24.04
     needs: [resolve-tag, validate-version, build-ui, build-worker]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.resolve-tag.outputs.tag }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.4"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "24"
           registry-url: https://registry.npmjs.org
       - run: bun install --frozen-lockfile
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: hive-ui-dist
           path: packages/hive-ui/dist/
@@ -346,7 +347,7 @@ jobs:
             --executable "$PREFIX/bin/hive" \
             --version "${{ needs.resolve-tag.outputs.version }}" \
             --ui-dir "$PREFIX/lib/node_modules/@johpaz/hive-agents/dist/ui"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: npm-package
           path: ${{ steps.pack.outputs.tarball }}
@@ -367,7 +368,7 @@ jobs:
             runner: ubuntu-24.04-arm
             docker: linux/arm64
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.resolve-tag.outputs.tag }}
       - name: Build image for native architecture
@@ -420,13 +421,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.resolve-tag.outputs.tag }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.4"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           path: artifacts/
       - name: Assemble release files
@@ -465,10 +466,10 @@ jobs:
     runs-on: ubuntu-24.04
     needs: github-release
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: npm-package
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "24"
           registry-url: https://registry.npmjs.org
@@ -481,7 +482,7 @@ jobs:
     runs-on: ubuntu-24.04
     needs: [resolve-tag, github-release]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.resolve-tag.outputs.tag }}
       - uses: docker/setup-qemu-action@v3
