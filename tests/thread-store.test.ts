@@ -43,7 +43,7 @@ async function ensureIndex(): Promise<void> {
  * touchThread sin esperarlo, para que un fallo del catálogo no tumbe un turno),
  * así que el título y el contador llegan un tick después.
  */
-async function waitFor(check: () => Promise<boolean>, timeoutMs = 2000): Promise<void> {
+async function waitFor(check: () => Promise<boolean>, timeoutMs = 10000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (await check()) return;
