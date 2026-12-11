@@ -78,6 +78,7 @@ import { handleGetRuntimeStatus } from "./routes/runtime";
 import { handleGetEthics, handleActivateEthics, handleDeleteEthics } from "./routes/ethics";
 import { handleGetTools, handleActivateTool, handleUpdateTool } from "./routes/tools";
 import { handleGetTasks, handleUpdateTask } from "./routes/tasks";
+import { handleListRuns, handleGetRun, handleRunStats } from "./routes/runs";
 import { setChannelSendFn, setChannelFileFn } from "./channel-notify";
 import {
   acknowledgeNotification,
@@ -1322,6 +1323,18 @@ export async function startGateway(
         // ── Tasks API ─────────────────────────────────────────────────────
         if ((url.pathname === "/api/tasks" || url.pathname === "/api/tasks/") && req.method === "GET") {
           return await handleGetTasks(req, addCorsHeaders)
+        }
+
+        // ── Runs API (ejecuciones de agentes, solo lectura) ───────────────
+        if ((url.pathname === "/api/runs" || url.pathname === "/api/runs/") && req.method === "GET") {
+          return await handleListRuns(req, addCorsHeaders)
+        }
+        if (url.pathname === "/api/runs/stats" && req.method === "GET") {
+          return await handleRunStats(req, addCorsHeaders)
+        }
+        const runDetailMatch = url.pathname.match(/^\/api\/runs\/([A-Za-z0-9_-]+)$/)
+        if (runDetailMatch && req.method === "GET") {
+          return await handleGetRun(req, addCorsHeaders, runDetailMatch[1]!)
         }
 
         const taskDetailMatch = url.pathname.match(/^\/api\/tasks\/(\d+)$/)

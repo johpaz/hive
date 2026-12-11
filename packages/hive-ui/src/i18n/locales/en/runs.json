@@ -1,0 +1,49 @@
+{
+  "title": "Runs",
+  "subtitle": "What each agent did: runs, tools used, tokens and errors.",
+  "refresh": "Refresh",
+  "loading": "Loading…",
+  "loadMore": "Load more",
+  "empty": "No runs match these filters yet.",
+  "loadError": "Could not load runs.",
+  "stats": {
+    "total": "Runs",
+    "completed": "Completed",
+    "failed": "Failed",
+    "avgDuration": "Average duration"
+  },
+  "filters": {
+    "agent": "Agent",
+    "allAgents": "All agents",
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "kind": "Type",
+    "allKinds": "All types"
+  },
+  "status": {
+    "running": "Running",
+    "completed": "Completed",
+    "failed": "Failed",
+    "interrupted": "Interrupted",
+    "aborted": "Aborted"
+  },
+  "kind": {
+    "chat": "Chat",
+    "worker": "Delegated task",
+    "goal": "Goal",
+    "cron": "Scheduled",
+    "project": "Project"
+  },
+  "detail": {
+    "loadError": "Could not load the details.",
+    "goal": "Goal",
+    "error": "Error",
+    "acceptance": "Acceptance criteria",
+    "tools": "Tools ({{count}})",
+    "noTools": "No tools were used.",
+    "ok": "OK",
+    "failed": "Failed",
+    "tasks": "Delegated tasks",
+    "timeline": "Timeline"
+  }
+}

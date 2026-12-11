@@ -7,9 +7,11 @@ import { useAgents } from "@/stores/useGlobalConfigStore";
 import { ChevronLeft, LayoutGrid, Activity } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect } from "react";
+import { RunsPanel } from "@/modules/runs/RunsPanel";
 
 export function AgentDetailPage() {
   const { t } = useTranslation("agents");
+  const { t: tRuns } = useTranslation("runs");
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const agentId = id ?? "unknown";
@@ -57,6 +59,10 @@ export function AgentDetailPage() {
             <div className="grid grid-cols-1 gap-8">
               <AgentDetailsEditor agentId={agentId} />
             </div>
+            <section className="mt-10 space-y-4">
+              <h3 className="text-xl font-bold text-white">{tRuns("title")}</h3>
+              <RunsPanel agentId={agentId} />
+            </section>
           </>
         ) : (
           <div className="flex flex-col items-center justify-center h-[60vh] text-center space-y-6">

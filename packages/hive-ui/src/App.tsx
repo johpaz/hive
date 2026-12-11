@@ -14,6 +14,7 @@ const SettingsPage = lazy(() => import("@/pages/SettingsPage").then(m => ({ defa
 const AgentNewPage = lazy(() => import("@/pages/AgentNewPage").then(m => ({ default: m.AgentNewPage })));
 const A2UIPage = lazy(() => import("@/pages/A2UIPage").then(m => ({ default: m.A2UIPage })));
 const LogsPage = lazy(() => import("@/pages/LogsPage").then(m => ({ default: m.LogsPage })));
+const RunsPage = lazy(() => import("@/pages/RunsPage").then(m => ({ default: m.RunsPage })));
 const ChannelsPage = lazy(() => import("@/pages/ChannelsPage").then(m => ({ default: m.ChannelsPage })));
 const ConnectorsPage = lazy(() => import("@/pages/ConnectorsPage").then(m => ({ default: m.ConnectorsPage })));
 const ProvidersPage = lazy(() => import("@/pages/ProvidersPage").then(m => ({ default: m.ProvidersPage })));
@@ -174,6 +175,7 @@ const AppContent = () => {
           <Route path="/providers" element={<ProvidersPage />} />
           <Route path="/conectores" element={<ConnectorsPage />} />
           <Route path="/logs" element={<LogsPage />} />
+          <Route path="/runs" element={<RunsPage />} />
           <Route path="/api-client" element={<ApiClientPage />} />
         </Route>
         <Route path="*" element={<NotFound />} />

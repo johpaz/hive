@@ -1,0 +1,49 @@
+{
+  "title": "Ejecuciones",
+  "subtitle": "Qué hizo cada agente: corridas, herramientas usadas, tokens y errores.",
+  "refresh": "Actualizar",
+  "loading": "Cargando…",
+  "loadMore": "Cargar más",
+  "empty": "Aún no hay ejecuciones con estos filtros.",
+  "loadError": "No se pudieron cargar las ejecuciones.",
+  "stats": {
+    "total": "Ejecuciones",
+    "completed": "Completadas",
+    "failed": "Fallidas",
+    "avgDuration": "Duración media"
+  },
+  "filters": {
+    "agent": "Agente",
+    "allAgents": "Todos los agentes",
+    "status": "Estado",
+    "allStatuses": "Todos los estados",
+    "kind": "Tipo",
+    "allKinds": "Todos los tipos"
+  },
+  "status": {
+    "running": "En curso",
+    "completed": "Completada",
+    "failed": "Fallida",
+    "interrupted": "Interrumpida",
+    "aborted": "Abortada"
+  },
+  "kind": {
+    "chat": "Chat",
+    "worker": "Tarea delegada",
+    "goal": "Objetivo",
+    "cron": "Programada",
+    "project": "Proyecto"
+  },
+  "detail": {
+    "loadError": "No se pudo cargar el detalle.",
+    "goal": "Objetivo",
+    "error": "Error",
+    "acceptance": "Criterios de aceptación",
+    "tools": "Herramientas ({{count}})",
+    "noTools": "No usó herramientas.",
+    "ok": "OK",
+    "failed": "Falló",
+    "tasks": "Tareas delegadas",
+    "timeline": "Línea de tiempo"
+  }
+}
