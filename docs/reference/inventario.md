@@ -2,20 +2,20 @@
 
 > No edites este archivo manualmente. Ejecuta `bun run docs:generate`.
 
-Generado desde el código fuente para Hive **1.2.6**.
+Generado desde el código fuente para Hive **1.2.7**.
 
 ## Versiones
 
 | Paquete | Versión |
 |---|---:|
-| `@johpaz/hive-agents` | `1.2.6` |
-| `@johpaz/hive-cli` | `1.2.6` |
-| `@johpaz/hive-agents-core` | `1.2.6` |
-| `@johpaz/hive-agents-ui` | `1.2.6` |
-| `@johpaz/hive-agents-mcp` | `1.2.6` |
-| `@johpaz/hive-agents-skills` | `1.2.6` |
-| `@johpaz/hive-desktop` | `1.2.6` |
-| `apps/hive-desktop/src-tauri/tauri.conf.json` | `1.2.6` |
+| `@johpaz/hive-agents` | `1.2.7` |
+| `@johpaz/hive-cli` | `1.2.7` |
+| `@johpaz/hive-agents-core` | `1.2.7` |
+| `@johpaz/hive-agents-ui` | `1.2.7` |
+| `@johpaz/hive-agents-mcp` | `1.2.7` |
+| `@johpaz/hive-agents-skills` | `1.2.7` |
+| `@johpaz/hive-desktop` | `1.2.7` |
+| `apps/hive-desktop/src-tauri/tauri.conf.json` | `1.2.7` |
 
 ## Herramientas (134)
 
