@@ -41,6 +41,8 @@ jobs:
         with:
           bun-version: "1.4.4"
       - run: bun install --frozen-lockfile
+      - name: Herramientas que usan los tests (audio, video, PDF)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg poppler-utils
       - name: Run suite
         run: bun run test
       - name: Assert the suite never touched the real database

@@ -538,7 +538,7 @@ describe("catálogo", () => {
 
   test("las categorías que usa el catálogo existen en la UI", () => {
     const page = readFileSync(join(uiRoot, "pages", "ConnectorsPage.tsx"), "utf8");
-    for (const cat of new Set(real.map((c) => c.category))) expect(page, cat).toContain(`  ${cat}: "`);
+    for (const cat of new Set(real.map((c) => c.category))) expect(page, cat).toContain(`"${cat}"`);
   });
 
   test("al conectar, el modo de confirmación inicial es el del catálogo", async () => {

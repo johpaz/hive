@@ -36,7 +36,7 @@ describe("audio_generate", () => {
     expect(trocear("x".repeat(900), 350).every((x) => x.length <= 350)).toBe(true);
   });
 
-  test("dos locutores: voces por turno, trozos y un MP3 unido", async () => {
+  test.skipIf(!Bun.which("ffmpeg"))("dos locutores: voces por turno, trozos y un MP3 unido", async () => {
     const r: any = await audioGenerateTool.execute(
       { turnos: [{ texto: "Hola, soy Ana. Bienvenidos al episodio.", voz: "lucia" }, { texto: "Y yo soy Luis. Hoy hablamos de abejas.", voz: "marcos" }], titulo: "Ep 1" },
       { configurable: { user_id: "u1", workspace: null } },

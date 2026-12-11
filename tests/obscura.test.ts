@@ -4,6 +4,7 @@
  */
 
 process.env.HIVE_DB_PATH = ":memory:";
+process.env.HIVE_OBSCURA_AUTO_INSTALL = "0"; // el test no debe descargar el binario (en CI sí lo bajaría)
 
 import { describe, test, expect, beforeAll, afterAll } from "bun:test";
 import { createObscuraTools, obscuraAvailable, closeObscura } from "../packages/core/src/tools/web/obscura";

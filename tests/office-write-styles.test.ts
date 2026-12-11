@@ -52,8 +52,8 @@ describe("PDF", () => {
     expect(r.ok).toBe(true);
     expect(r.paginas).toBeGreaterThan(1);
     // El texto se extrae con pdftotext (poppler); sin él solo se comprueba la estructura.
-    const proc = Bun.spawnSync(["pdftotext", "-layout", file, "-"], { stdout: "pipe", stderr: "pipe" });
-    if (proc.exitCode === 0) {
+    const proc = Bun.which("pdftotext") ? Bun.spawnSync(["pdftotext", "-layout", file, "-"], { stdout: "pipe", stderr: "pipe" }) : null;
+    if (proc && proc.exitCode === 0) {
       const todo = proc.stdout.toString();
       expect(todo).toContain(`Pág 1/${r.paginas}`);
       expect(todo).toContain(`Pág ${r.paginas}/${r.paginas}`);

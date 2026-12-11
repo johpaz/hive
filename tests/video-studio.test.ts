@@ -814,7 +814,7 @@ describe("voz sincronizada con los labios, subtítulos y narración en vivo", ()
     expect(done.activity.at(-1)!.text).toContain("de silencio recortados");
   });
 
-  test("si poner tu voz ajustada falla, se conserva la voz de Gemini, se avisa y la escena no falla", async () => {
+  test.skipIf(!Bun.which("ffmpeg"))("si poner tu voz ajustada falla, se conserva la voz de Gemini, se avisa y la escena no falla", async () => {
     const id = await talkingProject();
     const { seen, ...hooks } = stubs({ synthTimed: async () => { throw new Error("sin permiso de texto a voz"); } });
     const done = await produceThenVoice(id, { fetchImpl: fakeFetch, concat: fakeConcat, wait: true, ...hooks });
@@ -955,7 +955,7 @@ describe("rehacer la voz sin volver a generar el video", () => {
 });
 
 describe("warpToTiming con audio real de ElevenLabs (MP3) y tiempos irregulares", () => {
-  test("no falla con un MP3, con palabras pasadas del final ni con tiempos solapados", async () => {
+  test.skipIf(!Bun.which("ffmpeg"))("no falla con un MP3, con palabras pasadas del final ni con tiempos solapados", async () => {
     const { warpToTiming } = await import("../packages/core/src/video/voice");
     const { mkdtempSync, readFileSync, rmSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
