@@ -270,7 +270,7 @@ export const officeEscribirXlsxTool: Tool = {
           const validos: GraficosDeHoja["graficos"] = [];
           for (const [i, g] of pedidos.slice(0, MAX_GRAFICOS_POR_HOJA).entries()) {
             const r = normalizarGrafico(g, ctx, validos.length);
-            if (r.ok) validos.push(r.grafico); else graficosFallidos.push(`${nombre} #${i + 1}: ${r.error}`);
+            if (r.ok) validos.push(r.grafico); else graficosFallidos.push(`${nombre} #${i + 1}: ${(r as { error: string }).error}`);
           }
           if (pedidos.length > MAX_GRAFICOS_POR_HOJA) graficosFallidos.push(`${nombre}: máximo ${MAX_GRAFICOS_POR_HOJA} gráficos por hoja`);
           if (validos.length) { graficosPorHoja.push({ hojaId: hoja.id, graficos: validos }); graficosInsertados += validos.length; }
@@ -294,7 +294,7 @@ export const officeEscribirXlsxTool: Tool = {
       const dirDestino = path.dirname(rutaAbsoluta);
       if (!fs.existsSync(dirDestino)) fs.mkdirSync(dirDestino, { recursive: true });
 
-      let buffer = Buffer.from(await libro.xlsx.writeBuffer());
+      let buffer: Buffer = Buffer.from(await libro.xlsx.writeBuffer());
       if (graficosPorHoja.length) buffer = await inyectarGraficos(buffer, graficosPorHoja);
       fs.writeFileSync(rutaAbsoluta, buffer);
 

@@ -477,7 +477,8 @@ export async function createProject(input: {
 export interface ScenePatch {
   id?: string
   seconds: number
-  prompt: string
+  /** Las tarjetas pueden ir sin prompt: se toma el texto de la tarjeta. */
+  prompt?: string
   character_ids?: string[]
   wardrobe?: string
   setting?: string
