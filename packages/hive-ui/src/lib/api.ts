@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { getApiBaseUrl } from "@/lib/gateway-url";
 const API_BASE_URL = getApiBaseUrl();
 import { useLoaderStore } from "@/stores/useLoaderStore";
@@ -32,7 +33,7 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
   } = options;
 
   if (showLoader) {
-    const message = typeof showLoader === "string" ? showLoader : "Procesando...";
+    const message = typeof showLoader === "string" ? showLoader : i18n.t("msgs:api.processing");
     useLoaderStore.getState().showLoader(message);
   }
 
@@ -84,7 +85,7 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
     if (response.status === 401 && typeof window !== "undefined" && !endpoint.startsWith("/api/auth/") && window.location.pathname !== "/login") {
       localStorage.removeItem("hive-auth-token");
       window.location.href = "/login";
-      throw new Error("No autorizado");
+      throw new Error(i18n.t("msgs:api.unauthorized"));
     }
 
     // 503: gateway still starting up — never show a dialog, just throw silently
@@ -101,7 +102,7 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
     } catch { /* ignore parse error */ }
     if (showError) {
       swal.fire({
-        title: "Error de Sistema",
+        title: i18n.t("msgs:api.systemError"),
         text: errorMessage,
         icon: "error"
       });
@@ -112,7 +113,7 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
   const data = await (responseType === "blob" ? response.blob() : response.json());
 
   if (showSuccess) {
-    let message: string | boolean = "Operación exitosa";
+    let message: string | boolean = i18n.t("msgs:api.operationSuccessful");
 
     if (typeof showSuccess === "function") {
       message = showSuccess(data);
@@ -125,7 +126,7 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
         toast: true,
         position: "top-end",
         icon: "success",
-        title: typeof message === "string" ? message : "Operación exitosa",
+        title: typeof message === "string" ? message : i18n.t("msgs:api.operationSuccessful"),
         showConfirmButton: false,
         timer: 3000,
         timerProgressBar: true,

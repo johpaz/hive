@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef } from "react";
 import { Hexagon, Wifi, WifiOff, Gauge, Activity, Volume2, VolumeX, Diamond } from "lucide-react";
 import type { CanvasWorkEvent, GraphNode } from "@/stores/canvasStore";
@@ -31,6 +32,7 @@ export function OfficeHUD({
   coordinatorSelected,
   coordinatorName,
 }: OfficeHUDProps) {
+  const { t } = useTranslation("office");
   const quality = useOffice3DStore((s) => s.quality);
   const setQuality = useOffice3DStore((s) => s.setQuality);
   const motion = useOffice3DStore((s) => s.motion);
@@ -68,7 +70,7 @@ export function OfficeHUD({
             <Hexagon size={18} />
           </div>
           <div>
-            <h1 className="office3d-title">HoloHive · Oficina 3D</h1>
+            <h1 className="office3d-title">{t("hud.title")}</h1>
             <p className="office3d-subtitle">
               {desks.length} especialistas · {working} trabajando
             </p>
@@ -85,19 +87,19 @@ export function OfficeHUD({
             type="button"
             className="office3d-hud-btn"
             onClick={() => setQuality(quality === "high" ? "low" : "high")}
-            title="Alternar calidad gráfica"
+            title={t("hud.toggleQuality")}
           >
             <Gauge size={13} />
-            {quality === "high" ? "Alta" : "Eco"}
+            {quality === "high" ? t("hud.high") : t("hud.eco")}
           </button>
           <button
             type="button"
             className={`office3d-hud-btn ${motion === "calm" ? "is-on" : ""}`}
             onClick={() => setMotion(motion === "calm" ? "off" : "calm")}
-            title="Alternar enfoque y movimiento de eventos"
+            title={t("hud.toggleMotion")}
           >
             <Activity size={13} />
-            {motion === "calm" ? "Enfoque" : "Fijo"}
+            {motion === "calm" ? t("hud.focus") : t("hud.fixed")}
           </button>
           <button
             type="button"
@@ -106,11 +108,11 @@ export function OfficeHUD({
               if (!soundEnabled) primeOfficeAudio();
               setSoundEnabled(!soundEnabled);
             }}
-            title={soundEnabled ? "Desactivar sonido de eventos" : "Activar sonido de eventos"}
+            title={soundEnabled ? t("hud.soundOff") : t("hud.soundOn")}
             aria-pressed={soundEnabled}
           >
             {soundEnabled ? <Volume2 size={13} /> : <VolumeX size={13} />}
-            {soundEnabled ? "Audio" : "Silencio"}
+            {soundEnabled ? t("hud.audio") : t("hud.silence")}
           </button>
         </div>
       </header>

@@ -1,0 +1,78 @@
+{
+  "retry": "Retry",
+  "stop": "Stop",
+  "gatewayUnreachable": "Could not connect to the agent. Check that the gateway is running.",
+  "status": {
+    "connected": "Connected",
+    "connecting": "Connecting",
+    "disconnected": "Disconnected"
+  },
+  "narration": {
+    "disable": "Turn off narration",
+    "enable": "Turn on narration"
+  },
+  "input": {
+    "micDenied": "Microphone permission denied. Enable it for this site and try again.",
+    "micNotFound": "No connected microphone was found.",
+    "micBusy": "Another application is using the microphone.",
+    "micFailed": "Could not access the microphone: {{message}}",
+    "unknownError": "unknown error",
+    "fileTooBig": "\"{{name}}\" is {{size}} MB and the maximum is {{max}} MB.",
+    "micInsecure": "The microphone only works over HTTPS or on localhost. Open Hive at 127.0.0.1 or put a TLS proxy in front.",
+    "recordUnsupported": "This browser does not support audio recording.",
+    "recordFailed": "Recording failed. Try again.",
+    "noAudio": "No audio was captured. Check that the microphone is not muted.",
+    "attach": "Attach file",
+    "connecting": "Connecting to the agent...",
+    "typeWhileWaiting": "Type while you wait...",
+    "placeholder": "Type a message...",
+    "stop": "Stop generating",
+    "dismiss": "Dismiss notice",
+    "recording": "Recording... click to send",
+    "dropToAttach": "Drop to attach",
+    "hint": "Enter to send · Shift+Enter for a new line · Paste or drag files"
+  },
+  "conversations": {
+    "untitled": "New conversation",
+    "new": "New conversation",
+    "empty": "No conversations yet.",
+    "saveName": "Save name",
+    "cancel": "Cancel",
+    "options": "Conversation options",
+    "rename": "Rename",
+    "delete": "Delete"
+  },
+  "process": {
+    "thinking": "Thinking",
+    "interrupted": "Process interrupted",
+    "done": "Process",
+    "working": "Working on the answer",
+    "steps_one": "{{count}} step",
+    "steps_other": "{{count}} steps",
+    "analyzing": "Analyzing the request"
+  },
+  "audio": {
+    "restart": "Restart audio",
+    "restartShort": "Restart",
+    "agentAudio": "Agent audio"
+  },
+  "narrate": "Narrate message",
+  "defaultAgent": "Agent",
+  "history": {
+    "ready": "{{name}} is ready",
+    "readyDefault": "Agent ready",
+    "start": "Start the conversation by typing a message below"
+  },
+  "suggestions": {
+    "capabilities": "What can you do?",
+    "summary": "Give me a summary",
+    "task": "Help me with a task"
+  },
+  "attachment": "attachment",
+  "message": {
+    "agentAudio": "Agent audio"
+  },
+  "page": {
+    "theGatewayCouldNot": "The gateway could not process the message."
+  }
+}

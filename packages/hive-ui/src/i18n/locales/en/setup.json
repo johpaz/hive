@@ -1,0 +1,130 @@
+{
+  "brand": {
+    "tagline": "Local-first AI agents",
+    "eyebrow": "Initial setup",
+    "welcomeTitle": "Welcome to {{name}}",
+    "welcomeBody": "Your hive of AI agents: local-first, multi-channel and open source. In the next few minutes you'll set up your personal agent and it will be ready to work.",
+    "successTitle": "All set!"
+  },
+  "progress": {
+    "step": "Step {{current}} of {{total}}",
+    "reset": "Restart setup",
+    "resetConfirm": "Are you sure you want to restart the setup? All progress will be lost.",
+    "back": "← Back",
+    "next": "Next →"
+  },
+  "errors": {
+    "nameRequired": "Name is required.",
+    "nameShort": "Name must be at least 2 characters.",
+    "emailRequired": "Email is required.",
+    "emailInvalid": "Enter a valid email address.",
+    "agentNameRequired": "The agent name is required.",
+    "agentNameShort": "Name must be at least 2 characters.",
+    "providerRequired": "Select an LLM provider.",
+    "apiKeyRequired": "Enter your API key.",
+    "apiKeyVerify": "Verify your API key before continuing.",
+    "modelRequired": "Select a model."
+  },
+  "loader": {
+    "verifying": "Verifying connection...",
+    "finishing": "Finishing setup...",
+    "starting": "Starting {{name}}... this takes a few seconds"
+  },
+  "optional": "(optional)",
+  "user": {
+    "title": "Your information",
+    "description": "Let's start with your basic details",
+    "nameLabel": "Your name",
+    "namePlaceholder": "What's your name?",
+    "emailLabel": "Your email",
+    "emailHint": "{{name}} will use it when you say \"send it to me\". It will also be your login if you later enable a password.",
+    "languageLabel": "Preferred language",
+    "timezoneLabel": "Time zone",
+    "timezoneDetected": "Detected automatically: {{tz}}",
+    "occupationLabel": "Occupation",
+    "occupationPlaceholder": "E.g. Software developer, designer, student...",
+    "notesLabel": "Communication preferences",
+    "notesPlaceholder": "E.g. I prefer short, direct answers. Use code examples when explaining technical concepts..."
+  },
+  "agent": {
+    "title": "Your agent",
+    "subtitle": "Customize Bee, your personal agent",
+    "identity": "Agent identity",
+    "nameLabel": "Agent name",
+    "descriptionLabel": "Description / Personality",
+    "descriptionPlaceholder": "E.g. You are a helpful and kind assistant. You answer concisely but completely. You specialize in programming and productivity tasks...",
+    "toneLabel": "Communication tone",
+    "tonePlaceholder": "Select a tone",
+    "toneHint": "Defines how your agent will communicate with you",
+    "tones": {
+      "friendly": "Friendly and warm",
+      "professional": "Professional and formal",
+      "direct": "Direct and concise",
+      "casual": "Casual and relaxed"
+    }
+  },
+  "provider": {
+    "title": "LLM provider",
+    "subtitle": "Select your agent's brain",
+    "modelCount_one": "{{count}} model available",
+    "modelCount_other": "{{count}} models available",
+    "configTitle": "{{name}} settings",
+    "verify": "Verify",
+    "verified": "API key verified successfully",
+    "invalid": "Invalid API key or connection error",
+    "noKey": "Don't have your API key?",
+    "getHere": "Get it here",
+    "detecting": "Detecting...",
+    "detect": "🔍 Detect models",
+    "foundCount_one": "{{count}} model found",
+    "foundCount_other": "{{count}} models found",
+    "noneFound": "No models — install one with ollama pull",
+    "modelLabel": "Model",
+    "modelPlaceholder": "Select a model",
+    "recommended": "Recommended",
+    "ollamaHint": "Make sure Ollama is running (<serve>ollama serve</serve>) and you have models (<pull>ollama pull llama3.2</pull>).",
+    "loadingModel": "Loading model in HiveAgents…",
+    "noContextWindow": "Could not determine the model's context_window.",
+    "loadFailed": "Could not confirm the model was loaded. Try again."
+  },
+  "channels": {
+    "title": "Channels",
+    "subtitle": "Where do you want Bee to be available?",
+    "required": "Required",
+    "config": "Settings",
+    "botToken": "Bot token",
+    "botFatherLink": "Get your token from BotFather",
+    "apiToken": "API token",
+    "webchat": "Built-in web chat",
+    "telegram": "Telegram bot",
+    "discord": "Discord bot",
+    "whatsapp": "WhatsApp bot",
+    "slack": "Slack bot"
+  },
+  "ethics": {
+    "title": "Ethical rules",
+    "subtitle": "Define your agent's limits",
+    "warning": "Rules in the <never>NEVER</never> category are the most important safeguards. Disabling them can compromise security.",
+    "loading": "Loading ethical guidelines...",
+    "default": "Default",
+    "viewContent": "View content",
+    "confirmDisableDefault": "Are you sure you want to disable the default ethical guidelines?",
+    "addCustom": "+ Add custom rule",
+    "promptRule": "Enter your custom rule:",
+    "promptCategory": "Category (ALWAYS/NEVER/CONFIRM):",
+    "customRules": "Custom rules",
+    "delete": "Delete",
+    "categories": { "SIEMPRE": "ALWAYS", "NUNCA": "NEVER", "CONFIRMAR": "CONFIRM" }
+  },
+  "summary": {
+    "subtitle": "Review the configuration before continuing",
+    "ready": "is ready to work.",
+    "noDescription": "No description",
+    "email": "Your email",
+    "provider": "Provider",
+    "activeChannels": "Active channels",
+    "activeEthics": "Active ethical rules",
+    "submitting": "Setting up...",
+    "start": "Start {{name}}"
+  }
+}

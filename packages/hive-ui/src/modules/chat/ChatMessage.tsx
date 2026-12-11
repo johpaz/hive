@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useRef, useEffect } from "react";
 import { AuthImage } from "@/components/AuthImage";
 import type { Message } from "@/types";
@@ -42,6 +43,7 @@ function ProcessBlock({
   isStreaming?: boolean;
   reasoning?: string;
 }) {
+  const { t } = useTranslation("chat");
   const fallbackItems = fallbackSteps.map((step, index) => ({
     id: `fallback-${index}-${step}`,
     kind: "observation" as const,
@@ -56,8 +58,8 @@ function ProcessBlock({
 
   if (!items.length && !isActive && !reasoning) return null;
 
-  const title = isActive ? "Pensando" : status === "error" ? "Proceso interrumpido" : "Proceso";
-  const summary = process?.summary || (isActive ? "Trabajando en la respuesta" : `${items.length} pasos`);
+  const title = isActive ? t("process.thinking") : status === "error" ? t("process.interrupted") : t("process.done");
+  const summary = process?.summary || (isActive ? t("process.working") : t("process.steps", { count: items.length }));
   const ToggleIcon = open ? ChevronDown : ChevronRight;
   const StatusIcon = isActive ? Loader2 : status === "error" ? AlertTriangle : CheckCircle2;
 
@@ -91,7 +93,7 @@ function ProcessBlock({
           )) : !reasoning ? (
             <div className="flex items-center gap-2 text-xs text-white/45">
               <span className="h-1.5 w-1.5 rounded-full bg-blue-400 animate-pulse" />
-              Analizando la solicitud
+              {t("process.analyzing")}
             </div>
           ) : null}
         </div>
@@ -101,6 +103,7 @@ function ProcessBlock({
 }
 
 function AudioPlayer({ audio, mimeType = "audio/webm" }: { audio: string; mimeType?: string }) {
+  const { t } = useTranslation("chat");
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -184,7 +187,7 @@ function AudioPlayer({ audio, mimeType = "audio/webm" }: { audio: string; mimeTy
                   Reproduciendo
                 </>
               ) : (
-                "Audio del Agente"
+                t("message.agentAudio")
               )}
             </span>
             <span className="text-[10px] font-mono text-white/40 tabular-nums">
@@ -236,9 +239,9 @@ function AudioPlayer({ audio, mimeType = "audio/webm" }: { audio: string; mimeTy
         <button 
           type="button"
           onClick={() => { if (audioRef.current) audioRef.current.currentTime = 0; }}
-          aria-label="Reiniciar audio"
+          aria-label={t("audio.restart")}
           className="text-white/20 hover:text-white/60 transition-colors p-1"
-          title="Reiniciar"
+          title={t("audio.restartShort")}
         >
           <RotateCcw className="h-3.5 w-3.5" />
         </button>
@@ -253,7 +256,7 @@ function AudioPlayer({ audio, mimeType = "audio/webm" }: { audio: string; mimeTy
           onEnded={() => setIsPlaying(false)}
           onPlay={() => setIsPlaying(true)}
           onPause={() => setIsPlaying(false)}
-          aria-label="Audio del agente"
+          aria-label={t("audio.agentAudio")}
           className="hidden"
         />
       )}
@@ -261,7 +264,9 @@ function AudioPlayer({ audio, mimeType = "audio/webm" }: { audio: string; mimeTy
   );
 }
 
-export function ChatMessage({ message, userName = "Tú", agentName = "Agente", isStreaming, currentSteps = EMPTY_STEPS, onNarrate }: ChatMessageProps) {
+export function ChatMessage({ message, userName: _userName, agentName: agentNameProp, isStreaming, currentSteps = EMPTY_STEPS, onNarrate }: ChatMessageProps) {
+  const { t } = useTranslation("chat");
+  const agentName = agentNameProp ?? t("defaultAgent");
   const isUser = message.type === "user";
   const isError = message.type === "error";
   const isSystem = message.type === "system";
@@ -298,7 +303,7 @@ export function ChatMessage({ message, userName = "Tú", agentName = "Agente", i
             <div className="mb-2 rounded-2xl overflow-hidden border border-white/10 shadow-lg bg-black/20">
               <AuthImage
                 src={message.image.url || `data:${message.image.mimeType || "image/jpeg"};base64,${message.image.base64}`}
-                alt="adjunto"
+                alt={t("attachment")}
                 className="max-w-full h-auto max-h-[300px] object-contain"
               />
             </div>
@@ -339,7 +344,7 @@ export function ChatMessage({ message, userName = "Tú", agentName = "Agente", i
           <div className="mb-2 rounded-2xl overflow-hidden border border-white/10 shadow-lg bg-black/20 w-fit">
             <AuthImage
               src={message.image.url || `data:${message.image.mimeType || "image/jpeg"};base64,${message.image.base64}`}
-              alt="adjunto"
+              alt={t("attachment")}
               className="max-w-full h-auto max-h-[300px] object-contain"
             />
           </div>
@@ -386,9 +391,9 @@ export function ChatMessage({ message, userName = "Tú", agentName = "Agente", i
             <button
               type="button"
               onClick={() => onNarrate(message.content)}
-              aria-label="Narrar mensaje"
+              aria-label={t("narrate")}
               className="h-6 w-6 rounded flex items-center justify-center text-white/40 hover:text-blue-400 hover:bg-white/5 transition-colors"
-              title="Narrar mensaje"
+              title={t("narrate")}
             >
               <Volume2 className="h-3.5 w-3.5" />
             </button>

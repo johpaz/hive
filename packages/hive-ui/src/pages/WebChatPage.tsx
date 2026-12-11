@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useCallback, useRef, useState } from "react";
 import { useChatStore } from "@/stores/chatStore";
 import { useConversationsStore } from "@/stores/conversationsStore";
@@ -18,6 +19,7 @@ import { Bot, Volume2, VolumeX, AlertCircle, RefreshCw } from "lucide-react";
 const WEBCHAT_HISTORY_LIMIT = 40;
 
 export function WebChatPage() {
+  const { t } = useTranslation("chat");
   const agentId = "main";
   const { messages, addMessage, setMessages, clearMessages, isLoading, currentSteps, streamingMessageId, connectionWarning, setConnectionWarning } = useChatStore();
   const { status, send, subscribe } = useWebSocket();
@@ -127,7 +129,7 @@ export function WebChatPage() {
         id: generateId(),
         conversationId: threadId ?? sessionId,
         type: "error" as const,
-        content: payload?.error || "El gateway no pudo procesar el mensaje.",
+        content: payload?.error || t("page.theGatewayCouldNot"),
         timestamp: new Date().toISOString(),
       });
     },
@@ -222,7 +224,7 @@ export function WebChatPage() {
           id: generateId(),
           conversationId: threadId ?? sessionId,
           type: "error" as const,
-          content: "No se pudo conectar al agente. Verifica que el gateway este funcionando.",
+          content: t("gatewayUnreachable"),
           timestamp: new Date().toISOString(),
         });
         useChatStore.getState().setLoading(false);
@@ -258,7 +260,7 @@ export function WebChatPage() {
               }`}
             />
             <span className="text-[10px] font-medium text-white/50 uppercase tracking-wider">
-              {isConnected ? "Conectado" : isConnecting ? "Conectando" : "Desconectado"}
+              {isConnected ? t("status.connected") : isConnecting ? t("status.connecting") : t("status.disconnected")}
             </span>
           </div>
         </div>
@@ -271,8 +273,8 @@ export function WebChatPage() {
               ? "bg-blue-500/20 text-blue-400 hover:bg-blue-500/30"
               : "text-white/40 hover:text-white/70 hover:bg-white/5"
           }`}
-          title={narration.isEnabled ? "Desactivar narracion" : "Activar narracion"}
-          aria-label={narration.isEnabled ? "Desactivar narracion" : "Activar narracion"}
+          title={narration.isEnabled ? t("narration.disable") : t("narration.enable")}
+          aria-label={narration.isEnabled ? t("narration.disable") : t("narration.enable")}
         >
           {narration.isEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
         </button>
@@ -291,7 +293,7 @@ export function WebChatPage() {
             className="flex items-center gap-1 text-[10px] font-bold text-rose-600 hover:text-rose-800 transition-colors uppercase tracking-wider"
           >
             <RefreshCw className="h-3 w-3" />
-            Reintentar
+            {t("retry")}
           </button>
         </div>
       )}
@@ -306,7 +308,7 @@ export function WebChatPage() {
           </div>
           <span className="text-[10px] text-blue-400 font-medium font-manrope">Narrando{narration.currentText ? `: ${narration.currentText}...` : "..."}</span>
           <button type="button" onClick={narration.stop} className="text-[10px] text-blue-500 hover:text-blue-300 ml-auto font-bold uppercase tracking-wider">
-            Detener
+            {t("stop")}
           </button>
         </div>
       )}

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 /**
  * Vista previa de lo que BIA está viendo: cámara o pantalla compartida.
  *
@@ -20,6 +21,7 @@ interface VistaPreviaProps {
 }
 
 export function CameraPreview({ activa, fuente = "camera" }: VistaPreviaProps) {
+  const { t } = useTranslation("voice");
   const contenedor = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -83,7 +85,7 @@ export function CameraPreview({ activa, fuente = "camera" }: VistaPreviaProps) {
       <div className="vx__cam-frame" ref={contenedor} />
       <figcaption className="vx__cam-label">
         <Icono className="h-3 w-3" />
-        {fuente === "screen" ? "Tu pantalla" : "Lo que ve"}
+        {fuente === "screen" ? t("camera.yourScreen") : t("camera.whatItSees")}
       </figcaption>
     </figure>
   );

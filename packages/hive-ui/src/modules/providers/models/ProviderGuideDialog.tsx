@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import type { Model, Provider } from "@/types";
 import { getModelPrice, isFree } from "@/lib/model-pricing";
@@ -22,13 +23,14 @@ interface ProviderGuideDialogProps {
 
 type GuideId = "configurar" | "gratuitos" | "agregar" | "ollama" | "modelscope" | "costos";
 
-const GUIDES: { id: GuideId; title: string; blurb: string }[] = [
-  { id: "configurar", title: "Configurar un provider", blurb: "API key, endpoint y activación" },
-  { id: "gratuitos", title: "Providers gratuitos", blurb: "Cuáles no cobran por token" },
-  { id: "agregar", title: "Agregar un modelo", blurb: "Descubrir vs. cargar a mano" },
-  { id: "ollama", title: "Modelos de Ollama", blurb: "Cómo se nombran los modelos locales" },
-  { id: "modelscope", title: "ModelScope y Qwen", blurb: "El dominio correcto y los créditos" },
-  { id: "costos", title: "Cómo se calcula el costo", blurb: "Precios, «sin tarifa» y el dashboard" },
+// Títulos y descripciones en providers.json → «guide.index».
+const GUIDES: { id: GuideId }[] = [
+  { id: "configurar" },
+  { id: "gratuitos" },
+  { id: "agregar" },
+  { id: "ollama" },
+  { id: "modelscope" },
+  { id: "costos" },
 ];
 
 const P = "text-[12px] leading-relaxed text-white/55";
@@ -36,7 +38,16 @@ const H = "text-[11px] font-black uppercase tracking-widest text-white/70 mt-4 m
 const CODE = "font-mono text-[11px] bg-white/5 border border-white/10 rounded px-1 py-0.5 text-white/70";
 
 export function ProviderGuideDialog({ open, onOpenChange, providers, models, initialGuide }: ProviderGuideDialogProps) {
+  const { t } = useTranslation("providers");
   const [guide, setGuide] = useState<GuideId>(initialGuide ?? "configurar");
+  /** Párrafo con marcas <code>, <b> y <em> definidas en providers.json. */
+  const Tr = ({ k }: { k: string }) => (
+    <Trans
+      t={t}
+      i18nKey={`providerGuide.${k}`}
+      components={{ code: <span className={CODE} />, b: <b className="text-white/70" />, em: <em /> }}
+    />
+  );
 
   /** Providers cuyos modelos de catálogo están todos a precio 0 — salido de la BD. */
   const freeProviders = useMemo(() => {
@@ -63,9 +74,9 @@ export function ProviderGuideDialog({ open, onOpenChange, providers, models, ini
       <DialogContent className="rounded-xl border border-white/10 p-0 overflow-hidden w-[calc(100vw-2rem)] max-w-3xl bg-[#09090b]">
         <div className="p-5 border-b border-white/5 bg-white/5 relative overflow-hidden">
           <div className="absolute -top-10 -right-10 h-32 w-32 bg-blue-600/10 rounded-full blur-[80px] pointer-events-none" />
-          <DialogTitle className="text-lg font-black text-white uppercase tracking-tighter">Guía de providers</DialogTitle>
+          <DialogTitle className="text-lg font-black text-white uppercase tracking-tighter">{t("providerGuide.title")}</DialogTitle>
           <DialogDescription className="text-xs text-white/40 font-medium mt-0.5">
-            {providers.length} providers · {configuredCount} con API key · {models.length} modelos
+            {t("providerGuide.summary", { providers: providers.length, configured: configuredCount, models: models.length })}
           </DialogDescription>
         </div>
 
@@ -82,9 +93,9 @@ export function ProviderGuideDialog({ open, onOpenChange, providers, models, ini
                 }`}
               >
                 <span className={`block text-[11px] font-bold ${guide === g.id ? 'text-blue-300' : 'text-white/70'}`}>
-                  {g.title}
+                  {t(`providerGuide.index.${g.id}.title`)}
                 </span>
-                <span className="block text-[10px] text-white/30 mt-0.5 whitespace-nowrap sm:whitespace-normal">{g.blurb}</span>
+                <span className="block text-[10px] text-white/30 mt-0.5 whitespace-nowrap sm:whitespace-normal">{t(`providerGuide.index.${g.id}.blurb`)}</span>
               </button>
             ))}
           </nav>
@@ -93,39 +104,23 @@ export function ProviderGuideDialog({ open, onOpenChange, providers, models, ini
           <div className="flex-1 p-5 overflow-y-auto hive-scroll">
             {guide === "configurar" && (
               <div>
-                <h4 className={H}>1. Activa el provider</h4>
-                <p className={P}>
-                  El switch de la tarjeta activa el provider y, en cascada, sus modelos. Un provider apagado no se
-                  ofrece a los agentes aunque tenga la key cargada.
-                </p>
-                <h4 className={H}>2. Carga la API key</h4>
-                <p className={P}>
-                  Botón <span className={CODE}>CONFIG</span>. La key se guarda cifrada, separada del resto de la
-                  configuración, y nunca se devuelve entera: la tarjeta sólo muestra una versión enmascarada.
-                </p>
-                <h4 className={H}>3. Endpoint</h4>
-                <p className={P}>
-                  Cada provider trae su <span className={CODE}>base_url</span> por defecto. Cámbialo solo si usas un
-                  proxy propio o un gateway corporativo. El verificador de key y el descubrimiento de modelos usan
-                  ese mismo endpoint, así que apuntar a un proxy funciona de punta a punta.
-                </p>
-                <h4 className={H}>Providers locales</h4>
-                <p className={P}>
-                  Ollama y otros en <span className={CODE}>localhost</span> no necesitan API key. En esos aparece
-                  además el campo <span className={CODE}>num_ctx</span>, que fija el contexto que el servidor local
-                  reserva por request.
-                </p>
+                <h4 className={H}>{t("providerGuide.c1")}</h4>
+                <p className={P}><Tr k="c1p" /></p>
+                <h4 className={H}>{t("providerGuide.c2")}</h4>
+                <p className={P}><Tr k="c2p" /></p>
+                <h4 className={H}>{t("providerGuide.c3")}</h4>
+                <p className={P}><Tr k="c3p" /></p>
+                <h4 className={H}>{t("providerGuide.c4")}</h4>
+                <p className={P}><Tr k="c4p" /></p>
               </div>
             )}
 
             {guide === "gratuitos" && (
               <div>
-                <h4 className={H}>Sin costo por token</h4>
+                <h4 className={H}>{t("providerGuide.g1")}</h4>
                 {freeProviders.length > 0 ? (
                   <>
-                    <p className={P}>
-                      Según el catálogo cargado, estos providers tienen todos sus modelos a precio cero:
-                    </p>
+                    <p className={P}>{t("providerGuide.g1free")}</p>
                     <ul className="mt-2 space-y-1">
                       {freeProviders.map((name) => (
                         <li key={name} className="flex items-center gap-2 text-[12px] text-emerald-400/80">
@@ -133,144 +128,71 @@ export function ProviderGuideDialog({ open, onOpenChange, providers, models, ini
                         </li>
                       ))}
                     </ul>
-                    <p className={`${P} mt-3`}>
-                      Esta lista sale de los precios guardados en la base, así que se actualiza sola cuando cambia el
-                      catálogo. Gratis no significa sin límites: suelen tener cuotas de uso por cuenta.
-                    </p>
+                    <p className={`${P} mt-3`}>{t("providerGuide.g1note")}</p>
                   </>
                 ) : (
-                  <p className={P}>
-                    Ningún provider del catálogo actual tiene todos sus modelos a precio cero.
-                  </p>
+                  <p className={P}>{t("providerGuide.g1none")}</p>
                 )}
-                <h4 className={H}>Ojo con el $0 engañoso</h4>
-                <p className={P}>
-                  Un modelo <em>sin tarifa cargada</em> también suma $0 al dashboard, pero no porque sea gratis sino
-                  porque falta el dato. En la lista de modelos se distinguen: <span className={CODE}>Gratis</span> en
-                  verde contra <span className={CODE}>Sin tarifa</span> en gris.
-                </p>
+                <h4 className={H}>{t("providerGuide.g2")}</h4>
+                <p className={P}><Tr k="g2p" /></p>
               </div>
             )}
 
             {guide === "agregar" && (
               <div>
-                <h4 className={H}>Descubrir (recomendado)</h4>
-                <p className={P}>
-                  Trae la lista real de modelos que el provider sirve en este momento y eliges de ahí. Es la forma
-                  segura: un ID escrito a mano puede estar mal o haber sido retirado, y eso no falla al guardar —
-                  falla mucho después, en plena conversación, con un <span className={CODE}>404</span> o un{" "}
-                  <span className={CODE}>410 Gone</span>.
-                </p>
-                <p className={`${P} mt-2`}>
-                  Los modelos que ya tienes cargados aparecen marcados para que no los dupliques.
-                </p>
-                <h4 className={H}>Manual</h4>
-                <p className={P}>
-                  Para providers que no publican su lista de modelos. Campos:
-                </p>
+                <h4 className={H}>{t("providerGuide.a1")}</h4>
+                <p className={P}><Tr k="a1p" /></p>
+                <p className={`${P} mt-2`}><Tr k="a1q" /></p>
+                <h4 className={H}>{t("providerGuide.a2")}</h4>
+                <p className={P}><Tr k="a2p" /></p>
                 <ul className={`${P} mt-2 space-y-1.5 list-disc pl-4`}>
-                  <li><b className="text-white/70">ID en la API</b> — el nombre exacto que espera el provider.</li>
-                  <li><b className="text-white/70">Nombre visible</b> — sólo para la UI.</li>
-                  <li><b className="text-white/70">Contexto</b> — tokens de entrada máximos; también decide cuándo se compacta la conversación.</li>
-                  <li><b className="text-white/70">Costo</b> — USD por millón de tokens.</li>
-                  <li><b className="text-white/70">Capacidades</b> — <span className={CODE}>function_calling</span> es la que habilita herramientas.</li>
+                  <li><Tr k="a2l1" /></li>
+                  <li><Tr k="a2l2" /></li>
+                  <li><Tr k="a2l3" /></li>
+                  <li><Tr k="a2l4" /></li>
+                  <li><Tr k="a2l5" /></li>
                 </ul>
-                <p className={`${P} mt-3`}>
-                  Los modelos que agregues a mano sobreviven a las actualizaciones del catálogo: no se borran al
-                  actualizar la lista de modelos que trae Hive.
-                </p>
+                <p className={`${P} mt-3`}><Tr k="a2n" /></p>
               </div>
             )}
 
             {guide === "ollama" && (
               <div>
-                <h4 className={H}>Cómo se llaman</h4>
-                <p className={P}>
-                  Ollama identifica cada modelo como <span className={CODE}>nombre:tag</span>, donde el tag es la
-                  variante o el tamaño. Ejemplos: <span className={CODE}>llama3.3:8b</span>,{" "}
-                  <span className={CODE}>qwen3:14b</span>, <span className={CODE}>mistral:7b</span>. Sin tag, Ollama
-                  asume <span className={CODE}>:latest</span>.
-                </p>
-                <h4 className={H}>No los escribas a mano</h4>
-                <p className={P}>
-                  El botón de sincronizar de la tarjeta lee los modelos que ya tienes instalados y los carga solo. Si
-                  un modelo no aparece, primero bájalo en tu máquina con{" "}
-                  <span className={CODE}>ollama pull llama3.3:8b</span> y vuelve a sincronizar.
-                </p>
-                <h4 className={H}>Contexto</h4>
-                <p className={P}>
-                  Los modelos descubiertos entran con contexto 0 porque Ollama no lo reporta en el listado. Editalo
-                  con el valor real del modelo: si queda en 0, Hive usa un valor por defecto que puede no
-                  corresponder al que tienes cargado.
-                </p>
-                <h4 className={H}>Costo</h4>
-                <p className={P}>
-                  Corren en tu máquina, así que entran en <span className={CODE}>0</span>. No consumen presupuesto.
-                </p>
+                <h4 className={H}>{t("providerGuide.o1")}</h4>
+                <p className={P}><Tr k="o1p" /></p>
+                <h4 className={H}>{t("providerGuide.o2")}</h4>
+                <p className={P}><Tr k="o2p" /></p>
+                <h4 className={H}>{t("providerGuide.o3")}</h4>
+                <p className={P}><Tr k="o3p" /></p>
+                <h4 className={H}>{t("providerGuide.o4")}</h4>
+                <p className={P}><Tr k="o4p" /></p>
               </div>
             )}
 
             {guide === "modelscope" && (
               <div>
-                <h4 className={H}>El error que casi nadie encuentra: .ai vs .cn</h4>
-                <p className={P}>
-                  ModelScope tiene dos endpoints con <b className="text-white/70">cuentas y tokens separados</b>:{" "}
-                  <span className={CODE}>api-inference.modelscope.ai</span> (internacional) y{" "}
-                  <span className={CODE}>api-inference.modelscope.cn</span> (China). Un token de uno responde{" "}
-                  <span className={CODE}>401</span> en el otro.
-                </p>
-                <p className={`${P} mt-2`}>
-                  Lo confuso: <b className="text-white/70">el listado de modelos responde 200 en los dos</b>, porque es
-                  público y no valida la key. El 401 aparece recién al invocar un modelo. Si te pasa eso, no es la key
-                  — es el dominio. Hive viene apuntando al internacional (<span className={CODE}>.ai</span>); cámbialo
-                  desde CONFIG si tu cuenta es la china.
-                </p>
-                <h4 className={H}>ModelScope no es DashScope</h4>
-                <p className={P}>
-                  Son plataformas distintas de Alibaba, con cuentas y créditos separados. El provider{" "}
-                  <span className={CODE}>ModelScope Qwen</span> usa un token de modelscope.cn → Access Tokens. El
-                  provider <span className={CODE}>Qwen (Alibaba)</span> usa una API key de Model Studio / DashScope.
-                  Una no sirve para el otro.
-                </p>
-                <h4 className={H}>Cuota</h4>
-                <p className={P}>
-                  El endpoint es gratuito dentro de límite: 2000 llamadas por día y hasta 500 por modelo. Por eso sus
-                  modelos figuran con costo <span className={CODE}>0</span>.
-                </p>
-                <h4 className={H}>Modelos de embajador</h4>
-                <p className={P}>
-                  Los <span className={CODE}>Qwen-Ambassador/*</span> (3.7-Plus, 3.7-Max, 3.8-Max) aparecen en el
-                  listado para todo el mundo, pero sólo los puede invocar una cuenta del programa de embajadores. Si
-                  no eres parte, el provider devuelve un error de autorización al usarlos.
-                </p>
+                <h4 className={H}>{t("providerGuide.m1")}</h4>
+                <p className={P}><Tr k="m1p" /></p>
+                <p className={`${P} mt-2`}><Tr k="m1q" /></p>
+                <h4 className={H}>{t("providerGuide.m2")}</h4>
+                <p className={P}><Tr k="m2p" /></p>
+                <h4 className={H}>{t("providerGuide.m3")}</h4>
+                <p className={P}><Tr k="m3p" /></p>
+                <h4 className={H}>{t("providerGuide.m4")}</h4>
+                <p className={P}><Tr k="m4p" /></p>
               </div>
             )}
 
             {guide === "costos" && (
               <div>
-                <h4 className={H}>De dónde sale el número</h4>
-                <p className={P}>
-                  Cada modelo guarda su precio de entrada y de salida en USD por millón de tokens. Cuando un agente
-                  responde, se registran los tokens reales de esa llamada y se multiplican por el precio de ese
-                  modelo. No hay tabla de precios aparte: lo que ves en la tarjeta es lo mismo que factura el
-                  dashboard.
-                </p>
-                <h4 className={H}>Entrada y salida no valen igual</h4>
-                <p className={P}>
-                  La salida suele costar entre 3 y 6 veces más que la entrada. Por eso se muestran los dos números:{" "}
-                  <span className={CODE}>$3 / $15</span> es entrada / salida.
-                </p>
-                <h4 className={H}>«Sin tarifa» vs. 0</h4>
-                <p className={P}>
-                  Dejar el precio vacío marca el modelo como sin tarifa y su consumo se cuenta como $0 — lo cual
-                  ensucia el total sin avisar. Si el endpoint es realmente gratuito, pon{" "}
-                  <span className={CODE}>0</span> explícito.
-                </p>
-                <h4 className={H}>Gasto por provider</h4>
-                <p className={P}>
-                  El pie de cada tarjeta muestra el gasto y los tokens de los últimos 30 días de ese provider. Un{" "}
-                  <span className={CODE}>—</span> significa que todavía no hay registros de uso.
-                </p>
+                <h4 className={H}>{t("providerGuide.k1")}</h4>
+                <p className={P}><Tr k="k1p" /></p>
+                <h4 className={H}>{t("providerGuide.k2")}</h4>
+                <p className={P}><Tr k="k2p" /></p>
+                <h4 className={H}>{t("providerGuide.k3")}</h4>
+                <p className={P}><Tr k="k3p" /></p>
+                <h4 className={H}>{t("providerGuide.k4")}</h4>
+                <p className={P}><Tr k="k4p" /></p>
               </div>
             )}
           </div>
@@ -282,7 +204,7 @@ export function ProviderGuideDialog({ open, onOpenChange, providers, models, ini
             onClick={() => onOpenChange(false)}
             className="h-8 px-3.5 rounded-md bg-white/5 border border-white/10 text-white/60 text-[10px] font-black uppercase tracking-widest hover:bg-white/10 transition-colors"
           >
-            Cerrar
+            {t("providerGuide.close")}
           </button>
         </div>
       </DialogContent>

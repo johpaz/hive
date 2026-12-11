@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from "react-i18next";
 import { useState, useEffect, useMemo } from "react";
 import { Plus, RefreshCw, Layers, Zap, Info } from "lucide-react"; import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useChannels } from "@/hooks/useChannels";
@@ -6,6 +7,7 @@ import { ChannelConfigDialog } from "@/modules/channels/shared/ChannelConfigDial
 import type { ConnectedChannel } from "@/types";
 
 export function ChannelsPage() {
+  const { t } = useTranslation("channels");
   const {
     channels,
     activeChannels,
@@ -56,10 +58,10 @@ export function ChannelsPage() {
               <div className="h-10 w-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
                 <Layers className="h-6 w-6" />
               </div>
-              <h1 className="text-3xl font-black text-white uppercase tracking-tighter">Canales</h1>
+              <h1 className="text-3xl font-black text-white uppercase tracking-tighter">{t("title")}</h1>
             </div>
             <p className="hive-subtitle">
-              Gestiona tus puntos de entrada y salida de comunicación en la red Hive.
+              {t("subtitle")}
             </p>
           </div>
 
@@ -70,14 +72,14 @@ export function ChannelsPage() {
               className="hive-btn hive-btn--ghost px-6 text-[10px]"
             >
               <RefreshCw className={`h-3.5 w-3.5 mr-2 ${isLoading ? "animate-spin" : ""}`} />
-              SINCRONIZAR
+              {t("sync")}
             </button>
             <button
               onClick={handleAdd}
               className="hive-btn hive-btn--primary px-8 text-[10px]"
             >
               <Plus className="h-3.5 w-3.5 mr-2" />
-              NUEVO CANAL
+              {t("new")}
             </button>
           </div>
         </div>
@@ -90,9 +92,9 @@ export function ChannelsPage() {
               <Zap className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-[10px] font-black tracking-widest text-blue-500/50 uppercase">Estado Operativo</p>
+              <p className="text-[10px] font-black tracking-widest text-blue-500/50 uppercase">{t("status.title")}</p>
               <p className="text-xs text-white/60">
-                Actualmente tienes <span className="text-blue-400 font-black">{activeChannels.length}</span> canales procesando datos.
+                <Trans t={t} i18nKey="status.body" count={activeChannels.length} components={{ n: <span className="text-blue-400 font-black" /> }} />
               </p>
             </div>
           </div>
@@ -141,15 +143,15 @@ export function ChannelsPage() {
                 <Layers className="h-10 w-10 text-white/10" />
               </div>
               <div className="text-center">
-                <p className="hive-title-section text-center mb-2">No se detectaron canales</p>
+                <p className="hive-title-section text-center mb-2">{t("empty.title")}</p>
                 <p className="text-xs text-white/40 mb-8 max-w-[300px] mx-auto leading-relaxed">
-                  Configura tu primer punto de enlace para empezar a recibir datos en tiempo real.
+                  {t("empty.body")}
                 </p>
                 <button
                   onClick={handleAdd}
                   className="hive-btn hive-btn--primary px-10 text-[10px]"
                 >
-                  ESTABLECER CONEXIÓNHORA
+                  {t("empty.connect")}
                 </button>
               </div>
             </div>

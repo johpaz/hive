@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { Model } from "@/types";
 import { getModelPrice, isFree, formatUsdPer1M } from "@/lib/model-pricing";
 
@@ -15,6 +16,7 @@ interface ModelPriceLineProps {
  * El precio sale del mismo catálogo que alimenta el costo del dashboard.
  */
 export function ModelPriceLine({ model, showContext = false }: ModelPriceLineProps) {
+  const { t } = useTranslation("providers");
   const price = getModelPrice(model);
   const context = model.contextWindow ?? model.context_window;
 
@@ -25,13 +27,13 @@ export function ModelPriceLine({ model, showContext = false }: ModelPriceLinePro
   return (
     <span className="flex items-center gap-1.5 text-[10px] leading-tight font-mono">
       {price === null ? (
-        <span className="text-white/25" title="Este modelo no tiene tarifa en el catálogo: su consumo se contabiliza como $0">
-          Sin tarifa
+        <span className="text-white/25" title={t("price.noRateTitle")}>
+          {t("price.noRate")}
         </span>
       ) : isFree(price) ? (
-        <span className="text-emerald-400/70">Gratis</span>
+        <span className="text-emerald-400/70">{t("price.free")}</span>
       ) : (
-        <span className="text-white/40" title="USD por millón de tokens (entrada / salida)">
+        <span className="text-white/40" title={t("price.perMillion")}>
           <span className="text-white/55">{formatUsdPer1M(price.input)}</span>
           <span className="text-white/25"> / </span>
           <span className="text-white/55">{formatUsdPer1M(price.output)}</span>

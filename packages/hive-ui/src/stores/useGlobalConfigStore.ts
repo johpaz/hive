@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { create } from "zustand";
 import React from "react";
 import type { Provider, Model, ModelFormData, Agent, Tool, Skill, MCPServer, ConnectedChannel } from "@/types";
@@ -67,9 +68,9 @@ const createProvidersSlice = (set: any, get: any) => ({
       await apiClient<{ success: boolean; provider: Provider }>(`/api/providers/${id}`, {
         method: "PUT",
         body: data,
-        showLoader: "Actualizando proveedor...",
+        showLoader: i18n.t("msgs:store.updatingProvider"),
         showError: true,
-        showSuccess: "Proveedor actualizado"
+        showSuccess: i18n.t("msgs:store.providerUpdated")
       });
       
       // Refresh the entire state to ensure consistency (especially for enabled/active cascade)
@@ -91,7 +92,7 @@ const createProvidersSlice = (set: any, get: any) => ({
           base_url: data.base_url || null,
           enabled: 1,
         },
-        showLoader: "Añadiendo proveedor...",
+        showLoader: i18n.t("msgs:store.addingProvider"),
         showError: true,
       });
 
@@ -111,7 +112,7 @@ const createProvidersSlice = (set: any, get: any) => ({
         await apiClient<{ ok: boolean }>(`/api/providers/${data.id}`, {
           method: "PUT",
           body: updateData,
-          showLoader: "Configurando proveedor...",
+          showLoader: i18n.t("msgs:store.configuringProvider"),
           showError: true,
         });
       }
@@ -195,7 +196,7 @@ const createModelsSlice = (set: any, get: any) => ({
         `/api/providers/${providerId}/sync-models`,
         {
           method: "POST",
-          showLoader: "Sincronizando modelos desde Ollama...",
+          showLoader: i18n.t("msgs:store.syncingModelsFromOllama"),
           showError: true,
           showSuccess: (r: any) => `${r.synced} modelos sincronizados`,
         }
@@ -228,9 +229,9 @@ const createModelsSlice = (set: any, get: any) => ({
       const response = await apiClient<{ ok: boolean; id: string; model: any }>("/api/models", {
         method: "POST",
         body: { provider_id: providerId, ...data },
-        showLoader: "Agregando modelo...",
+        showLoader: i18n.t("msgs:store.addingModel"),
         showError: true,
-        showSuccess: "Modelo agregado"
+        showSuccess: i18n.t("msgs:store.modelAdded")
       });
       if (response?.model) {
         const state = get();
@@ -292,9 +293,9 @@ const createModelsSlice = (set: any, get: any) => ({
     try {
       await apiClient(`/api/models/${encodeURIComponent(id)}`, {
         method: "DELETE",
-        showLoader: "Eliminando modelo...",
+        showLoader: i18n.t("msgs:store.deletingModel"),
         showError: true,
-        showSuccess: "Modelo eliminado"
+        showSuccess: i18n.t("msgs:store.modelDeleted")
       });
       const state = get();
       const updatedModels = state.models.filter((m: any) => m.id !== id);
@@ -314,9 +315,9 @@ const createModelsSlice = (set: any, get: any) => ({
       const response = await apiClient<{ ok: boolean; model: any }>(`/api/models/${encodeURIComponent(id)}`, {
         method: "PUT",
         body: data,
-        showLoader: "Actualizando modelo...",
+        showLoader: i18n.t("msgs:store.updatingModel"),
         showError: true,
-        showSuccess: "Modelo actualizado"
+        showSuccess: i18n.t("msgs:store.modelUpdated")
       });
       if (response?.model) {
         const state = get();
@@ -365,9 +366,9 @@ const createAgentsSlice = (set: any, get: any) => ({
       const response = await apiClient<{ agent: Agent }>("/api/agents", {
         method: "POST",
         body: data,
-        showLoader: "Creando agente...",
+        showLoader: i18n.t("msgs:store.creatingAgent"),
         showError: true,
-        showSuccess: "Agente creado con éxito"
+        showSuccess: i18n.t("msgs:store.agentCreatedSuccessfully")
       });
 
       const agentsData = await get().fetchAgentsInternal();
@@ -385,9 +386,9 @@ const createAgentsSlice = (set: any, get: any) => ({
       await apiClient(`/api/agents/${id}`, {
         method: "PUT",
         body: data,
-        showLoader: "Guardando cambios...",
+        showLoader: i18n.t("msgs:store.savingChanges"),
         showError: true,
-        showSuccess: "Perfil del agente sincronizado"
+        showSuccess: i18n.t("msgs:store.agentProfileSynced")
       });
 
       const agentsData = await get().fetchAgentsInternal();
@@ -402,9 +403,9 @@ const createAgentsSlice = (set: any, get: any) => ({
     try {
       await apiClient(`/api/agents/${id}`, {
         method: "DELETE",
-        showLoader: "Eliminando agente...",
+        showLoader: i18n.t("msgs:store.deletingAgent"),
         showError: true,
-        showSuccess: "Agente eliminado"
+        showSuccess: i18n.t("msgs:store.agentDeleted")
       });
 
       const data = await get().fetchAgentsInternal();
@@ -632,9 +633,9 @@ const createMCPServersSlice = (set: any, get: any) => ({
       await apiClient(`/api/mcp/servers/${id}`, {
         method: "PUT",
         body: config,
-        showLoader: "Guardando configuración...",
+        showLoader: i18n.t("msgs:store.savingConfiguration"),
         showError: true,
-        showSuccess: "Configuración guardada"
+        showSuccess: i18n.t("msgs:store.configurationSaved")
       });
       const data = await get().fetchMCPServersInternal();
       set(data);
@@ -648,9 +649,9 @@ const createMCPServersSlice = (set: any, get: any) => ({
     try {
       await apiClient(`/api/mcp/servers/${id}`, {
         method: "DELETE",
-        showLoader: "Eliminando servidor...",
+        showLoader: i18n.t("msgs:store.deletingServer"),
         showError: true,
-        showSuccess: "Servidor eliminado"
+        showSuccess: i18n.t("msgs:store.serverDeleted")
       });
       // Actualizar estado local
       const state = get();

@@ -10,16 +10,8 @@
 export const SETUP_BRAND = {
   /** Nombre del producto, tal como se muestra al usuario. */
   name: "Hive",
-  /** Bajada corta para la cabecera. Va en mayúsculas por CSS. */
-  tagline: "Agentes IA local-first",
-  /** Etiqueta de la pantalla de bienvenida. */
-  eyebrow: "Configuración inicial",
-  /** Titular de bienvenida. */
-  welcomeTitle: "Bienvenido a Hive",
-  /** Párrafo de bienvenida. Dos frases como máximo. */
-  welcomeBody:
-    "Tu colmena de agentes IA: local-first, multi-canal y open source. " +
-    "En los próximos minutos configuras tu agente personal y queda listo para trabajar.",
-  /** Titular de la pantalla final, ya con todo configurado. */
-  successTitle: "¡Todo listo!",
 } as const;
+
+// Los textos de bienvenida (eyebrow, titular, párrafo, «¡Todo listo!») y la
+// bajada de la cabecera viven en i18n/locales/{es,en}/setup.json → «brand».
+// Al derivar un vertical, cambia `name` aquí y los textos de «brand» allí.

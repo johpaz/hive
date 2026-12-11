@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { Suspense, useRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
@@ -81,7 +82,7 @@ export function HoloScene({ desks, coordinator, interactions, workEvents }: Holo
             events={workEvents}
             swarmRef={swarmRef}
             coordinatorId={coordinator?.id ?? null}
-            coordinatorName={coordinator?.name ?? "Coordinador"}
+            coordinatorName={coordinator?.name ?? i18n.t("office:inspector.coordinator")}
           />
         )}
         {effectiveMotion === "calm" && quality === "high" && <ActivityBursts desks={desks} swarmRef={swarmRef} />}

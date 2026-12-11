@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { AgentCard } from "./AgentCard";
 import { HoneycombGrid } from "./HoneycombGrid";
 import type { Agent } from "@/types";
@@ -10,14 +11,15 @@ interface AgentListProps {
 }
 
 export function AgentList({ agents, onEdit, selectedId, onSelect }: AgentListProps) {
+  const { t } = useTranslation("agents");
   if (agents.length === 0) {
     return (
       <div className="hive-empty-state">
         <div className="p-4 rounded-full bg-white/5 mb-4">
           <div className="h-10 w-10 border-2 border-dashed border-white/20 rounded-full" />
         </div>
-        <p className="hive-label uppercase">No se detectaron nodos activos</p>
-        <p className="text-xs text-white/20 mt-1">Comienza desplegando un nuevo agente en tu red.</p>
+        <p className="hive-label uppercase">{t("list.empty")}</p>
+        <p className="text-xs text-white/20 mt-1">{t("list.emptyBody")}</p>
       </div>
     );
   }

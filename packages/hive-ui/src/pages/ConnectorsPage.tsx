@@ -1,29 +1,15 @@
+import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { swal } from "@/lib/swal";
 import { ConnectorCard } from "@/modules/connectors/ConnectorCard";
 import { useConnectorsStore, type Connector } from "@/stores/connectorsStore";
 
 // El orden de este objeto es el orden en pantalla: no depende del orden del catálogo.
-const CATEGORY_LABEL: Record<string, string> = {
-  productividad: "Productividad",
-  diseno: "Diseño y contenido",
-  desarrollo: "Desarrollo e infraestructura",
-  datos: "Datos y marketing",
-  reuniones: "Reuniones",
-  soporte: "Atención al cliente",
-  finanzas: "Pagos y finanzas",
-  automatizacion: "Automatización",
-  google: "Google",
-};
-const CATEGORY_ORDER = Object.keys(CATEGORY_LABEL);
-
-const ERRORS: Record<string, string> = {
-  denied: "Cancelaste la autorización.",
-  invalid_state: "La solicitud caducó. Inténtalo de nuevo.",
-  exchange_failed: "El servicio rechazó la autorización. Inténtalo de nuevo.",
-  expired: "La solicitud caducó. Inténtalo de nuevo.",
-  failed: "No se pudo conectar. Inténtalo de nuevo.",
-};
+// Los nombres visibles de cada categoría están en «categories» de connectors.json.
+const CATEGORY_ORDER = [
+  "productividad", "diseno", "desarrollo", "datos", "reuniones", "soporte", "finanzas", "automatizacion", "google",
+];
+const ERROR_CODES = ["denied", "invalid_state", "exchange_failed", "expired", "failed"];
 
 function groupByCategory(connectors: Connector[]): Array<[string, Connector[]]> {
   const groups = new Map<string, Connector[]>();
@@ -33,17 +19,20 @@ function groupByCategory(connectors: Connector[]): Array<[string, Connector[]]> 
 }
 
 export function ConnectorsPage() {
+  const { t } = useTranslation("connectors");
   const { connectors, isLoading, error, busyId, fetchConnectors, connect, cancelConnect, disconnect, setConfirmMode } =
     useConnectorsStore();
+
+  const errorText = (code: string) => t(`errors.${ERROR_CODES.includes(code) ? code : "failed"}`);
 
   useEffect(() => {
     void fetchConnectors();
     // En el navegador el callback vuelve aquí con el resultado en la URL.
     const params = new URLSearchParams(window.location.search);
     const err = params.get("connector_error");
-    if (err) void swal.fire({ icon: "error", title: "Conectores", text: ERRORS[err] ?? ERRORS.failed });
+    if (err) void swal.fire({ icon: "error", title: t("title"), text: errorText(err) });
     else if (params.get("connector") === "ok") {
-      void swal.fire({ icon: "success", title: "Conector conectado", text: "Ya está disponible para tus agentes.", timer: 2500, showConfirmButton: false });
+      void swal.fire({ icon: "success", title: t("connected.title"), text: t("connected.body"), timer: 2500, showConfirmButton: false });
     }
     if (err || params.get("connector")) {
       params.delete("connector_error");
@@ -52,19 +41,19 @@ export function ConnectorsPage() {
       const qs = params.toString();
       window.history.replaceState({}, "", window.location.pathname + (qs ? `?${qs}` : ""));
     }
-  }, [fetchConnectors]);
+  }, [fetchConnectors, t]);
 
   async function handleConnect(id: string) {
     const code = await connect(id);
-    if (code) void swal.fire({ icon: "error", title: "Conectores", text: ERRORS[code] ?? ERRORS.failed });
+    if (code) void swal.fire({ icon: "error", title: t("title"), text: errorText(code) });
   }
 
   async function handleDisconnect(id: string) {
     const c = connectors.find((x) => x.id === id);
     const ok = await swal.fire({
-      icon: "warning", title: `¿Desconectar ${c?.name ?? "el conector"}?`, showCancelButton: true,
-      text: "Tus agentes dejarán de usar este servicio y se borrará la autorización guardada.",
-      confirmButtonText: "Desconectar", cancelButtonText: "Cancelar",
+      icon: "warning", title: t("disconnect.title", { name: c?.name ?? t("disconnect.fallbackName") }), showCancelButton: true,
+      text: t("disconnect.body"),
+      confirmButtonText: t("disconnect.confirm"), cancelButtonText: t("disconnect.cancel"),
     });
     if (ok.isConfirmed) await disconnect(id);
   }
@@ -74,22 +63,21 @@ export function ConnectorsPage() {
       <div>
         <div className="flex items-center gap-3 mb-2">
           <div className="hive-page-header__dot" />
-          <span className="hive-page-header__label">INTEGRACIONES</span>
+          <span className="hive-page-header__label">{t("eyebrow")}</span>
         </div>
-        <h2 className="hive-title-page">Conectores<span className="hive-title-page__accent">.</span></h2>
+        <h2 className="hive-title-page">{t("title")}<span className="hive-title-page__accent">.</span></h2>
         <p className="mt-2 max-w-2xl text-sm text-white/50">
-          Conecta tus servicios para que Bee pueda consultarlos y trabajar con ellos. Las acciones que
-          modifican algo piden tu confirmación antes de ejecutarse.
+          {t("subtitle")}
         </p>
       </div>
 
       {error && <p className="text-sm text-amber-300" role="alert">{error}</p>}
-      {isLoading && connectors.length === 0 && <p className="text-sm text-white/40">Cargando conectores…</p>}
+      {isLoading && connectors.length === 0 && <p className="text-sm text-white/40">{t("loading")}</p>}
 
       {groupByCategory(connectors).map(([category, items]) => (
-        <section key={category} aria-label={CATEGORY_LABEL[category] ?? category} className="space-y-3">
+        <section key={category} aria-label={t(`categories.${category}`, { defaultValue: category })} className="space-y-3">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-white/40">
-            {CATEGORY_LABEL[category] ?? category}
+            {t(`categories.${category}`, { defaultValue: category })}
           </h3>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {items.map((c) => (

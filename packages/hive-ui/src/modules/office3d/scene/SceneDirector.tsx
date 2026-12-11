@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { useCallback, useEffect, useRef } from "react";
 import type { CanvasWorkEvent } from "@/stores/canvasStore";
 import type { DeskModel } from "../state/useOfficeModel";
@@ -83,10 +84,10 @@ export function SceneDirector({
           eventId: `blocked:${desk.agent.id}:${Date.now()}`,
           phase: "blocked",
           taskRef: desk.taskId ?? `agent:${desk.agent.id}`,
-          taskName: desk.currentTask ?? "Ejecución del agente",
+          taskName: desk.currentTask ?? i18n.t("office:scene.agentRun"),
           actorId: desk.agent.id,
           targetId: coordinatorId,
-          detail: "El agente necesita atención",
+          detail: i18n.t("office:scene.needsAttention"),
           timestamp: Date.now(),
         });
       }

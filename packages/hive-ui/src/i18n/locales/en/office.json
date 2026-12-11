@@ -1,0 +1,122 @@
+{
+  "state": {
+    "archived": "Manually archived",
+    "disabled": "Disabled",
+    "idle": "Waiting",
+    "thinking": "Thinking",
+    "tool_call": "Running tool",
+    "stuck": "Stuck"
+  },
+  "inspector": {
+    "role": "Role",
+    "coordinator": "Coordinator",
+    "specialist": "Specialist",
+    "state": "State",
+    "task": "Task",
+    "delegatedBy": "Delegated by",
+    "tool": "Tool",
+    "workers": "Workers",
+    "mainCoordinator": "Main coordinator",
+    "function": "Role",
+    "assigns": "Assigns and supervises"
+  },
+  "hud": {
+    "title": "HoloHive · 3D Office",
+    "toggleQuality": "Toggle graphics quality",
+    "toggleMotion": "Toggle focus and event motion",
+    "high": "High",
+    "eco": "Eco",
+    "focus": "Focus",
+    "fixed": "Fixed",
+    "soundOff": "Turn off event sounds",
+    "soundOn": "Turn on event sounds",
+    "audio": "Audio",
+    "silence": "Silent"
+  },
+  "roster": {
+    "state": {
+      "archived": "Archived",
+      "disabled": "Disabled",
+      "idle": "Available",
+      "thinking": "Thinking",
+      "tool_call": "Running",
+      "stuck": "Needs help"
+    },
+    "aria": "Team and workflow",
+    "kicker": "OPERATIONS CENTER",
+    "title": "Who does what",
+    "activeFlows_one": "{{count}} active flow",
+    "activeFlows_other": "{{count}} active flows",
+    "open": "Open operations center",
+    "collapse": "Collapse operations center",
+    "queen": "QUEEN BEE · COORDINATOR",
+    "connecting": "Connecting…",
+    "queenRole": "Assigns · supervises · receives",
+    "activeFlow": "Active flow",
+    "empty": "The team is available. Delegations will appear here.",
+    "review": "Review",
+    "delegation": "Delegation",
+    "progress": "Work progress",
+    "stepDelegated": "Delegated",
+    "stepWorking": "Working",
+    "stepReviewing": "Reviewing",
+    "stepAttention": "Attention",
+    "stepDelivered": "Delivered",
+    "specialists": "Specialists"
+  },
+  "now": {
+    "title": "HAPPENING NOW",
+    "agent": "Agent"
+  },
+  "ticker": {
+    "title": "Activity",
+    "empty": "No events yet…"
+  },
+  "tools": {
+    "task_delegate": "Delegating task",
+    "task_status": "Checking status",
+    "web_search": "Searching the web",
+    "web_fetch": "Reading web page",
+    "browser_navigate": "Browsing",
+    "browser_click": "Clicking",
+    "browser_type": "Typing on the page",
+    "browser_screenshot": "Taking screenshot",
+    "computer_use_task": "Operating the browser",
+    "browser_extract": "Extracting data",
+    "fs_read": "Reading file",
+    "fs_write": "Writing file",
+    "fs_exists": "Checking file",
+    "exec": "Running command",
+    "search_knowledge": "Searching tools",
+    "a2ui_create_surface": "Creating interface",
+    "a2ui_update_components": "Updating interface",
+    "a2ui_update_data_model": "Updating data",
+    "memory_write": "Saving to memory",
+    "memory_read": "Reading memory",
+    "memory_search": "Searching memory",
+    "save_note": "Saving note",
+    "cron_create": "Scheduling task",
+    "notify": "Sending notice",
+    "report_progress": "Reporting progress",
+    "using": "Using {{name}}"
+  },
+  "phases": {
+    "delegated": "Delegating work",
+    "review_passed": "Review passed",
+    "review_failed": "Review failed",
+    "completed": "Delivering result",
+    "failed": "Work failed",
+    "aborted": "Work interrupted",
+    "blocked": "Agent blocked"
+  },
+  "feed": {
+    "runningTool": "Running tool",
+    "thinking": "{{name}} is thinking…",
+    "needsHelp": "{{name}} needs help"
+  },
+  "scene": {
+    "agentRun": "Agent run",
+    "needsAttention": "The agent needs attention",
+    "specialistAgent": "Specialist agent"
+  }
+}

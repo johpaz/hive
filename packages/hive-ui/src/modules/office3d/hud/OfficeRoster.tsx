@@ -1,17 +1,10 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, Crown, Radio } from "lucide-react";
 import type { CanvasWorkEvent, GraphNode } from "@/stores/canvasStore";
 import type { DeskModel, OfficeInteraction } from "../state/useOfficeModel";
 import { useOffice3DStore } from "../state/office3dStore";
 
-const STATE_LABEL: Record<DeskModel["state"], string> = {
-  archived: "Archivado",
-  disabled: "Desactivado",
-  idle: "Disponible",
-  thinking: "Pensando",
-  tool_call: "Ejecutando",
-  stuck: "Necesita ayuda",
-};
 
 function shortRole(desk: DeskModel) {
   const description = desk.agent.description?.trim();
@@ -30,6 +23,7 @@ export function OfficeRoster({
   interactions: OfficeInteraction[];
   workEvents: CanvasWorkEvent[];
 }) {
+  const { t } = useTranslation("office");
   const [collapsed, setCollapsed] = useState(false);
   const selectedId = useOffice3DStore((state) => state.selectedAgentId);
   const select = useOffice3DStore((state) => state.select);
@@ -44,14 +38,14 @@ export function OfficeRoster({
   return (
     <aside
       className={`office3d-roster office3d-glass ${collapsed ? "is-collapsed" : ""}`}
-      aria-label="Equipo y flujo de trabajo"
+      aria-label={t("roster.aria")}
     >
       <div className="office3d-roster-heading">
         <div className="office3d-roster-title">
-          <span className="office3d-section-kicker">CENTRO DE OPERACIONES</span>
-          <h2>Quién hace qué</h2>
+          <span className="office3d-section-kicker">{t("roster.kicker")}</span>
+          <h2>{t("roster.title")}</h2>
         </div>
-        <span className="office3d-roster-live" aria-label={`${interactions.length} flujos activos`}>
+        <span className="office3d-roster-live" aria-label={t("roster.activeFlows", { count: interactions.length })}>
           <Radio size={15} className={interactions.length ? "is-active" : ""} />
         </span>
         <button
@@ -59,8 +53,8 @@ export function OfficeRoster({
           className="office3d-roster-toggle"
           onClick={() => setCollapsed((value) => !value)}
           aria-expanded={!collapsed}
-          aria-label={collapsed ? "Abrir centro de operaciones" : "Colapsar centro de operaciones"}
-          title={collapsed ? "Abrir centro de operaciones" : "Colapsar centro de operaciones"}
+          aria-label={collapsed ? t("roster.open") : t("roster.collapse")}
+          title={collapsed ? t("roster.open") : t("roster.collapse")}
         >
           {collapsed ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
         </button>
@@ -75,18 +69,18 @@ export function OfficeRoster({
         >
           <Crown size={17} />
           <span>
-            <small>ABEJA REINA · COORDINADOR</small>
-            <strong>{coordinator?.name ?? "Conectando…"}</strong>
-            <em>Asigna · supervisa · recibe</em>
+            <small>{t("roster.queen")}</small>
+            <strong>{coordinator?.name ?? t("roster.connecting")}</strong>
+            <em>{t("roster.queenRole")}</em>
           </span>
         </button>
 
         <div className="office3d-flow">
           <div className="office3d-section-title">
-            Flujo activo <span>{interactions.length}</span>
+            {t("roster.activeFlow")} <span>{interactions.length}</span>
           </div>
           {interactions.length === 0 ? (
-            <p className="office3d-flow-empty">El equipo está disponible. Las delegaciones aparecerán aquí.</p>
+            <p className="office3d-flow-empty">{t("roster.empty")}</p>
           ) : (
             interactions.map((interaction) => {
               const target = deskById.get(interaction.targetId);
@@ -109,10 +103,10 @@ export function OfficeRoster({
                 <span>{nameOf(interaction.sourceId)}</span>
                 <ArrowRight size={12} />
                 <span>{nameOf(interaction.targetId)}</span>
-                <strong>{interaction.kind === "reviews" ? "Revisión" : "Delegación"}</strong>
+                <strong>{interaction.kind === "reviews" ? t("roster.review") : t("roster.delegation")}</strong>
                 {interaction.taskName && <small>{interaction.taskName}</small>}
-                <div className="office3d-flow-steps" aria-label="Progreso del trabajo">
-                  {["Delegado", "Trabajando", "Revisando", failed ? "Atención" : "Entregado"].map((label, index) => (
+                <div className="office3d-flow-steps" aria-label={t("roster.progress")}>
+                  {[t("roster.stepDelegated"), t("roster.stepWorking"), t("roster.stepReviewing"), failed ? t("roster.stepAttention") : t("roster.stepDelivered")].map((label, index) => (
                     <span
                       key={label}
                       className={`${index < stage ? "is-done" : ""} ${index === stage ? "is-current" : ""}`}
@@ -128,7 +122,7 @@ export function OfficeRoster({
         </div>
 
         <div className="office3d-agents-list">
-          <div className="office3d-section-title">Especialistas <span>{desks.length}</span></div>
+          <div className="office3d-section-title">{t("roster.specialists")} <span>{desks.length}</span></div>
           {desks.map((desk) => (
             <button
               type="button"
@@ -142,7 +136,7 @@ export function OfficeRoster({
                 <strong>{desk.agent.name}</strong>
                 <small>{desk.currentTask || shortRole(desk)}</small>
               </span>
-              <em>{STATE_LABEL[desk.state]}</em>
+              <em>{t(`roster.state.${desk.state}`)}</em>
             </button>
           ))}
         </div>

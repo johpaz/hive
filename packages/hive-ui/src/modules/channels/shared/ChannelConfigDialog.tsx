@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ interface ChannelConfigDialogProps {
 
 // ─── QR Canvas ───────────────────────────────────────────────────────────────
 function QRCanvas({ data }: { data: string }) {
+    const { t } = useTranslation("channels");
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
     useEffect(() => {
@@ -58,7 +60,7 @@ function QRCanvas({ data }: { data: string }) {
                 <canvas ref={canvasRef} />
             </div>
             <p className="text-xs text-white/40 text-center">
-                Abre WhatsApp → Ajustes → Dispositivos vinculados → Vincular dispositivo
+                {t("cfg.waHow")}
             </p>
         </div>
     );
@@ -66,6 +68,7 @@ function QRCanvas({ data }: { data: string }) {
 
 // ─── Main dialog ──────────────────────────────────────────────────────────────
 export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: ChannelConfigDialogProps) {
+  const { t } = useTranslation("channels");
     const navigate = useNavigate();
     const { createChannel, reconnectChannel, fetchChannels } = useChannels();
     const { configuredVoiceProviders, fetchConfiguredVoiceProviders } = useVoice();
@@ -265,7 +268,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                     setStep("success");
                 } else if (data.status === "error") {
                     stopPoll();
-                    setConnectError("Error de conexión. Intenta de nuevo.");
+                    setConnectError(t("cfg.errConnect"));
                     setStep("credentials");
                 } else if (data.status === "disconnected" || data.status === "not_found") {
                     // QR expired — Baileys will auto-reconnect and emit a new QR
@@ -295,7 +298,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
             setStep("connecting");
             pollStatus(selectedType, channel.id);
         } catch (err) {
-            setConnectError((err as Error).message || "Error al reconectar");
+            setConnectError((err as Error).message || t("cfg.errReconnect"));
         } finally {
             setIsConnecting(false);
         }
@@ -323,7 +326,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                 pollStatus(selectedType, id);
             }
         } catch (err) {
-            setConnectError((err as Error).message || "Error al conectar");
+            setConnectError((err as Error).message || t("cfg.errConnectShort"));
         } finally {
             setIsConnecting(false);
         }
@@ -346,7 +349,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
       await fetchChannels();
     } catch (err) {
       revert();
-      setWaError((err as Error).message || "No se pudo guardar el cambio");
+      setWaError((err as Error).message || t("cfg.errSave"));
     }
   };
 
@@ -374,7 +377,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
       await fetchChannels();
       onClose();
     } catch (err) {
-      setWaError((err as Error).message || "No se pudo desvincular el número");
+      setWaError((err as Error).message || t("cfg.errUnlink"));
     } finally {
       setWaDisconnecting(false);
       setWaConfirmDisconnect(false);
@@ -399,7 +402,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
       await fetchChannels();
       onClose();
     } catch (err) {
-      setChError((err as Error).message || "No se pudo desconectar el canal");
+      setChError((err as Error).message || t("cfg.errDisconnect"));
     } finally {
       setChDisconnecting(false);
       setChConfirmDisconnect(false);
@@ -471,30 +474,30 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
 
                     <div className={`p-4 rounded-xl ${isUnconfigured ? "bg-blue-500/10 border border-blue-500/20" : "bg-amber-500/10 border border-amber-500/20"}`}>
                         <p className={`text-xs font-semibold uppercase tracking-widest mb-1 ${isUnconfigured ? "text-blue-300" : "text-amber-300"}`}>
-                            {isUnconfigured ? "Canal no configurado" : "Canal desconectado"}
+                            {isUnconfigured ? t("cfg.notConfigured") : t("cfg.disconnected")}
                         </p>
                         <p className={`text-xs ${isUnconfigured ? "text-blue-200/70" : "text-amber-200/70"}`}>
                             {isUnconfigured
                                 ? selectedType === "whatsapp"
-                                    ? "Haz clic en Conectar para generar el código QR."
+                                    ? t("cfg.hintQr")
                                     : selectedType === "webchat"
-                                        ? "Haz clic en Conectar para activar el canal web."
-                                        : "Ingresa las credenciales para activar este canal."
+                                        ? t("cfg.hintWeb")
+                                        : t("cfg.hintCreds")
                                 : selectedType === "whatsapp"
-                                    ? "Haz clic en Reconectar para generar un nuevo código QR."
+                                    ? t("cfg.hintReQr")
                                     : selectedType === "webchat"
-                                        ? "Haz clic en Reconectar para activar el canal."
-                                        : "Puedes reconectar con las credenciales existentes o ingresar un nuevo token."}
+                                        ? t("cfg.hintReWeb")
+                                        : t("cfg.hintReCreds")}
                         </p>
                     </div>
 
                     {(selectedType === "telegram" || selectedType === "discord") && (
                         <div className="space-y-3">
                             <p className="text-[10px] text-white/30 uppercase tracking-widest">
-                                {isUnconfigured ? "Credenciales" : "Actualizar credenciales (opcional)"}
+                                {isUnconfigured ? t("cfg.credentials") : t("cfg.updateCredentials")}
                             </p>
                             <div className="space-y-1.5">
-                                <Label className="text-xs text-white/50">Bot Token</Label>
+                                <Label className="text-xs text-white/50">{t("cfg.botToken")}</Label>
                                 <div className="relative">
                                     <Input
                                         type={showToken ? "text" : "password"}
@@ -502,7 +505,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                                         onChange={e => setBotToken(e.target.value)}
                                         placeholder={isUnconfigured
                                             ? (selectedType === "telegram" ? "123456789:AAF..." : "MTA5NDY...")
-                                            : "Dejar vacío para usar el token actual"}
+                                            : t("cfg.keepToken")}
                                         className="bg-white/5 border-white/10 pr-10 font-mono text-sm"
                                     />
                                     <button type="button" onClick={() => setShowToken(v => !v)}
@@ -513,9 +516,9 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                             </div>
                             {selectedType === "discord" && (
                                 <div className="space-y-1.5">
-                                    <Label className="text-xs text-white/50">Application ID</Label>
+                                    <Label className="text-xs text-white/50">{t("cfg.appId")}</Label>
                                     <Input value={appId} onChange={e => setAppId(e.target.value)}
-                                        placeholder={isUnconfigured ? "123456789012345678" : "Dejar vacío para usar el actual"}
+                                        placeholder={isUnconfigured ? "123456789012345678" : t("cfg.keepCurrent")}
                                         className="bg-white/5 border-white/10 font-mono text-sm" />
                                 </div>
                             )}
@@ -528,7 +531,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
         if (step === "type") {
             return (
                 <div className="space-y-4 py-2">
-                    <p className="text-sm text-white/50">Selecciona el tipo de canal a conectar:</p>
+                    <p className="text-sm text-white/50">{t("cfg.pickType")}</p>
                     <div className="grid grid-cols-2 gap-3">
                         {[
                             { id: "telegram", label: "Telegram", icon: "✈️" },
@@ -566,20 +569,20 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
 
                     {selectedType === "whatsapp" && (
                         <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-sm text-emerald-300">
-                            WhatsApp no requiere token. Haz clic en "Conectar" y escanea el código QR con tu teléfono.
+                            {t("cfg.waNoToken")}
                         </div>
                     )}
 
                     {selectedType === "webchat" && (
                         <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20 text-sm text-blue-300">
-                            WebChat no requiere configuración. Haz clic en "Conectar" para activarlo.
+                            {t("cfg.webNoConfig")}
                         </div>
                     )}
 
                     {(selectedType === "telegram" || selectedType === "discord" || selectedType === "slack") && (
                         <div className="space-y-3">
                             <div className="space-y-1.5">
-                                <Label className="text-xs text-white/50 uppercase tracking-widest">Bot Token</Label>
+                                <Label className="text-xs text-white/50 uppercase tracking-widest">{t("cfg.botToken")}</Label>
                                 <div className="relative">
                                     <Input
                                         type={showToken ? "text" : "password"}
@@ -604,7 +607,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
 
                             {selectedType === "discord" && (
                                 <div className="space-y-1.5">
-                                    <Label className="text-xs text-white/50 uppercase tracking-widest">Application ID</Label>
+                                    <Label className="text-xs text-white/50 uppercase tracking-widest">{t("cfg.appId")}</Label>
                                     <Input
                                         value={appId}
                                         onChange={e => setAppId(e.target.value)}
@@ -617,7 +620,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                             {selectedType === "slack" && (
                                 <>
                                     <div className="space-y-1.5">
-                                        <Label className="text-xs text-white/50 uppercase tracking-widest">Signing Secret</Label>
+                                        <Label className="text-xs text-white/50 uppercase tracking-widest">{t("cfg.signingSecret")}</Label>
                                         <div className="relative">
                                             <Input
                                                 type={showSigningSecret ? "text" : "password"}
@@ -636,7 +639,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                                         </div>
                                     </div>
                                     <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200/80">
-                                        Slack requiere una URL pública para webhooks. Usa ngrok, cloudflared o Tailscale y configura la Request URL en tu Slack App: <span className="font-mono">https://tu-url/slack/events</span>
+                                        {t("cfg.slackUrl")} <span className="font-mono">{t("cfg.slackUrlExample")}</span>
                                     </div>
                                 </>
                             )}
@@ -656,10 +659,10 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                     </div>
                     <p className="text-sm text-white/60 text-center">
                         {selectedType === "whatsapp"
-                            ? "Iniciando WhatsApp... Generando código QR"
-                            : "Conectando canal..."}
+                            ? t("cfg.startingWa")
+                            : t("cfg.connectingChannel")}
                     </p>
-                    <p className="text-xs text-white/30">Esto puede tardar unos segundos</p>
+                    <p className="text-xs text-white/30">{t("cfg.fewSeconds")}</p>
                 </div>
             );
         }
@@ -673,13 +676,13 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                         ) : (
                             <div className="flex flex-col items-center gap-3 py-6">
                                 <QrCode className="h-16 w-16 text-white/20" />
-                                <p className="text-xs text-white/40">Generando QR...</p>
+                                <p className="text-xs text-white/40">{t("cfg.qrGenerating")}</p>
                             </div>
                         )}
                         {qrExpired && (
                             <div className="absolute inset-0 flex flex-col items-center justify-center rounded-xl bg-zinc-950/80 backdrop-blur-sm gap-2">
                                 <Loader2 className="h-8 w-8 animate-spin text-amber-400" />
-                                <p className="text-xs text-amber-300 font-medium">QR expirado, renovando...</p>
+                                <p className="text-xs text-amber-300 font-medium">{t("cfg.qrExpired")}</p>
                             </div>
                         )}
                     </div>
@@ -687,17 +690,17 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                         {qrExpired ? (
                             <>
                                 <div className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
-                                Renovando código QR...
+                                {t("cfg.qrRenewing")}
                             </>
                         ) : (
                             <>
                                 <div className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                                Esperando escaneo...
+                                {t("cfg.waiting")}
                             </>
                         )}
                     </div>
                     <p className="text-[11px] text-white/30 text-center">
-                        Abre WhatsApp → Ajustes → Dispositivos vinculados → Vincular dispositivo
+                        {t("cfg.waHow")}
                     </p>
                 </div>
             );
@@ -710,9 +713,9 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                         <CheckCircle2 className="h-8 w-8 text-emerald-400" />
                     </div>
                     <div className="text-center">
-                        <p className="text-sm font-semibold text-white">Canal conectado</p>
+                        <p className="text-sm font-semibold text-white">{t("cfg.connected")}</p>
                         <p className="text-xs text-white/40 mt-1">
-                            {selectedType.charAt(0).toUpperCase() + selectedType.slice(1)} está activo y listo para recibir mensajes.
+                            {t("cfg.activeReady", { name: selectedType.charAt(0).toUpperCase() + selectedType.slice(1) })}
                         </p>
                     </div>
                 </div>
@@ -727,29 +730,29 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
     {/* Generic disconnect (Telegram / Discord / Slack) */}
       {channel && (channel.type === "telegram" || channel.type === "discord" || channel.type === "slack") && (
         <div className="space-y-2 pb-2 border-b border-white/10">
-          <Label className="text-xs text-white/50 uppercase tracking-widest">Conexión</Label>
+          <Label className="text-xs text-white/50 uppercase tracking-widest">{t("cfg.connection")}</Label>
           {chConfirmDisconnect ? (
             <div className="space-y-2">
               <p className="text-[11px] text-white/50">
-                El canal dejará de responder y no volverá a iniciar con Hive hasta que lo reconectes.
+                {t("cfg.disconnectBody")}
               </p>
               <label className="flex items-center gap-2 text-[11px] text-white/60">
                 <Switch checked={chClearCredentials} onCheckedChange={setChClearCredentials} className="scale-75" />
-                Borrar también el token guardado
+                {t("cfg.deleteToken")}
               </label>
               <div className="flex items-center gap-2">
                 <Button variant="outline" size="sm" onClick={() => { setChConfirmDisconnect(false); setChClearCredentials(false); }} disabled={chDisconnecting}>
                   Cancelar
                 </Button>
                 <Button variant="destructive" size="sm" onClick={handleChannelDisconnect} disabled={chDisconnecting}>
-                  {chDisconnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Desconectar"}
+                  {chDisconnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : t("cfg.disconnect")}
                 </Button>
               </div>
             </div>
           ) : (
             <Button variant="outline" size="sm" className="text-red-400 border-red-500/30 hover:bg-red-500/10"
               onClick={() => setChConfirmDisconnect(true)}>
-              Desconectar canal
+              {t("cfg.disconnectChannel")}
             </Button>
           )}
           {chError && <p className="text-[11px] text-red-400 pt-1">{chError}</p>}
@@ -761,33 +764,33 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
         <>
           <div className="space-y-2 pb-2 border-b border-white/10">
             <div className="flex items-center justify-between">
-              <Label className="text-xs text-white/50 uppercase tracking-widest">Número Vinculado</Label>
+              <Label className="text-xs text-white/50 uppercase tracking-widest">{t("cfg.linkedNumber")}</Label>
             </div>
             <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10">
               <span className="font-mono text-sm text-white/70">
-                {waPhone ? `+${waPhone}` : "No conectado"}
+                {waPhone ? `+${waPhone}` : t("cfg.notConnected")}
               </span>
               <span className="text-[10px] text-white/40 ml-auto">
-                {channel.status === "connected" ? "✓" : "sin conexión"}
+                {channel.status === "connected" ? "✓" : t("cfg.offline")}
               </span>
             </div>
             {(waPhone || channel.status === "connected") && (
               waConfirmDisconnect ? (
                 <div className="flex items-center gap-2 pt-1">
                   <span className="text-[11px] text-white/50 flex-1">
-                    Se cerrará la sesión y tendrás que escanear un QR para volver a vincular.
+                    {t("cfg.unlinkBody")}
                   </span>
                   <Button variant="outline" size="sm" onClick={() => setWaConfirmDisconnect(false)} disabled={waDisconnecting}>
-                    Cancelar
+                    {t("cfg.cancel")}
                   </Button>
                   <Button variant="destructive" size="sm" onClick={handleWaDisconnect} disabled={waDisconnecting}>
-                    {waDisconnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Desvincular"}
+                    {waDisconnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : t("cfg.unlink")}
                   </Button>
                 </div>
               ) : (
                 <Button variant="outline" size="sm" className="mt-1 text-red-400 border-red-500/30 hover:bg-red-500/10"
                   onClick={() => setWaConfirmDisconnect(true)}>
-                  Desconectar número de WhatsApp
+                  {t("cfg.disconnectWa")}
                 </Button>
               )
             )}
@@ -796,12 +799,12 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
 
           {/* RECEPCIÓN DE MENSAJES */}
           <div className="space-y-3 pb-2 border-b border-white/10">
-            <p className="text-xs font-bold uppercase tracking-widest text-green-400">Recepción de Mensajes</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-green-400">{t("cfg.receiving")}</p>
 
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <Label className="text-xs text-white/60">Solo mensajes propios</Label>
-                <p className="text-[10px] text-white/30">Solo se procesan los mensajes enviados por la propia cuenta</p>
+                <Label className="text-xs text-white/60">{t("cfg.ownOnly")}</Label>
+                <p className="text-[10px] text-white/30">{t("cfg.ownOnlyBody")}</p>
               </div>
               <Switch
                 checked={waSelfMessagesOnly}
@@ -811,8 +814,8 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
 
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <Label className="text-xs text-white/60">Aceptar mensajes de grupo</Label>
-                <p className="text-[10px] text-white/30">Procesar mensajes provenientes de conversaciones grupales</p>
+                <Label className="text-xs text-white/60">{t("cfg.groups")}</Label>
+                <p className="text-[10px] text-white/30">{t("cfg.groupsBody")}</p>
               </div>
               <Switch
                 checked={waAcceptGroups}
@@ -822,32 +825,32 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
 
             {!waSelfMessagesOnly && (
               <div className="space-y-2 animate-in fade-in slide-in-from-top-1 duration-200">
-                <Label className="text-xs text-white/60 uppercase tracking-widest">Política de DM (WhatsApp)</Label>
+                <Label className="text-xs text-white/60 uppercase tracking-widest">{t("cfg.dmPolicy")}</Label>
                 <Select value={waDmPolicy} onValueChange={(v: "open" | "allowlist" | "pairing") => setWaDmPolicy(v)}>
                   <SelectTrigger className="bg-white/5 border-white/10">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="open">
-                      <div className="flex flex-col"><span>Abierto</span><span className="text-[10px] text-white/30">Cualquiera puede iniciar chat</span></div>
+                      <div className="flex flex-col"><span>{t("cfg.dmOpen")}</span><span className="text-[10px] text-white/30">{t("cfg.dmOpenBody")}</span></div>
                     </SelectItem>
                     <SelectItem value="allowlist">
-                      <div className="flex flex-col"><span>Lista permitida</span><span className="text-[10px] text-white/30">Solo números autorizados</span></div>
+                      <div className="flex flex-col"><span>{t("cfg.dmAllow")}</span><span className="text-[10px] text-white/30">{t("cfg.dmAllowBody")}</span></div>
                     </SelectItem>
                     <SelectItem value="pairing">
-                      <div className="flex flex-col"><span>Emparejamiento</span><span className="text-[10px] text-white/30">Requiere vinculación manual</span></div>
+                      <div className="flex flex-col"><span>{t("cfg.dmPairing")}</span><span className="text-[10px] text-white/30">{t("cfg.dmPairingBody")}</span></div>
                     </SelectItem>
                   </SelectContent>
                 </Select>
 
                 {(waDmPolicy === "allowlist" || waDmPolicy === "pairing") && (
                   <div className="space-y-2 animate-in fade-in slide-in-from-top-1 duration-200">
-                    <Label className="text-xs text-white/60 uppercase tracking-widest">Números permitidos</Label>
+                    <Label className="text-xs text-white/60 uppercase tracking-widest">{t("cfg.allowedNumbers")}</Label>
                     <div className="flex items-center gap-2">
                       <Input
                         value={waNewAllowFrom}
                         onChange={e => setWaNewAllowFrom(e.target.value)}
-                        placeholder="Ej. +521234567890"
+                        placeholder={t("cfg.numberPlaceholder")}
                         className="bg-white/5 border-white/10 font-mono text-sm"
                         onKeyDown={e => {
                           if (e.key === "Enter") {
@@ -893,7 +896,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                         ))}
                       </div>
                     ) : (
-                      <p className="text-[10px] text-white/30 italic">No hay números en la lista permitida</p>
+                      <p className="text-[10px] text-white/30 italic">{t("cfg.noNumbers")}</p>
                     )}
                   </div>
                 )}
@@ -903,9 +906,9 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
 
           {/* RECONEXIÓN */}
           <div className="space-y-3 pb-2 border-b border-white/10">
-            <p className="text-xs font-bold uppercase tracking-widest text-amber-400">Reconexión</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-amber-400">{t("cfg.reconnect")}</p>
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label className="text-right text-xs">Intentos máx.</Label>
+              <Label className="text-right text-xs">{t("cfg.maxAttempts")}</Label>
               <Input
                 type="number"
                 min={0}
@@ -915,7 +918,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
               />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label className="text-right text-xs">Retardo base (ms)</Label>
+              <Label className="text-right text-xs">{t("cfg.baseDelay")}</Label>
               <Input
                 type="number"
                 min={0}
@@ -924,7 +927,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                 className="col-span-3 bg-white/5 border-white/10 text-sm"
               />
             </div>
-            <p className="text-[10px] text-white/30">Backoff exponencial usando el retardo base configurado.</p>
+            <p className="text-[10px] text-white/30">{t("cfg.backoff")}</p>
           </div>
         </>
       )}
@@ -933,7 +936,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
             {(channel?.type === "telegram" || channel?.type === "discord") && (
                 <div className="space-y-2 pb-2 border-b border-white/10">
                     <div className="flex items-center justify-between">
-                        <Label className="text-xs text-white/50 uppercase tracking-widest">Bot Token</Label>
+                        <Label className="text-xs text-white/50 uppercase tracking-widest">{t("cfg.botToken")}</Label>
                         {!showChangeToken && (
                             <button
                                 type="button"
@@ -979,7 +982,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                                 </button>
                                 {newToken.trim().length > 0 && (
                                     <span className="text-[11px] text-amber-400/70">
-                                        Se aplicará al guardar
+                                        {t("cfg.appliedOnSave")}
                                     </span>
                                 )}
                             </div>
@@ -989,33 +992,33 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
             )}
 
             <div className="grid grid-cols-4 items-center gap-4">
-                <Label className="text-right text-xs">Voz (STT)</Label>
+                <Label className="text-right text-xs">{t("cfg.voiceStt")}</Label>
                 <div className="flex items-center gap-2 col-span-3">
                     <Switch
                         checked={!!formData.voice_enabled}
                         onCheckedChange={(v) => setFormData(prev => ({ ...prev, voice_enabled: v }))}
                     />
-                    <span className="text-xs text-muted-foreground">Procesar notas de voz</span>
+                    <span className="text-xs text-muted-foreground">{t("cfg.processVoice")}</span>
                 </div>
             </div>
 
             <div className="grid grid-cols-4 items-center gap-4">
-                <Label className="text-right text-xs">TTS</Label>
+                <Label className="text-right text-xs">{t("cfg.tts")}</Label>
                 <div className="flex items-center gap-2 col-span-3">
                     <Switch
                         checked={!!formData.tts_enabled}
                         onCheckedChange={(v) => setFormData(prev => ({ ...prev, tts_enabled: v }))}
                     />
-                    <span className="text-xs text-muted-foreground">Responder por voz</span>
+                    <span className="text-xs text-muted-foreground">{t("cfg.replyVoice")}</span>
                 </div>
             </div>
 
             {formData.voice_enabled && (
                 <div className="grid grid-cols-4 items-center gap-4">
-                    <Label className="text-right text-xs">Modelo STT</Label>
+                    <Label className="text-right text-xs">{t("cfg.sttModel")}</Label>
                     <Select disabled={loadingCatalog || sttModels.length === 0} value={unavailableSTT ? "" : formData.stt_provider || ""} onValueChange={v => setFormData(p => ({ ...p, stt_provider: v }))}>
                         <SelectTrigger className="col-span-3">
-                            <SelectValue placeholder={loadingCatalog ? "Cargando modelos…" : unavailableSTT ? "Modelo actual no disponible" : "Selecciona modelo STT"} />
+                            <SelectValue placeholder={loadingCatalog ? t("cfg.loadingModels") : unavailableSTT ? t("cfg.currentUnavailable") : t("cfg.pickStt")} />
                         </SelectTrigger>
                         <SelectContent>
                             {sttGroups.map(group => (
@@ -1030,7 +1033,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                     </Select>
                     {!loadingCatalog && sttModels.length === 0 && (
                         <button type="button" onClick={openVoiceSettings} className="col-start-2 col-span-3 text-left text-xs text-muted-foreground underline">
-                            No hay modelos STT disponibles. Ir a Providers → Voz
+                            {t("cfg.noStt")}
                         </button>
                     )}
                 </div>
@@ -1039,7 +1042,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
             {formData.tts_enabled && (
                 <>
                     <div className="grid grid-cols-4 items-center gap-4">
-                        <Label className="text-right text-xs">Modelo TTS</Label>
+                        <Label className="text-right text-xs">{t("cfg.ttsModel")}</Label>
                         <Select
                             disabled={loadingCatalog || ttsModels.length === 0}
                             value={unavailableTTS ? "" : formData.tts_provider || ""}
@@ -1049,7 +1052,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                             }}
                         >
                             <SelectTrigger className="col-span-3">
-                                <SelectValue placeholder={loadingCatalog ? "Cargando modelos…" : unavailableTTS ? "Modelo actual no disponible" : "Selecciona modelo TTS"} />
+                                <SelectValue placeholder={loadingCatalog ? t("cfg.loadingModels") : unavailableTTS ? t("cfg.currentUnavailable") : t("cfg.pickTts")} />
                             </SelectTrigger>
                             <SelectContent>
                                 {ttsGroups.map(group => (
@@ -1064,14 +1067,14 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
 
                     {selectedTTSModel && (
                         <div className="grid grid-cols-4 items-center gap-4">
-                            <Label className="text-right text-xs">Voz</Label>
+                            <Label className="text-right text-xs">{t("cfg.voice")}</Label>
                             <Select
                                 value={voices.some(voice => voice.id === formData.tts_voice_id) ? formData.tts_voice_id : ""}
                                 onValueChange={v => setFormData(p => ({ ...p, tts_voice_id: v }))}
                                 disabled={loadingVoices || voices.length === 0}
                             >
                                 <SelectTrigger className="col-span-3">
-                                    <SelectValue placeholder={loadingVoices ? "Cargando voces…" : matchingVoices?.failed ? "No se pudieron cargar las voces" : voices.length ? "Selecciona una voz" : "Sin voces disponibles"} />
+                                    <SelectValue placeholder={loadingVoices ? t("cfg.loadingVoices") : matchingVoices?.failed ? t("cfg.voicesFailed") : voices.length ? t("cfg.pickVoice") : t("cfg.noVoices")} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {voices.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
@@ -1082,7 +1085,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
 
                     {!loadingCatalog && ttsModels.length === 0 && (
                         <button type="button" onClick={openVoiceSettings} className="text-left text-xs text-muted-foreground underline">
-                            No hay modelos TTS disponibles. Ir a Providers → Voz
+                            {t("cfg.noTts")}
                         </button>
                     )}
                 </>
@@ -1090,7 +1093,7 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
 
             {formData.type !== "webchat" && (
                 <div className="grid grid-cols-4 items-start gap-4">
-                    <Label className="text-right text-xs pt-2">Narración</Label>
+                    <Label className="text-right text-xs pt-2">{t("cfg.narration")}</Label>
                     <div className="col-span-3 space-y-1">
                         <Select
                             /* Legacy rows stored "new_messages"/"milestones"; the default is now "off". */
@@ -1100,16 +1103,16 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                             onValueChange={v => setFormData(p => ({ ...p, step_delivery_mode: v }))}
                         >
                             <SelectTrigger>
-                                <SelectValue placeholder="Modo de narración" />
+                                <SelectValue placeholder={t("cfg.narrationMode")} />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="off">Sin narración</SelectItem>
-                                <SelectItem value="milestones">Solo hitos</SelectItem>
-                                <SelectItem value="all">Todo el detalle</SelectItem>
+                                <SelectItem value="off">{t("cfg.narrOff")}</SelectItem>
+                                <SelectItem value="milestones">{t("cfg.narrMilestones")}</SelectItem>
+                                <SelectItem value="all">{t("cfg.narrFull")}</SelectItem>
                             </SelectContent>
                         </Select>
                         <p className="text-[10px] text-white/30">
-                            Cuántos mensajes de avance envía el agente mientras trabaja. "Todo el detalle" narra cada herramienta y puede generar decenas de mensajes por consulta.
+                            {t("cfg.narrHelp")}
                         </p>
                     </div>
                 </div>
@@ -1131,9 +1134,9 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
         if (channel && step === "settings") {
             return (
                 <>
-                    <Button variant="outline" onClick={handleClose} disabled={isSaving}>Cancelar</Button>
+                    <Button variant="outline" onClick={handleClose} disabled={isSaving}>{t("cfg.cancel")}</Button>
                     <Button onClick={handleSaveSettings} disabled={isSaving}>
-                        {isSaving ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Guardando...</> : "Guardar Cambios"}
+                        {isSaving ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />{t("cfg.saving")}</> : t("cfg.saveChanges")}
                     </Button>
                 </>
             );
@@ -1142,11 +1145,11 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
         if (step === "reconnect") {
             return (
                 <>
-                    <Button variant="outline" onClick={handleClose}>Cancelar</Button>
+                    <Button variant="outline" onClick={handleClose}>{t("cfg.cancel")}</Button>
                     <Button onClick={handleReconnect} disabled={isConnecting || !canReconnect}>
                         {isConnecting
-                            ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Conectando...</>
-                            : isUnconfigured ? "Conectar" : "Reconectar"}
+                            ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />{t("cfg.connecting")}</>
+                            : isUnconfigured ? t("cfg.connect") : t("cfg.reconnectBtn")}
                     </Button>
                 </>
             );
@@ -1155,8 +1158,8 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
         if (step === "type") {
             return (
                 <>
-                    <Button variant="outline" onClick={handleClose}>Cancelar</Button>
-                    <Button onClick={() => setStep("credentials")}>Siguiente →</Button>
+                    <Button variant="outline" onClick={handleClose}>{t("cfg.cancel")}</Button>
+                    <Button onClick={() => setStep("credentials")}>{t("cfg.next")}</Button>
                 </>
             );
         }
@@ -1164,18 +1167,18 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
         if (step === "credentials") {
             return (
                 <>
-                    <Button variant="outline" onClick={() => setStep("type")}>← Atrás</Button>
+                    <Button variant="outline" onClick={() => setStep("type")}>{t("cfg.back")}</Button>
                     <Button onClick={handleConnect} disabled={isConnecting || !canConnect}>
                         {isConnecting
-                            ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Conectando...</>
-                            : "Conectar"}
+                            ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />{t("cfg.connecting")}</>
+                            : t("cfg.connect")}
                     </Button>
                 </>
             );
         }
 
         if (step === "connecting") {
-            return <Button variant="outline" onClick={handleClose}>Cancelar</Button>;
+            return <Button variant="outline" onClick={handleClose}>{t("cfg.cancel")}</Button>;
         }
 
         if (step === "qr") {
@@ -1185,15 +1188,15 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                         if (createdChannelId) pollStatus(selectedType, createdChannelId);
                     }}>
                         <RefreshCw className="h-3.5 w-3.5 mr-2" />
-                        Actualizar QR
+                        {t("cfg.refreshQr")}
                     </Button>
-                    <Button variant="outline" onClick={handleClose}>Cancelar</Button>
+                    <Button variant="outline" onClick={handleClose}>{t("cfg.cancel")}</Button>
                 </>
             );
         }
 
         if (step === "success") {
-            return <Button onClick={handleClose}>Cerrar</Button>;
+            return <Button onClick={handleClose}>{t("cfg.close")}</Button>;
         }
 
         return null;
@@ -1202,17 +1205,17 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
     // ─── title by step ────────────────────────────────────────────────────
     const getTitle = () => {
         const titles: Record<Step, string> = {
-            type: "Nuevo Canal",
-            credentials: `Conectar ${selectedType.charAt(0).toUpperCase() + selectedType.slice(1)}`,
+            type: t("cfg.titleNew"),
+            credentials: t("cfg.titleConnect", { name: selectedType.charAt(0).toUpperCase() + selectedType.slice(1) }),
             reconnect: isUnconfigured
-                ? `Configurar ${selectedType.charAt(0).toUpperCase() + selectedType.slice(1)}`
-                : `Reconectar ${selectedType.charAt(0).toUpperCase() + selectedType.slice(1)}`,
-            connecting: "Conectando...",
-            qr: "Escanea el código QR",
-            success: "¡Canal conectado!",
-            settings: `Configurar ${channel?.type ?? "canal"}`,
+                ? t("cfg.titleConfigure", { name: selectedType.charAt(0).toUpperCase() + selectedType.slice(1) })
+                : t("cfg.titleReconnect", { name: selectedType.charAt(0).toUpperCase() + selectedType.slice(1) }),
+            connecting: t("cfg.connecting"),
+            qr: t("cfg.titleQr"),
+            success: t("cfg.titleSuccess"),
+            settings: t("cfg.titleConfigure", { name: channel?.type ?? t("cfg.channelFallback") }),
         };
-        return titles[step] ?? "Nuevo Canal";
+        return titles[step] ?? t("cfg.titleNew");
     };
 
     if (!isOpen) return null;
@@ -1255,14 +1258,14 @@ export function ChannelConfigDialog({ channel, isOpen, onClose, onSave }: Channe
                     </h2>
                     <p className="text-xs text-white/40 font-medium mt-1 relative z-10">
                         {step === "settings"
-                            ? "Ajusta el comportamiento y las opciones de voz del canal."
+                            ? t("cfg.subSettings")
                             : step === "qr"
-                                ? "Abre WhatsApp en tu teléfono y escanea el código para vincular el dispositivo."
+                                ? t("cfg.subQr")
                                 : step === "reconnect"
                                     ? isUnconfigured
-                                        ? "Ingresa las credenciales para activar este canal."
-                                        : "Reconecta el canal con las credenciales existentes o actualízalas."
-                                    : "Conecta un nuevo canal de comunicación a Hive."}
+                                        ? t("cfg.hintCreds")
+                                        : t("cfg.subReconnect")
+                                    : t("cfg.subNew")}
                     </p>
                 </div>
 

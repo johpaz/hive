@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 /**
  * BIA — la voz de Hive.
  *
@@ -56,14 +57,15 @@ const USD_PER_1M_OUT = 12;
 /** Cuánto dura en pantalla un aviso de éxito o de fallo. */
 const AVISO_MS = 4_000;
 
-const MARKS: Record<MilestoneKind, { glyph: string; tone: string; title: string }> = {
-  delegated: { glyph: "→", tone: "vx--working", title: "Delegado" },
-  worker_started: { glyph: "▶", tone: "vx--working", title: "Especialista" },
-  tool_call: { glyph: "·", tone: "vx--idle", title: "Herramienta" },
-  tool_result: { glyph: "·", tone: "vx--idle", title: "Resultado" },
-  verified: { glyph: "✓", tone: "vx--listening", title: "Verificado" },
-  failed: { glyph: "!", tone: "vx--error", title: "Falló" },
-  group_ready: { glyph: "◆", tone: "vx--speaking", title: "Listo" },
+// El título de cada marca está en voice.json → «live.marks».
+const MARKS: Record<MilestoneKind, { glyph: string; tone: string }> = {
+  delegated: { glyph: "→", tone: "vx--working" },
+  worker_started: { glyph: "▶", tone: "vx--working" },
+  tool_call: { glyph: "·", tone: "vx--idle" },
+  tool_result: { glyph: "·", tone: "vx--idle" },
+  verified: { glyph: "✓", tone: "vx--listening" },
+  failed: { glyph: "!", tone: "vx--error" },
+  group_ready: { glyph: "◆", tone: "vx--speaking" },
 };
 
 function useElapsed(startedAt: number | null): string {
@@ -110,6 +112,7 @@ function useAviso(milestones: VoiceMilestone[], error: string | null): "exito" |
 }
 
 export function VoiceConsole() {
+  const { t } = useTranslation("voice");
   const currentUser = useUserStore((s) => s.currentUser);
   const sessionId = currentUser?.id || "default";
 
@@ -226,16 +229,16 @@ export function VoiceConsole() {
           : "vx--idle";
 
   const stateLabel = connecting
-    ? "Abriendo"
+    ? t("live.opening")
     : working
-      ? "La colmena trabaja"
+      ? t("live.working")
       : status === "speaking"
-        ? `${agentName} habla`
+        ? t("live.speaks", { name: agentName })
         : status === "listening"
-          ? "Escuchando"
+          ? t("live.listening")
           : status === "error"
-            ? "Error"
-            : "En reposo";
+            ? t("live.error")
+            : t("live.idle");
 
   const toggle = () => {
     // View Transitions: pasar de reposo a llamada es un cambio de modo y conviene
@@ -273,7 +276,7 @@ export function VoiceConsole() {
           <div>
             <p className="vx__title">HiveLive</p>
             <h1 className="vx__subtitle">
-              {agentName} — la voz de Hive, coordinando tu enjambre de agentes
+              {t("live.tagline", { name: agentName })}
             </h1>
           </div>
           <div className={`vx__state ${tone}`}>
@@ -293,7 +296,7 @@ export function VoiceConsole() {
               data-live={live}
               onClick={toggle}
               disabled={connecting}
-              aria-label={live ? "Colgar" : `Hablar con ${agentName}`}
+              aria-label={live ? t("live.hangUp") : t("live.talkTo", { name: agentName })}
             >
               {connecting ? (
                 <Loader2 className="h-6 w-6 animate-spin" />
@@ -310,10 +313,10 @@ export function VoiceConsole() {
               disabled={!live}
               title={
                 cameraOn
-                  ? "Apagar la cámara"
-                  : `Darle vista a ${agentName} (acorta la sesión y sube el consumo)`
+                  ? t("live.cameraOff")
+                  : t("live.cameraGive", { name: agentName })
               }
-              aria-label={cameraOn ? "Apagar la cámara" : "Encender la cámara"}
+              aria-label={cameraOn ? t("live.cameraOff") : t("live.cameraOn")}
             >
               {cameraOn ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
             </button>
@@ -336,8 +339,8 @@ export function VoiceConsole() {
               className={`vx__aux ${audioAbierto ? "is-on" : ""}`}
               data-audio-toggle=""
               onClick={() => setAudioAbierto((v) => !v)}
-              title="Elegir micrófono y salida de sonido"
-              aria-label="Micrófono y sonido"
+              title={t("live.pickAudio")}
+              aria-label={t("audio.panelTitle")}
               aria-expanded={audioAbierto}
             >
               <Settings2 className="h-4 w-4" />
@@ -362,8 +365,8 @@ export function VoiceConsole() {
 
           <p className="vx__hint">
             {live
-              ? `Interrumpe cuando quieras: ${agentName} se calla y te escucha. Lo que resuelva queda también escrito en el chat.`
-              : `${agentName} coordina la colmena entera mientras hablas. Pídele lo mismo que le pedirías por escrito.`}
+              ? t("live.hintLive", { name: agentName })
+              : t("live.hintIdle", { name: agentName })}
           </p>
           {cameraError ? <p className="vx__warn">{cameraError}</p> : null}
           {screenError ? <p className="vx__warn">{screenError}</p> : null}
@@ -374,12 +377,12 @@ export function VoiceConsole() {
         <div className="vx__transcript vx__glass" ref={transcriptRef}>
           {transcripts.length === 0 ? (
             <p className="vx__empty">
-              {live ? "Di algo para empezar." : "La transcripción aparece aquí mientras hablas."}
+              {live ? t("live.sayHi") : t("live.transcriptHere")}
             </p>
           ) : (
             transcripts.map((line, i) => (
               <p key={`${line.at}-${i}`} className={`vx__line vx__line--${line.role}`}>
-                <span className="vx__who">{line.role === "user" ? "Tú" : agentName}</span>
+                <span className="vx__who">{line.role === "user" ? t("live.you") : agentName}</span>
                 <span className="vx__said">{line.text}</span>
               </p>
             ))
@@ -397,7 +400,7 @@ export function VoiceConsole() {
             }}
           >
             <Crosshair className="h-3 w-3" />
-            Recentrar vista
+            {t("live.recenter")}
           </button>
         ) : null}
 
@@ -412,28 +415,28 @@ export function VoiceConsole() {
             >
               {panelAbierto ? <PanelRightClose className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rotate-180" />}
             </button>
-            {panelAbierto ? <span className="vx__rail-title">Telemetría</span> : null}
+            {panelAbierto ? <span className="vx__rail-title">{t("live.telemetry")}</span> : null}
           </div>
 
           <div className="vx__rail-body">
             <div className="vx__gauges">
-              <Gauge label="Sesión" value={elapsed} />
+              <Gauge label={t("live.session")} value={elapsed} />
               <Gauge
-                label="Latencia"
+                label={t("live.latency")}
                 value={latencyMs ? String(Math.round(latencyMs)) : "—"}
                 unit={latencyMs ? "ms" : undefined}
               />
-              <Gauge label="Tokens" value={usage.totalTokens ? compactNumber(usage.totalTokens) : "—"} />
-              <Gauge label="Costo" value={cost > 0 ? `$${cost.toFixed(4)}` : "—"} />
+              <Gauge label={t("live.tokens")} value={usage.totalTokens ? compactNumber(usage.totalTokens) : "—"} />
+              <Gauge label={t("live.cost")} value={cost > 0 ? `$${cost.toFixed(4)}` : "—"} />
             </div>
 
             <div className="vx__gauges">
-              <Gauge label="Modelo" value={model ? shortModel(model) : "—"} small />
-              <Gauge label="Voz activa" value={voice ?? "—"} small />
-              <Gauge label="Especialistas" value={specialists.size ? String(specialists.size) : "—"} small />
+              <Gauge label={t("live.model")} value={model ? shortModel(model) : "—"} small />
+              <Gauge label={t("live.activeVoice")} value={voice ?? "—"} small />
+              <Gauge label={t("live.specialists")} value={specialists.size ? String(specialists.size) : "—"} small />
               <Gauge
-                label="Visión"
-                value={screenOn ? "pantalla" : cameraOn ? "cámara" : "off"}
+                label={t("live.vision")}
+                value={screenOn ? t("live.screen") : cameraOn ? t("live.camera") : t("live.off")}
                 small
               />
             </div>
@@ -441,7 +444,7 @@ export function VoiceConsole() {
             {/* Voz e idioma: se aplican al abrir la próxima llamada. */}
             <div className="vx__prefs">
               <label className="vx__pref">
-                <span className="vx__pref-label">Avatar</span>
+                <span className="vx__pref-label">{t("live.avatar")}</span>
                 <select
                   className="vx__select"
                   value={avatar}
@@ -453,14 +456,14 @@ export function VoiceConsole() {
                 >
                   {AVATARES.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.nombre}
+                      {t(`live.avatars.${a.id}`, { defaultValue: a.nombre })}
                     </option>
                   ))}
                 </select>
               </label>
 
               <label className="vx__pref">
-                <span className="vx__pref-label">Voz</span>
+                <span className="vx__pref-label">{t("live.voice")}</span>
                 <select
                   className="vx__select"
                   value={prefs.voice}
@@ -468,14 +471,14 @@ export function VoiceConsole() {
                 >
                   {VOCES.map((v) => (
                     <option key={v.id} value={v.id}>
-                      {v.nombre} — {v.nota}
+                      {v.nombre} — {t(`live.voices.${v.id}`, { defaultValue: v.nota })}
                     </option>
                   ))}
                 </select>
               </label>
 
               <label className="vx__pref">
-                <span className="vx__pref-label">Idioma y acento</span>
+                <span className="vx__pref-label">{t("live.languageAccent")}</span>
                 <select
                   className="vx__select"
                   value={prefs.language}
@@ -483,22 +486,21 @@ export function VoiceConsole() {
                 >
                   {IDIOMAS.map((i) => (
                     <option key={i.id} value={i.id}>
-                      {i.nombre}
+                      {t(`live.languages.${i.id}`, { defaultValue: i.nombre })}
                     </option>
                   ))}
                 </select>
               </label>
               {live ? (
-                <p className="vx__pref-note">Se aplica en la próxima llamada.</p>
+                <p className="vx__pref-note">{t("live.nextCall")}</p>
               ) : null}
             </div>
 
             <div className="vx__timeline" ref={timelineRef}>
-              <p className="vx__timeline-head">Actividad de la colmena</p>
+              <p className="vx__timeline-head">{t("live.activity")}</p>
               {milestones.length === 0 ? (
                 <p className="vx__empty">
-                  Cuando {agentName} delegue trabajo verás aquí cada paso: qué especialista lo tomó, qué
-                  herramienta usó y si quedó verificado.
+                  {t("live.activityEmpty", { name: agentName })}
                 </p>
               ) : (
                 milestones.map((event) => <Event key={event.id} event={event} />)
@@ -524,15 +526,16 @@ function Gauge({ label, value, unit, small }: { label: string; value: string; un
 }
 
 function Event({ event }: { event: VoiceMilestone }) {
+  const { t } = useTranslation("voice");
   const mark = MARKS[event.kind] ?? MARKS.tool_call;
-  const time = new Date(event.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const time = new Date(event.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   return (
     <div className="vx__event">
       <span className={`vx__event-mark ${mark.tone}`}>{mark.glyph}</span>
       <div>
         <div className="vx__event-label">{event.label}</div>
         <div className="vx__event-meta">
-          {mark.title}
+          {t(`live.marks.${event.kind}`, { defaultValue: "" })}
           {event.agent ? ` · ${event.agent}` : ""} · {time}
         </div>
       </div>

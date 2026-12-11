@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import {
   Check, Copy, Eye, EyeOff, KeyRound, Loader2, LockKeyhole,
@@ -19,6 +20,7 @@ type SecurityPanelProps = {
 };
 
 export function SecurityPanel({ email, profileEditing = false }: SecurityPanelProps) {
+  const { t } = useTranslation("settings");
   const [hasCredentials, setHasCredentials] = useState(false);
   const [credentialEmail, setCredentialEmail] = useState("");
   const [loadingStatus, setLoadingStatus] = useState(true);
@@ -70,11 +72,11 @@ export function SecurityPanel({ email, profileEditing = false }: SecurityPanelPr
   async function handlePasswordSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (password !== confirmPassword) {
-      await swal.fire({ icon: "error", title: "Error", text: "Las contraseñas no coinciden" });
+      await swal.fire({ icon: "error", title: t("security.error"), text: t("security.mismatch") });
       return;
     }
     if (password.length < 8) {
-      await swal.fire({ icon: "error", title: "Error", text: "La contraseña debe tener al menos 8 caracteres" });
+      await swal.fire({ icon: "error", title: t("security.error"), text: t("security.tooShort") });
       return;
     }
 
@@ -93,7 +95,7 @@ export function SecurityPanel({ email, profileEditing = false }: SecurityPanelPr
       }
       await swal.fire({
         icon: "success",
-        title: hasCredentials ? "Contraseña actualizada" : "Protección activada",
+        title: hasCredentials ? t("security.updated") : t("security.enabled"),
         timer: 2200,
         showConfirmButton: false,
         toast: true,
@@ -111,12 +113,12 @@ export function SecurityPanel({ email, profileEditing = false }: SecurityPanelPr
 
   async function handleDisable() {
     const result = await swal.fire({
-      title: "¿Desactivar protección?",
-      text: "Cualquiera con acceso a la URL podrá usar Hive sin contraseña.",
+      title: t("security.disableTitle"),
+      text: t("security.disableBody"),
       icon: "warning",
       showCancelButton: true,
-      confirmButtonText: "Sí, desactivar",
-      cancelButtonText: "Cancelar",
+      confirmButtonText: t("security.disableConfirm"),
+      cancelButtonText: t("common:actions.cancel"),
     });
     if (!result.isConfirmed) return;
 
@@ -124,7 +126,7 @@ export function SecurityPanel({ email, profileEditing = false }: SecurityPanelPr
       await apiClient("/api/auth/disable", { method: "POST" });
       await swal.fire({
         icon: "success",
-        title: "Protección desactivada",
+        title: t("security.disabled"),
         timer: 1800,
         showConfirmButton: false,
         toast: true,
@@ -177,15 +179,15 @@ export function SecurityPanel({ email, profileEditing = false }: SecurityPanelPr
               : <ShieldOff className="h-4 w-4" />}
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-bold text-white">Acceso con contraseña</p>
+            <p className="text-xs font-bold text-white">{t("security.title")}</p>
             <p className="mt-0.5 truncate text-[11px]" style={{ color: "hsl(var(--hive-text-muted))" }}>
               {loadingStatus
-                ? "Comprobando protección…"
+                ? t("security.checking")
                 : hasCredentials
-                  ? `Protegido · ${visibleEmail}`
+                  ? t("security.protected", { email: visibleEmail })
                   : visibleEmail
-                    ? `Sin contraseña · ${visibleEmail}`
-                    : "Guarda un correo válido para activar la protección"}
+                    ? t("security.unprotected", { email: visibleEmail })
+                    : t("security.needEmail")}
             </p>
           </div>
         </div>
@@ -203,10 +205,10 @@ export function SecurityPanel({ email, profileEditing = false }: SecurityPanelPr
         >
           <KeyRound className="h-3.5 w-3.5" />
           {profileEditing
-            ? "Guarda el perfil primero"
+            ? t("security.saveProfile")
             : hasCredentials
-              ? "Gestionar acceso"
-              : "Crear contraseña"}
+              ? t("security.manage")
+              : t("security.create")}
         </button>
       </div>
 
@@ -238,10 +240,10 @@ export function SecurityPanel({ email, profileEditing = false }: SecurityPanelPr
                 <LockKeyhole className="h-5 w-5" />
               </div>
               <DialogTitle>
-                {hasCredentials ? "Cambiar contraseña" : "Proteger tu instancia"}
+                {hasCredentials ? t("security.changePassword") : t("security.protectInstance")}
               </DialogTitle>
               <DialogDescription>
-                Tu identidad de acceso será <span className="font-semibold text-foreground">{visibleEmail}</span>.
+                <Trans t={t} i18nKey="security.identity" values={{ email: visibleEmail }} components={{ b: <span className="font-semibold text-foreground" /> }} />
               </DialogDescription>
             </DialogHeader>
           </div>
@@ -249,7 +251,7 @@ export function SecurityPanel({ email, profileEditing = false }: SecurityPanelPr
           <form onSubmit={handlePasswordSubmit} className="space-y-4 px-6 pb-6">
             {hasCredentials && (
               <div className="space-y-2">
-                <Label htmlFor="profile-current-password">Contraseña actual</Label>
+                <Label htmlFor="profile-current-password">{t("security.current")}</Label>
                 <div className="relative">
                   <Input
                     id="profile-current-password"
@@ -263,7 +265,7 @@ export function SecurityPanel({ email, profileEditing = false }: SecurityPanelPr
                   />
                   <button
                     type="button"
-                    aria-label={showCurrent ? "Ocultar contraseña actual" : "Mostrar contraseña actual"}
+                    aria-label={showCurrent ? t("security.hideCurrent") : t("security.showCurrent")}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
                     onClick={() => setShowCurrent((value) => !value)}
                   >
@@ -275,14 +277,14 @@ export function SecurityPanel({ email, profileEditing = false }: SecurityPanelPr
 
             <div className="space-y-2">
               <Label htmlFor="profile-new-password">
-                {hasCredentials ? "Nueva contraseña" : "Contraseña"}
+                {hasCredentials ? t("security.newPassword") : t("security.password")}
               </Label>
               <div className="relative">
                 <Input
                   id="profile-new-password"
                   type={showNew ? "text" : "password"}
                   autoComplete="new-password"
-                  placeholder="Mínimo 8 caracteres"
+                  placeholder={t("security.minChars")}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   minLength={8}
@@ -292,7 +294,7 @@ export function SecurityPanel({ email, profileEditing = false }: SecurityPanelPr
                 />
                 <button
                   type="button"
-                  aria-label={showNew ? "Ocultar contraseña nueva" : "Mostrar contraseña nueva"}
+                  aria-label={showNew ? t("security.hideNew") : t("security.showNew")}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
                   onClick={() => setShowNew((value) => !value)}
                 >
@@ -302,7 +304,7 @@ export function SecurityPanel({ email, profileEditing = false }: SecurityPanelPr
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="profile-confirm-password">Confirmar contraseña</Label>
+              <Label htmlFor="profile-confirm-password">{t("security.confirm")}</Label>
               <Input
                 id="profile-confirm-password"
                 type={showNew ? "text" : "password"}
@@ -320,9 +322,9 @@ export function SecurityPanel({ email, profileEditing = false }: SecurityPanelPr
                 background: "hsl(var(--hive-glass))",
                 borderColor: "hsl(var(--hive-border-subtle))",
               }}>
-                <p className="text-[11px] font-bold">Clave de recuperación</p>
+                <p className="text-[11px] font-bold">{t("security.recoveryKey")}</p>
                 <p className="mt-0.5 text-[10px] text-muted-foreground">
-                  Guárdala fuera de este equipo por si olvidas tu contraseña.
+                  {t("security.recoveryHelp")}
                 </p>
                 <div className="mt-2 flex items-center gap-2">
                   <code className="min-w-0 flex-1 truncate rounded-md bg-black/20 px-2.5 py-2 text-[10px]">
@@ -332,7 +334,7 @@ export function SecurityPanel({ email, profileEditing = false }: SecurityPanelPr
                     type="button"
                     variant="ghost"
                     size="icon"
-                    aria-label="Copiar clave de recuperación"
+                    aria-label={t("security.copyRecovery")}
                     onClick={() => void copyRecoveryKey()}
                   >
                     {copied
@@ -346,12 +348,12 @@ export function SecurityPanel({ email, profileEditing = false }: SecurityPanelPr
             <DialogFooter className="gap-2 pt-1 sm:justify-between">
               {hasCredentials ? (
                 <Button type="button" variant="ghost" className="text-destructive" onClick={() => void handleDisable()} disabled={saving}>
-                  Desactivar protección
+                  {t("security.disable")}
                 </Button>
               ) : <span />}
               <Button type="submit" disabled={saving}>
                 {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {hasCredentials ? "Actualizar contraseña" : "Activar protección"}
+                {hasCredentials ? t("security.updateBtn") : t("security.enableBtn")}
               </Button>
             </DialogFooter>
           </form>

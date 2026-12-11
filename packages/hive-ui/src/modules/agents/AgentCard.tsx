@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { AgentStatusBadge } from "./AgentStatusBadge";
 import type { Agent } from "@/types";
 import { useNavigate } from "react-router-dom";
@@ -45,6 +46,7 @@ function formatAgentDate(value?: string | number) {
 }
 
 export function AgentCard({ agent, onEdit }: AgentCardProps) {
+  const { t } = useTranslation("agents");
   const navigate = useNavigate();
   const { deleteAgent } = useAgents();
   const { providers } = useProviders();
@@ -60,12 +62,12 @@ export function AgentCard({ agent, onEdit }: AgentCardProps) {
   const handleDelete = async (e: React.MouseEvent) => {
     e.stopPropagation();
     const result = await swal.fire({
-      title: "¿Eliminar Agente?",
-      text: `¿Estás seguro de que deseas eliminar al agente "${agent.name}"? Esta acción eliminará permanentemente su configuración.`,
+      title: t("card.deleteTitle"),
+      text: t("card.deleteBody", { name: agent.name }),
       icon: "warning",
       showCancelButton: true,
-      confirmButtonText: "Sí, eliminar",
-      cancelButtonText: "Cancelar",
+      confirmButtonText: t("card.deleteConfirm"),
+      cancelButtonText: t("form.cancel"),
       reverseButtons: true,
       background: "#09090b",
       color: "#fff",
@@ -144,12 +146,12 @@ export function AgentCard({ agent, onEdit }: AgentCardProps) {
                   {isCoordinator ? "Coordinador" : "Worker"}
                 </span>
                 {agent.hasHeaders && (
-                  <span title="Credenciales Mapeadas" className="flex items-center justify-center p-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
+                  <span title={t("card.mappedCredentials")} className="flex items-center justify-center p-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
                     <Lock className="h-2.5 w-2.5 text-emerald-400" />
                   </span>
                 )}
                 {agent.parentId && (
-                  <span title="Sub-agente" className="flex items-center justify-center p-0.5 rounded bg-amber-500/10 border border-amber-500/20">
+                  <span title={t("card.subagent")} className="flex items-center justify-center p-0.5 rounded bg-amber-500/10 border border-amber-500/20">
                     <GitBranch className="h-2.5 w-2.5 text-amber-400" />
                   </span>
                 )}
@@ -169,11 +171,11 @@ export function AgentCard({ agent, onEdit }: AgentCardProps) {
               <DropdownMenuContent align="end" className="w-48 bg-black/90 backdrop-blur-xl border-white/10 text-white p-1 rounded-xl shadow-2xl">
                 <DropdownMenuItem onClick={() => onEdit?.(agent)} className="gap-2 cursor-pointer focus:bg-white/10 focus:text-white rounded-lg px-3 py-2 text-sm transition-colors">
                   <Edit2 className="h-4 w-4 text-blue-400" />
-                  <span>Editar Configuración</span>
+                  <span>{t("card.editConfig")}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleDelete} className="gap-2 cursor-pointer focus:bg-red-500/20 focus:text-red-400 rounded-lg px-3 py-2 text-sm text-red-400 transition-colors">
                   <Trash2 className="h-4 w-4" />
-                  <span>Eliminar Agente</span>
+                  <span>{t("card.deleteAgent")}</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -182,7 +184,7 @@ export function AgentCard({ agent, onEdit }: AgentCardProps) {
 
         {/* Description */}
         <p className="text-xs text-white/50 line-clamp-2 leading-relaxed font-light mb-1">
-          {agent.description || "Sin descripción"}
+          {agent.description || t("card.noDescription")}
         </p>
 
         {/* Tags */}
@@ -275,7 +277,7 @@ export function AgentCard({ agent, onEdit }: AgentCardProps) {
         <div className="mt-3 grid grid-cols-2 gap-2">
           <div className="flex items-center justify-between bg-white/[0.02] rounded-lg p-2.5 border border-white/5 group-hover:border-white/10 transition-colors">
             <span className="text-[10px] font-medium tracking-wider text-white/40 uppercase">
-              Tareas
+              {t("card.tasks")}
             </span>
             <span className={`text-sm font-semibold font-mono ${agent.enabled ? "text-white/90" : "text-white/30"}`}>
               {agent.taskCount || 0}
@@ -283,7 +285,7 @@ export function AgentCard({ agent, onEdit }: AgentCardProps) {
           </div>
           <div className="flex items-center justify-between bg-white/[0.02] rounded-lg p-2.5 border border-white/5 group-hover:border-white/10 transition-colors">
             <span className="text-[10px] font-medium tracking-wider text-white/40 uppercase">
-              Éxito
+              {t("card.success")}
             </span>
             <span className={`text-sm font-semibold font-mono ${agent.enabled ? "text-emerald-400/90" : "text-white/30"}`}>
               {agent.successRate || 0}%
@@ -310,7 +312,7 @@ export function AgentCard({ agent, onEdit }: AgentCardProps) {
 
           <div className={`text-xs font-semibold tracking-wide flex items-center gap-1.5 transition-all
             ${agent.enabled ? "text-white/70 group-hover:text-blue-400 translate-x-1 group-hover:translate-x-0" : "text-white/20"}`}>
-            INGRESAR
+            {t("card.enter")}
             <span className="transition-transform group-hover:translate-x-1 opacity-0 group-hover:opacity-100 hidden sm:inline-block">→</span>
           </div>
         </div>

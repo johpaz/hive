@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { Html, Trail } from "@react-three/drei";
@@ -259,7 +260,7 @@ export function LightBee({ desk, swarmRef }: LightBeeProps) {
           <span className={`office3d-name-dot office3d-name-dot--${state}`} />
           <span>
             <strong>{agent.name}</strong>
-            <small>{agent.description || "Agente especialista"}</small>
+            <small>{agent.description || i18n.t("office:scene.specialistAgent")}</small>
           </span>
         </div>
       </Html>

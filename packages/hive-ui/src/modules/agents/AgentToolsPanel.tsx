@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useMemo } from "react";
 import {
   Bot,
@@ -21,18 +22,7 @@ interface AgentToolsPanelProps {
   agent: Agent;
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-  filesystem: "Archivos",
-  web: "Web",
-  cron: "Automatización",
-  cli: "Terminal",
-  agents: "Agentes",
-  canvas: "Canvas",
-  office: "Office",
-  mcp: "MCP",
-  core: "Sistema",
-  google: "Google",
-};
+// Nombres visibles en agents.json → «tools.categories_*».
 
 function inferCategory(id: string) {
   if (id.startsWith("fs_")) return "filesystem";
@@ -56,6 +46,7 @@ function readableName(id: string) {
 }
 
 export function AgentToolsPanel({ agent }: AgentToolsPanelProps) {
+  const { t } = useTranslation("agents");
   const { tools: registryTools, isLoading: toolsLoading, fetchTools } = useTools();
   const { skills: registrySkills, isLoading: skillsLoading, fetchSkills } = useSkills();
 
@@ -88,13 +79,13 @@ export function AgentToolsPanel({ agent }: AgentToolsPanelProps) {
       return {
         id: assigned.id,
         name: registryTool?.name || assigned.suppliedName || readableName(assigned.id),
-        description: registryTool?.description || "Capacidad disponible en el loadout operativo de este agente.",
+        description: registryTool?.description || t("tools.defaultToolDescription"),
         category: registryTool?.category || inferCategory(assigned.id),
         available: registryTool ? registryTool.enabled && registryTool.active !== false : true,
         source: assigned.source,
       };
     });
-  }, [baseToolIds, explicitTools, registryTools]);
+  }, [baseToolIds, explicitTools, registryTools, t]);
 
   const resolvedSkills = useMemo(() => {
     const assignments = new Map<string, AssignedCapability & { source: "base" | "assigned" }>();
@@ -113,12 +104,12 @@ export function AgentToolsPanel({ agent }: AgentToolsPanelProps) {
         description:
           registrySkill?.description ||
           baseSkill?.description ||
-          "Conocimiento operativo incluido en el contexto de este agente.",
+          t("tools.defaultSkillDescription"),
         category: registrySkill?.category || baseSkill?.category || "core",
         source: assigned.source,
       };
     });
-  }, [baseSkills, explicitSkills, registrySkills]);
+  }, [baseSkills, explicitSkills, registrySkills, t]);
 
   const categories = new Set(resolvedTools.map((tool) => tool.category)).size;
   const assignedMcpServers = agent.mcpServers ?? (agent.mcpServerIds ?? []).map((id) => ({
@@ -138,11 +129,11 @@ export function AgentToolsPanel({ agent }: AgentToolsPanelProps) {
             <Wrench className="h-4 w-4 text-emerald-400" />
           </div>
           <div>
-            <h2 className="text-sm font-black uppercase tracking-[0.12em] text-white/85">Loadout operativo</h2>
+            <h2 className="text-sm font-black uppercase tracking-[0.12em] text-white/85">{t("tools.loadout")}</h2>
             <p className="mt-0.5 text-[11px] text-white/35">
               {agent.role === "coordinator"
-                ? "Capacidades mínimas del coordinador y asignaciones adicionales"
-                : "Tools y skills asignadas para ejecutar tareas"}
+                ? t("tools.coordinatorCaps")
+                : t("tools.workerCaps")}
             </p>
           </div>
         </div>
@@ -159,7 +150,7 @@ export function AgentToolsPanel({ agent }: AgentToolsPanelProps) {
           )}
           <div className="hidden h-7 w-px bg-white/[0.08] sm:block" />
           <div className="hidden sm:block">
-            <CapabilitySummary value={categories} label="categorías" color="text-blue-400" />
+            <CapabilitySummary value={categories} label={t("tools.categories")} color="text-blue-400" />
           </div>
         </div>
       </div>
@@ -167,22 +158,22 @@ export function AgentToolsPanel({ agent }: AgentToolsPanelProps) {
       {loading && resolvedTools.length === 0 && resolvedSkills.length === 0 && assignedMcpServers.length === 0 ? (
         <div className="flex items-center justify-center gap-2 py-14 text-xs text-white/35">
           <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
-          Sincronizando loadout…
+          {t("tools.syncing")}
         </div>
       ) : resolvedTools.length === 0 && resolvedSkills.length === 0 && assignedMcpServers.length === 0 ? (
         <div className="flex flex-col items-center justify-center px-5 py-14 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-dashed border-white/10 bg-white/[0.025]">
             <PackageOpen className="h-5 w-5 text-white/20" />
           </div>
-          <p className="mt-3 text-sm font-semibold text-white/60">Este agente no tiene capacidades asignadas</p>
-          <p className="mt-1 text-xs text-white/30">Su loadout operativo está vacío.</p>
+          <p className="mt-3 text-sm font-semibold text-white/60">{t("tools.none")}</p>
+          <p className="mt-1 text-xs text-white/30">{t("tools.noneBody")}</p>
         </div>
       ) : (
         <>
           {resolvedTools.length > 0 && <div className="p-4">
             <div className="mb-3 flex items-center gap-2">
               <Wrench className="h-3.5 w-3.5 text-emerald-400" />
-              <h3 className="text-[10px] font-black uppercase tracking-[0.16em] text-white/50">Tools disponibles</h3>
+              <h3 className="text-[10px] font-black uppercase tracking-[0.16em] text-white/50">{t("tools.available")}</h3>
             </div>
             <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
               {resolvedTools.map((tool) => {
@@ -199,7 +190,7 @@ export function AgentToolsPanel({ agent }: AgentToolsPanelProps) {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
                           <h4 className="truncate text-xs font-bold text-white/80" title={tool.name}>{tool.name}</h4>
-                          <span title={tool.available ? "Disponible" : "No disponible"}>
+                          <span title={tool.available ? t("tools.available_yes") : t("tools.available_no")}>
                             <CheckCircle2 className={`h-3.5 w-3.5 shrink-0 ${tool.available ? "text-emerald-400" : "text-white/15"}`} />
                           </span>
                         </div>
@@ -208,7 +199,7 @@ export function AgentToolsPanel({ agent }: AgentToolsPanelProps) {
                     </div>
                     <div className="mt-3 flex items-center justify-between border-t border-white/[0.05] pt-2">
                       <span className="text-[8px] font-bold uppercase tracking-[0.14em] text-emerald-400/65">
-                        {CATEGORY_LABELS[tool.category] || tool.category}
+                        {t(`tools.categoryNames.${tool.category}`, { defaultValue: tool.category })}
                       </span>
                       <SourceBadge source={tool.source} />
                     </div>
@@ -222,7 +213,7 @@ export function AgentToolsPanel({ agent }: AgentToolsPanelProps) {
             <div className="border-t border-white/[0.07] p-4">
               <div className="mb-3 flex items-center gap-2">
                 <Network className="h-3.5 w-3.5 text-violet-400" />
-                <h3 className="text-[10px] font-black uppercase tracking-[0.16em] text-white/50">Integraciones MCP asignadas</h3>
+                <h3 className="text-[10px] font-black uppercase tracking-[0.16em] text-white/50">{t("tools.mcp")}</h3>
               </div>
               <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
                 {assignedMcpServers.map((server) => (
@@ -246,7 +237,7 @@ export function AgentToolsPanel({ agent }: AgentToolsPanelProps) {
                         {server.status}
                       </span>
                       <span className="rounded bg-violet-500/10 px-1.5 py-0.5 text-[7px] font-black uppercase tracking-wider text-violet-200/70">
-                        Persistente
+                        {t("tools.persistent")}
                       </span>
                     </div>
                   </article>
@@ -259,7 +250,7 @@ export function AgentToolsPanel({ agent }: AgentToolsPanelProps) {
             <div className="border-t border-white/[0.07] p-4">
               <div className="mb-3 flex items-center gap-2">
                 <BookOpenCheck className="h-3.5 w-3.5 text-amber-400" />
-                <h3 className="text-[10px] font-black uppercase tracking-[0.16em] text-white/50">Skills en contexto</h3>
+                <h3 className="text-[10px] font-black uppercase tracking-[0.16em] text-white/50">{t("tools.skillsInContext")}</h3>
               </div>
               <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
                 {resolvedSkills.map((skill) => (

@@ -23,3 +23,7 @@ for (const nombre of ["localStorage", "sessionStorage"] as const) {
     Object.defineProperty(globalThis, nombre, { value: new MemoryStorage(), configurable: true, writable: true });
   }
 }
+
+// Los tests afirman sobre el texto en español: se fija el idioma (jsdom trae en-US).
+import i18n from "@/i18n";
+void i18n.changeLanguage("es");

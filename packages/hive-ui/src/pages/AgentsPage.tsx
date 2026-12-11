@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -24,6 +25,7 @@ import { useAgents, useModels, useProviders } from "@/stores/useGlobalConfigStor
 import type { Agent } from "@/types";
 
 export function AgentsPage() {
+  const { t } = useTranslation("agents");
   const navigate = useNavigate();
   const { agents, isLoading, error, fetchAgents } = useAgents();
   const { providers, fetchProviders } = useProviders();
@@ -70,20 +72,20 @@ export function AgentsPage() {
             <div>
               <div className="mb-2.5 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.24em] text-blue-400">
                 <span className="h-1.5 w-1.5 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)]" />
-                Nexo central · configuración de agentes
+                {t("page.eyebrow")}
               </div>
               <h1 className="text-3xl font-black tracking-[-0.04em] text-white sm:text-4xl">
-                Tu colmena <span className="text-amber-400">inteligente</span>
+                {t("page.title")} <span className="text-amber-400">inteligente</span>
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-white/45">
-                Selecciona un nodo para revisar su configuración, ajustar su propósito o entrar a su espacio operativo.
+                {t("page.subtitle")}
               </p>
             </div>
 
             <div className="flex flex-col items-start gap-3 lg:items-end">
               <div className="hidden items-center gap-4 xl:flex">
-                <HeaderMetric value={activeCount} label="activos" color="text-emerald-400" />
-                <HeaderMetric value={workerCount} label="especialistas" color="text-blue-400" />
+                <HeaderMetric value={activeCount} label={t("page.active")} color="text-emerald-400" />
+                <HeaderMetric value={workerCount} label={t("page.specialists")} color="text-blue-400" />
               </div>
               <div className="flex items-center gap-2.5">
                 <button
@@ -93,7 +95,7 @@ export function AgentsPage() {
                   className="flex h-10 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.035] px-3.5 text-xs font-semibold text-white/60 transition-colors hover:border-white/20 hover:bg-white/[0.07] hover:text-white disabled:opacity-50"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 text-blue-400 ${isLoading ? "animate-spin" : ""}`} />
-                  Sincronizar
+                  {t("page.sync")}
                 </button>
                 <button
                   type="button"
@@ -101,7 +103,7 @@ export function AgentsPage() {
                   className="flex h-10 items-center gap-2 rounded-lg border border-amber-300/40 bg-amber-400 px-4 text-xs font-bold text-[#181108] shadow-[0_0_20px_rgba(245,158,11,0.16)] transition hover:bg-amber-300"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  Desplegar nodo
+                  {t("page.deploy")}
                 </button>
               </div>
             </div>
@@ -112,7 +114,7 @@ export function AgentsPage() {
           <div className="mt-5 flex items-start gap-3 rounded-xl border border-red-500/20 bg-red-500/[0.07] p-4 text-red-300">
             <X className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider">Error de enlace</p>
+              <p className="text-xs font-bold uppercase tracking-wider">{t("page.linkError")}</p>
               <p className="mt-1 text-sm text-red-300/60">{error}</p>
             </div>
           </div>
@@ -126,9 +128,9 @@ export function AgentsPage() {
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-500/20 bg-amber-500/10">
               <Bot className="h-7 w-7 text-amber-400" />
             </div>
-            <h2 className="mt-5 text-lg font-bold text-white">Colmena inactiva</h2>
+            <h2 className="mt-5 text-lg font-bold text-white">{t("page.inactive")}</h2>
             <p className="mt-2 max-w-md text-sm leading-6 text-white/40">
-              Despliega el primer agente para crear el núcleo de tu red.
+              {t("page.inactiveBody")}
             </p>
             <button
               type="button"
@@ -136,7 +138,7 @@ export function AgentsPage() {
               className="mt-6 flex h-10 items-center gap-2 rounded-lg bg-amber-400 px-4 text-xs font-bold text-[#181108]"
             >
               <Plus className="h-4 w-4" />
-              Desplegar primer nodo
+              {t("page.deployFirst")}
             </button>
           </div>
         ) : (
@@ -162,18 +164,18 @@ export function AgentsPage() {
                     <Network className="h-4 w-4 text-blue-400" />
                   </div>
                   <div>
-                    <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-white/80">Mapa de la colmena</h2>
-                    <p className="mt-0.5 text-[10px] text-white/30">Haz clic en un hexágono para inspeccionarlo</p>
+                    <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-white/80">{t("page.map")}</h2>
+                    <p className="mt-0.5 text-[10px] text-white/30">{t("page.mapHint")}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-wider text-white/30">
                   <span className="flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-                    Coordinación
+                    {t("page.coordination")}
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
-                    Especialistas
+                    {t("page.specialistsTitle")}
                   </span>
                 </div>
               </div>
@@ -196,7 +198,7 @@ export function AgentsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
           <button
             type="button"
-            aria-label="Cerrar configuración"
+            aria-label={t("inspector.close")}
             className="absolute inset-0 cursor-default bg-black/75 backdrop-blur-sm"
             onClick={closeForm}
           />
@@ -235,6 +237,7 @@ function AgentInspector({
   onEdit: (agent: Agent) => void;
   onOpen: (agent: Agent) => void;
 }) {
+  const { t } = useTranslation("agents");
   const navigate = useNavigate();
   if (!agent) return null;
 
@@ -272,15 +275,15 @@ function AgentInspector({
                 agent.status === "archived" ? "bg-amber-400" : agent.enabled ? "bg-emerald-400" : "bg-white/30"
               }`}
             />
-            {agent.status === "archived" ? "Archivado" : agent.enabled ? "Activo" : "Inactivo"}
+            {agent.status === "archived" ? t("status.archived") : agent.enabled ? t("status.active") : t("status.inactive")}
           </span>
         </div>
 
         {!agent.enabled && String(agent.id).startsWith("google_") && (
           <div className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3">
-            <p className="text-[11px] font-bold text-amber-300">Necesita tu cuenta de Google</p>
+            <p className="text-[11px] font-bold text-amber-300">{t("inspector.needsGoogle")}</p>
             <p className="mt-1 text-[11px] leading-4 text-white/55">
-              Este agente se activa solo cuando conectas tu cuenta de Google.
+              {t("inspector.needsGoogleBody")}
             </p>
             <button
               type="button"
@@ -297,13 +300,13 @@ function AgentInspector({
         </p>
         <h2 className="mt-1.5 text-xl font-black leading-tight tracking-tight text-white">{agent.name}</h2>
         <p className="mt-2 line-clamp-3 min-h-[54px] text-xs leading-[18px] text-white/40">
-          {agent.description || "Este agente todavía no tiene una descripción de propósito."}
+          {agent.description || t("inspector.noPurpose")}
         </p>
 
         <div className="mt-5 space-y-2">
-          <InspectorRow icon={BrainCircuit} label="Motor" value={providerName || providerId || "Sin proveedor"} />
-          <InspectorRow icon={Sparkles} label="Modelo" value={modelName || modelId || "Sin modelo"} />
-          <InspectorRow icon={FolderOpen} label="Workspace" value={agent.workspace || "Sin asignar"} mono={Boolean(agent.workspace)} />
+          <InspectorRow icon={BrainCircuit} label={t("inspector.engine")} value={providerName || providerId || "Sin proveedor"} />
+          <InspectorRow icon={Sparkles} label={t("inspector.model")} value={modelName || modelId || "Sin modelo"} />
+          <InspectorRow icon={FolderOpen} label="Workspace" value={agent.workspace || t("inspector.unassigned")} mono={Boolean(agent.workspace)} />
         </div>
 
         <div className="mt-4 grid grid-cols-3 gap-1.5">
@@ -323,7 +326,7 @@ function AgentInspector({
             }`}
           >
             <Pencil className="h-3.5 w-3.5" />
-            Configurar nodo
+            {t("inspector.configure")}
           </button>
           <button
             type="button"
@@ -339,11 +342,11 @@ function AgentInspector({
       <div className="grid grid-cols-2 gap-px border-t border-white/[0.07] bg-white/[0.07]">
         <div className="bg-[#0b0e14] px-4 py-3">
           <p className="text-lg font-black tabular-nums text-white">{totalAgents}</p>
-          <p className="text-[8px] font-bold uppercase tracking-wider text-white/25">Nodos totales</p>
+          <p className="text-[8px] font-bold uppercase tracking-wider text-white/25">{t("inspector.totalNodes")}</p>
         </div>
         <div className="bg-[#0b0e14] px-4 py-3">
           <p className="text-lg font-black tabular-nums text-emerald-400">{activeCount}</p>
-          <p className="text-[8px] font-bold uppercase tracking-wider text-white/25">En operación</p>
+          <p className="text-[8px] font-bold uppercase tracking-wider text-white/25">{t("inspector.running")}</p>
         </div>
       </div>
     </aside>

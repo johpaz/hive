@@ -1,0 +1,119 @@
+{
+  "language": {
+    "title": "Interface language",
+    "description": "Choose the language of menus and screens. Agents will also reply in this language.",
+    "names": {
+      "es": "Español",
+      "en": "English"
+    }
+  },
+  "panels": {
+    "etica": {
+      "eyebrow": "CONDUCT PROTOCOLS",
+      "title": "Ethics & Alignment",
+      "subtitle": "Set the moral limits and baseline behavior of your agents."
+    },
+    "herramientas": {
+      "eyebrow": "DYNAMIC CAPABILITIES",
+      "title": "Tool Management",
+      "subtitle": "Enable and configure the functions your agents can run."
+    },
+    "mcp": {
+      "eyebrow": "EXTERNAL CONNECTIVITY",
+      "title": "MCP Servers",
+      "subtitle": "Connect Hive to external data sources and third-party tools."
+    },
+    "skills": {
+      "eyebrow": "SPECIALIZED SKILLS",
+      "title": "Skills Gallery",
+      "subtitle": "Preconfigured cognitive nodes for specific high-level tasks."
+    },
+    "perfil": {
+      "eyebrow": "OPERATOR IDENTITY",
+      "title": "User Profile",
+      "subtitle": "Manage your personal information and interface preferences."
+    },
+    "notas": {
+      "eyebrow": "OPERATIONAL MEMORY",
+      "title": "System Notes",
+      "subtitle": "Persistent information and reminders for the swarm."
+    },
+    "cron-jobs": {
+      "eyebrow": "TIME-BASED AUTOMATION",
+      "title": "Scheduled Tasks",
+      "subtitle": "Manage recurring runs and cron triggers."
+    },
+    "pantalla": {
+      "eyebrow": "APPEARANCE AND SOUND",
+      "title": "Display & Audio",
+      "subtitle": "Adjust the view size and choose where live voice is played."
+    }
+  },
+  "security": {
+    "error": "Error",
+    "mismatch": "Passwords do not match",
+    "tooShort": "The password must be at least 8 characters",
+    "updated": "Password updated",
+    "enabled": "Protection enabled",
+    "disableTitle": "Disable protection?",
+    "disableBody": "Anyone with access to the URL will be able to use Hive without a password.",
+    "disableConfirm": "Yes, disable",
+    "disabled": "Protection disabled",
+    "title": "Password access",
+    "checking": "Checking protection…",
+    "protected": "Protected · {{email}}",
+    "unprotected": "No password · {{email}}",
+    "needEmail": "Save a valid email to enable protection",
+    "saveProfile": "Save your profile first",
+    "manage": "Manage access",
+    "create": "Create password",
+    "changePassword": "Change password",
+    "protectInstance": "Protect your instance",
+    "identity": "Your sign-in identity will be <b>{{email}}</b>.",
+    "current": "Current password",
+    "hideCurrent": "Hide current password",
+    "showCurrent": "Show current password",
+    "newPassword": "New password",
+    "password": "Password",
+    "minChars": "At least 8 characters",
+    "hideNew": "Hide new password",
+    "showNew": "Show new password",
+    "confirm": "Confirm password",
+    "recoveryKey": "Recovery key",
+    "recoveryHelp": "Store it away from this computer in case you forget your password.",
+    "copyRecovery": "Copy recovery key",
+    "disable": "Disable protection",
+    "updateBtn": "Update password",
+    "enableBtn": "Enable protection"
+  },
+  "google": {
+    "hint": {
+      "gmail": "search, read, reply to and send emails",
+      "calendar": "view and create events, check availability",
+      "drive": "search, read and upload files"
+    },
+    "errors": {
+      "denied": "You cancelled the authorization in Google.",
+      "invalid_state": "The request expired. Try again.",
+      "exchange_failed": "Google rejected the authorization. Try again.",
+      "unverified_email": "The Google account's email is not verified.",
+      "other_account": "Another Google account is already linked to this Hive.",
+      "no_user": "Complete your profile first.",
+      "not_configured": "Google is not configured on this server.",
+      "expired": "The request expired. Try again.",
+      "generic": "Could not connect to Google."
+    },
+    "connectedTitle": "Google connected",
+    "connectedBody": "Your Google agents are now active.",
+    "disconnectTitle": "Disconnect Google?",
+    "disconnectBody": "Your Gmail, Calendar and Drive agents will be disabled and Hive will stop accessing your account.",
+    "disconnect": "Disconnect",
+    "account": "Google account",
+    "connected": "Connected{{email}}",
+    "connectPrompt": "Connect your account to enable the Google agents. Until connected, they stay inactive.",
+    "waiting": "Waiting for Google in your browser…",
+    "changePerms": "Change permissions",
+    "connect": "Connect with Google",
+    "redirectHelp": "Does Google show “redirect_uri_mismatch”? Register this URI under “Authorized redirect URIs” in your OAuth client:"
+  }
+}

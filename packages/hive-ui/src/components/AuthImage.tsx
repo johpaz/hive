@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useState, type ImgHTMLAttributes } from "react";
 
 /**
@@ -9,6 +10,7 @@ import { useEffect, useState, type ImgHTMLAttributes } from "react";
  * para que no quede guardado dentro de los mensajes del chat.
  */
 export function AuthImage({ src, ...rest }: ImgHTMLAttributes<HTMLImageElement> & { src: string }) {
+  const { t } = useTranslation("common");
   const needsAuth = src.includes("/api/artifacts/");
   const [resolved, setResolved] = useState<string | null>(needsAuth ? null : src);
   const [failed, setFailed] = useState(false);
@@ -37,10 +39,10 @@ export function AuthImage({ src, ...rest }: ImgHTMLAttributes<HTMLImageElement> 
   }, [src, needsAuth]);
 
   if (failed) {
-    return <div className="px-4 py-3 text-xs text-white/50">No se pudo cargar la imagen.</div>;
+    return <div className="px-4 py-3 text-xs text-white/50">{t("media.couldNotLoadThe")}</div>;
   }
   if (!resolved) {
-    return <div className="h-40 w-64 animate-pulse bg-white/5" aria-label="Cargando imagen" />;
+    return <div className="h-40 w-64 animate-pulse bg-white/5" aria-label={t("media.loadingImage")} />;
   }
   return <img src={resolved} {...rest} />;
 }

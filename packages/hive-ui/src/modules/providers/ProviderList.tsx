@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useProviders } from "@/hooks/useProviders";
 import { useProviderUsage } from "@/hooks/useProviderUsage";
 import { ProviderCard } from "./ProviderCard";
@@ -8,6 +9,7 @@ interface ProviderListProps {
 }
 
 export function ProviderList({ onOpenGuide }: ProviderListProps) {
+  const { t } = useTranslation("providers");
   const { providers, updateProvider } = useProviders();
   // Un solo fetch de consumo para toda la grilla, en vez de uno por tarjeta.
   const usageByProvider = useProviderUsage();
@@ -18,7 +20,7 @@ export function ProviderList({ onOpenGuide }: ProviderListProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="hive-title-section">Providers de IA</h3>
+        <h3 className="hive-title-section">{t("list.title")}</h3>
         <span className="hive-tag hive-tag--provider">{activeCount} activos / {generalProviders.length} total</span>
       </div>
 
@@ -35,7 +37,7 @@ export function ProviderList({ onOpenGuide }: ProviderListProps) {
         ))}
         {generalProviders.length === 0 && (
           <div className="hive-empty-state col-span-full">
-            No hay providers disponibles.
+            {t("list.empty")}
           </div>
         )}
       </div>

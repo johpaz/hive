@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from "react-i18next";
 import { useState, useEffect, useRef } from "react";
 import { ShieldAlert, Loader2, Shield, AlertTriangle } from "lucide-react";
 import { useEthicsStore } from "@/stores/ethicsStore";
@@ -22,6 +23,7 @@ interface EthicsRecord extends EthicsConfig {
 }
 
 export function EthicsTemplateGallery() {
+  const { t } = useTranslation("agentConfig");
   const { configs, fetchEthics, isLoading } = useEthicsStore();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -74,7 +76,7 @@ export function EthicsTemplateGallery() {
   };
 
   const handleSetActive = async (id: string) => {
-    loader.show("Activando registro de ética...");
+    loader.show(t("ethics.activating"));
     const records = configs as unknown as EthicsRecord[];
     try {
       const results = await Promise.all(
@@ -87,9 +89,9 @@ export function EthicsTemplateGallery() {
       );
       await fetchEthics();
       const activeResult = results.find((_, i) => records[i].id === id);
-      Toast.fire({ icon: "success", title: activeResult?.message || "Registro de ética activado" });
+      Toast.fire({ icon: "success", title: activeResult?.message || t("ethics.activated") });
     } catch (err) {
-      Toast.fire({ icon: "error", title: err instanceof Error ? err.message : "Error al activar registro" });
+      Toast.fire({ icon: "error", title: err instanceof Error ? err.message : t("ethics.activateFailed") });
     } finally {
       loader.hide();
     }
@@ -98,16 +100,16 @@ export function EthicsTemplateGallery() {
   const handleSave = async () => {
     if (!selected) return;
     setIsSaving(true);
-    loader.show("Guardando lineamientos éticos...");
+    loader.show(t("ethics.saving"));
     try {
       const data = await apiClient<{ message?: string }>(`/api/ethics/${selected.id}`, {
         method: "PUT",
         body: editForm,
       });
       await fetchEthics();
-      Toast.fire({ icon: "success", title: data.message || "Contenido ético guardado" });
+      Toast.fire({ icon: "success", title: data.message || t("ethics.saved") });
     } catch (err) {
-      Toast.fire({ icon: "error", title: err instanceof Error ? err.message : "Error al guardar" });
+      Toast.fire({ icon: "error", title: err instanceof Error ? err.message : t("ethics.saveFailed") });
     } finally {
       setIsSaving(false);
       loader.hide();
@@ -120,7 +122,7 @@ export function EthicsTemplateGallery() {
     return (
       <div className="flex flex-col items-center justify-center py-20 border border-white/5 bg-zinc-950/30 rounded-2xl">
         <Loader2 className="h-8 w-8 animate-spin text-amber-500 mb-4 opacity-50" />
-        <span className="hive-label">Cargando lineamientos operativos...</span>
+        <span className="hive-label">{t("ethics.loading")}</span>
       </div>
     );
   }
@@ -132,19 +134,19 @@ export function EthicsTemplateGallery() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <h3 className="hive-title-section !text-lg">Protocolos Éticos</h3>
+            <h3 className="hive-title-section !text-lg">{t("ethics.title")}</h3>
             <span className="hive-tag hive-tag--provider">
               {configs.length} REGISTROS
             </span>
           </div>
           <p className="hive-subtitle !mt-0 !text-xs">
-            Define la capa moral y los límites operacionales de tus agentes inteligentes.
+            {t("ethics.subtitle")}
           </p>
         </div>
 
         <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest font-black text-white/20 bg-white/5 px-4 py-2 rounded-xl border border-white/5">
           <Shield className="h-3.5 w-3.5" />
-          <span>Configuración del Núcleo</span>
+          <span>{t("ethics.core")}</span>
         </div>
       </div>
 
@@ -156,9 +158,9 @@ export function EthicsTemplateGallery() {
               <AlertTriangle className="h-8 w-8 text-white/20" />
             </div>
             <div className="text-center">
-              <p className="hive-title-section text-center mb-2">Sin Protocolos Base</p>
+              <p className="hive-title-section text-center mb-2">{t("ethics.none")}</p>
               <p className="text-xs text-white/40 mb-8 max-w-[300px] mx-auto leading-relaxed">
-                No se detectaron lineamientos éticos en el sistema. Esto no debería ocurrir en una instalación completa — verifica la conexión con el gateway o ejecuta <code>hive doctor</code>.
+                <Trans t={t} i18nKey="ethics.noneBody" components={{ code: <code /> }} />
               </p>
             </div>
           </div>
@@ -189,7 +191,7 @@ export function EthicsTemplateGallery() {
                     <div className="flex items-center gap-2">
                       {isActive && (
                         <span className="hive-status-label--active">
-                          ACTIVO
+                          {t("ethics.active")}
                         </span>
                       )}
                       <div className={isActive ? "hive-status-dot--active" : "hive-status-dot--disabled"} />
@@ -202,18 +204,18 @@ export function EthicsTemplateGallery() {
                         {record.name}
                       </h3>
                       <p className="text-xs text-white/40 font-medium leading-relaxed line-clamp-1 h-4">
-                        {record.description || "Sin descripción adicional"}
+                        {record.description || t("ethics.noDescription")}
                       </p>
                     </div>
 
                     <div className="pt-4 border-t border-white/5 flex items-center gap-4">
                       <div className="hive-stat">
-                        <span className="hive-stat__label">CONFIG</span>
-                        <span className="hive-stat__value">{record.is_default ? "DEFAULT" : "CUSTOM"}</span>
+                        <span className="hive-stat__label">{t("ethics.config")}</span>
+                        <span className="hive-stat__value">{record.is_default ? t("ethics.default") : t("ethics.custom")}</span>
                       </div>
                       <div className="hive-stat">
-                        <span className="hive-stat__label">PRECEDENCIA</span>
-                        <span className="hive-stat__value">{isActive ? "ALTA" : "NORMAL"}</span>
+                        <span className="hive-stat__label">{t("ethics.precedence")}</span>
+                        <span className="hive-stat__value">{isActive ? t("ethics.high") : t("ethics.normal")}</span>
                       </div>
                     </div>
                   </div>
@@ -242,7 +244,7 @@ export function EthicsTemplateGallery() {
                   </div>
                   <div>
                     <DialogTitle className="hive-title-page !text-2xl uppercase tracking-tighter">{selected.name}</DialogTitle>
-                    <DialogDescription className="hive-subtitle !mt-0">Sintonización de la capa moral y operativa del agente.</DialogDescription>
+                    <DialogDescription className="hive-subtitle !mt-0">{t("ethics.tuning")}</DialogDescription>
                   </div>
                 </div>
 
@@ -261,7 +263,7 @@ export function EthicsTemplateGallery() {
               <div className="p-6 space-y-4 border-b border-white/5">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="hive-label uppercase !text-[10px]">Nombre del Protocolo</Label>
+                    <Label className="hive-label uppercase !text-[10px]">{t("ethics.protocolName")}</Label>
                     <Input
                       value={editForm.name}
                       onChange={e => setEditForm(p => ({ ...p, name: e.target.value }))}
@@ -269,7 +271,7 @@ export function EthicsTemplateGallery() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="hive-label uppercase !text-[10px]">Descripción / Meta</Label>
+                    <Label className="hive-label uppercase !text-[10px]">{t("ethics.descGoal")}</Label>
                     <Input
                       value={editForm.description}
                       onChange={e => setEditForm(p => ({ ...p, description: e.target.value }))}
@@ -281,11 +283,11 @@ export function EthicsTemplateGallery() {
 
               <div className="p-0 bg-[#09090b]">
                 <div className="px-6 pt-4">
-                  <Label className="hive-label uppercase !text-[10px]">Lineamientos de Capa (Markdown)</Label>
+                  <Label className="hive-label uppercase !text-[10px]">{t("ethics.guidelines")}</Label>
                 </div>
                 <Textarea
                   ref={textareaRef}
-                  placeholder="Define los lineamientos éticos del agente..."
+                  placeholder={t("ethics.guidelinesPlaceholder")}
                   value={editForm.content}
                   onChange={e => {
                     setEditForm(p => ({ ...p, content: e.target.value }));
@@ -298,12 +300,12 @@ export function EthicsTemplateGallery() {
               <div className="p-6 bg-white/[0.02] border-t border-white/5 flex items-center justify-between">
                 <div className="flex items-center gap-6">
                   <div className="hive-stat">
-                    <span className="hive-stat__label">IDENTIFICADOR</span>
+                    <span className="hive-stat__label">{t("ethics.identifier")}</span>
                     <span className="hive-stat__value">{selected.id}</span>
                   </div>
                   <div className="hive-stat">
-                    <span className="hive-stat__label">ESTADO DE CAPA</span>
-                    <span className="hive-stat__value hive-stat__value--active">{selected.active ? "SISTEMA ACTIVO" : "PENDIENTE"}</span>
+                    <span className="hive-stat__label">{t("ethics.layerState")}</span>
+                    <span className="hive-stat__value hive-stat__value--active">{selected.active ? t("ethics.systemActive") : t("ethics.pending")}</span>
                   </div>
                 </div>
                 
@@ -312,14 +314,14 @@ export function EthicsTemplateGallery() {
                     className="hive-btn hive-btn--ghost px-6 text-[10px]"
                     onClick={() => setIsEditing(false)}
                   >
-                    CANCELAR
+                    {t("ethics.cancel")}
                   </button>
                   <button
                     onClick={handleSave}
                     disabled={isSaving}
                     className="hive-btn hive-btn--primary px-8 text-[10px]"
                   >
-                    {isSaving ? "SINCRONIZANDO..." : "GUARDAR LINEAMIENTOS"}
+                    {isSaving ? t("ethics.syncing") : t("ethics.saveGuidelines")}
                   </button>
                 </div>
               </div>

@@ -1,0 +1,9 @@
+{
+  "title": "System Logs",
+  "subtitle": "Real-time monitoring of swarm activity.",
+  "clear": "Clear",
+  "synced": "Synced via WS",
+  "searchPlaceholder": "Search logs...",
+  "analyzing": "Analyzing logs...",
+  "noResults": "No logs found with the active filters."
+}

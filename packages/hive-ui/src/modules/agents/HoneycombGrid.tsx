@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Agent } from "@/types";
@@ -65,6 +66,7 @@ function jsonArrayLength(value?: string) {
 }
 
 export function HoneycombGrid({ agents, onEdit, selectedId, onSelect }: HoneycombGridProps) {
+  const { t } = useTranslation("agents");
   const navigate = useNavigate();
   const { deleteAgent } = useAgents();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -103,12 +105,12 @@ export function HoneycombGrid({ agents, onEdit, selectedId, onSelect }: Honeycom
   const handleDelete = async (agent: Agent, e: React.MouseEvent) => {
     e.stopPropagation();
     const result = await swal.fire({
-      title: "¿Eliminar Agente?",
-      text: `¿Eliminar "${agent.name}"?`,
+      title: t("card.deleteTitle"),
+      text: t("grid.deleteBody", { name: agent.name }),
       icon: "warning",
       showCancelButton: true,
-      confirmButtonText: "Sí, eliminar",
-      cancelButtonText: "Cancelar",
+      confirmButtonText: t("card.deleteConfirm"),
+      cancelButtonText: t("form.cancel"),
       background: "#09090b",
       color: "#fff",
     });
@@ -257,7 +259,7 @@ export function HoneycombGrid({ agents, onEdit, selectedId, onSelect }: Honeycom
                     {coordinator.name}
                   </span>
                   <span className="text-[8px] text-amber-500/70 tracking-widest uppercase font-semibold">
-                    Coordinadora
+                    {t("grid.coordinator")}
                   </span>
                 </div>
               </div>
@@ -269,7 +271,7 @@ export function HoneycombGrid({ agents, onEdit, selectedId, onSelect }: Honeycom
                 type="button"
                 className="p-1.5 rounded bg-black/80 border border-amber-500/30 text-amber-400 hover:bg-amber-500/20 transition-colors"
                 onClick={(e) => { e.stopPropagation(); onEdit?.(coordinator); }}
-                title="Editar"
+                title={t("grid.edit")}
               >
                 <Edit2 className="h-3 w-3" />
               </button>
@@ -277,7 +279,7 @@ export function HoneycombGrid({ agents, onEdit, selectedId, onSelect }: Honeycom
                 type="button"
                 className="p-1.5 rounded bg-black/80 border border-white/10 text-white/50 hover:text-white hover:border-white/20 transition-colors"
                 onClick={(e) => { e.stopPropagation(); navigate(`/agents/${coordinator.id}`); }}
-                title="Ver detalle"
+                title={t("grid.viewDetail")}
               >
                 <span className="text-[9px] px-0.5">→</span>
               </button>
@@ -396,7 +398,7 @@ export function HoneycombGrid({ agents, onEdit, selectedId, onSelect }: Honeycom
                     type="button"
                     className="p-1 rounded bg-black/80 border border-blue-500/30 text-blue-400 hover:bg-blue-500/20 transition-colors"
                     onClick={(e) => { e.stopPropagation(); onEdit?.(agent); }}
-                    title="Editar"
+                    title={t("grid.edit")}
                   >
                     <Edit2 className="h-2.5 w-2.5" />
                   </button>
@@ -404,7 +406,7 @@ export function HoneycombGrid({ agents, onEdit, selectedId, onSelect }: Honeycom
                     type="button"
                     className="p-1 rounded bg-black/80 border border-white/10 text-white/50 hover:text-white transition-colors"
                     onClick={(e) => { e.stopPropagation(); navigate(`/agents/${agent.id}`); }}
-                    title="Ver"
+                    title={t("grid.view")}
                   >
                     <span className="text-[8px]">→</span>
                   </button>
@@ -412,7 +414,7 @@ export function HoneycombGrid({ agents, onEdit, selectedId, onSelect }: Honeycom
                     type="button"
                     className="p-1 rounded bg-black/80 border border-red-500/20 text-red-400/60 hover:text-red-400 transition-colors"
                     onClick={(e) => handleDelete(agent, e)}
-                    title="Eliminar"
+                    title={t("grid.delete")}
                   >
                     <Trash2 className="h-2.5 w-2.5" />
                   </button>

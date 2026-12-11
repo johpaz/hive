@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 /**
  * Estado del modo de voz en tiempo real.
  *
@@ -411,7 +412,7 @@ export const useRealtimeStore = create<RealtimeState>((set, get) => ({
       await player?.resume();
 
       if (!window.isSecureContext) {
-        throw new Error("El micrófono necesita una conexión segura (https o localhost).");
+        throw new Error(i18n.t("msgs:realtime.secure"));
       }
 
       mic = getMediaEngine().createMic((pcm) => {
@@ -513,7 +514,7 @@ export const useRealtimeStore = create<RealtimeState>((set, get) => ({
       }
     };
 
-    ws.onerror = () => set({ status: "error", error: "Se perdió la conexión con la voz." });
+    ws.onerror = () => set({ status: "error", error: i18n.t("msgs:realtime.lost") });
     ws.onclose = () => {
       if (get().status !== "error") get().stop();
     };

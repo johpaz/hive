@@ -1,0 +1,130 @@
+{
+  "brand": {
+    "tagline": "Agentes IA local-first",
+    "eyebrow": "Configuración inicial",
+    "welcomeTitle": "Bienvenido a {{name}}",
+    "welcomeBody": "Tu colmena de agentes IA: local-first, multi-canal y open source. En los próximos minutos configuras tu agente personal y queda listo para trabajar.",
+    "successTitle": "¡Todo listo!"
+  },
+  "progress": {
+    "step": "Paso {{current}} de {{total}}",
+    "reset": "Reiniciar configuración",
+    "resetConfirm": "¿Estás seguro de que quieres reiniciar la configuración? Se perderá todo el progreso.",
+    "back": "← Anterior",
+    "next": "Siguiente →"
+  },
+  "errors": {
+    "nameRequired": "El nombre es obligatorio.",
+    "nameShort": "El nombre debe tener al menos 2 caracteres.",
+    "emailRequired": "El correo es obligatorio.",
+    "emailInvalid": "Ingresa un correo válido.",
+    "agentNameRequired": "El nombre del agente es obligatorio.",
+    "agentNameShort": "El nombre debe tener al menos 2 caracteres.",
+    "providerRequired": "Selecciona un proveedor LLM.",
+    "apiKeyRequired": "Ingresa tu API key.",
+    "apiKeyVerify": "Verifica tu API key antes de continuar.",
+    "modelRequired": "Selecciona un modelo."
+  },
+  "loader": {
+    "verifying": "Verificando conexión...",
+    "finishing": "Finalizando configuración...",
+    "starting": "Iniciando a {{name}}... esto toma unos segundos"
+  },
+  "optional": "(opcional)",
+  "user": {
+    "title": "Tu información",
+    "description": "Comencemos con tus datos básicos",
+    "nameLabel": "Tu nombre",
+    "namePlaceholder": "¿Cómo te llamas?",
+    "emailLabel": "Tu correo",
+    "emailHint": "{{name}} lo usará cuando digas «envíame». También será tu usuario de acceso si después activas una contraseña.",
+    "languageLabel": "Idioma preferido",
+    "timezoneLabel": "Zona horaria",
+    "timezoneDetected": "Detectada automáticamente: {{tz}}",
+    "occupationLabel": "Ocupación",
+    "occupationPlaceholder": "Ej: Desarrollador de software, diseñador, estudiante...",
+    "notesLabel": "Preferencias de comunicación",
+    "notesPlaceholder": "Ej: Prefiero respuestas cortas y directas. Usa ejemplos de código cuando expliques conceptos técnicos..."
+  },
+  "agent": {
+    "title": "Tu agente",
+    "subtitle": "Personaliza a Bee, tu agente personal",
+    "identity": "Identidad del agente",
+    "nameLabel": "Nombre del agente",
+    "descriptionLabel": "Descripción / Personalidad",
+    "descriptionPlaceholder": "Ej: Eres un asistente útil y amable. Respondes de forma concisa pero completa. Te especializas en ayudar con tareas de programación y productividad...",
+    "toneLabel": "Tono de comunicación",
+    "tonePlaceholder": "Selecciona un tono",
+    "toneHint": "Define cómo se comunicará tu agente contigo",
+    "tones": {
+      "friendly": "Amigable y cercano",
+      "professional": "Profesional y formal",
+      "direct": "Directo y conciso",
+      "casual": "Casual y relajado"
+    }
+  },
+  "provider": {
+    "title": "Proveedor LLM",
+    "subtitle": "Selecciona el cerebro de tu agente",
+    "modelCount_one": "{{count}} modelo disponible",
+    "modelCount_other": "{{count}} modelos disponibles",
+    "configTitle": "Configuración de {{name}}",
+    "verify": "Verificar",
+    "verified": "API key verificada correctamente",
+    "invalid": "API key inválida o error de conexión",
+    "noKey": "¿No tienes tu API key?",
+    "getHere": "Obtener aquí",
+    "detecting": "Detectando...",
+    "detect": "🔍 Detectar modelos",
+    "foundCount_one": "{{count}} modelo encontrado",
+    "foundCount_other": "{{count}} modelos encontrados",
+    "noneFound": "Sin modelos — instala uno con ollama pull",
+    "modelLabel": "Modelo",
+    "modelPlaceholder": "Selecciona un modelo",
+    "recommended": "Recomendado",
+    "ollamaHint": "Asegúrate que Ollama esté corriendo (<serve>ollama serve</serve>) y tengas modelos (<pull>ollama pull llama3.2</pull>).",
+    "loadingModel": "Cargando modelo en HiveAgents…",
+    "noContextWindow": "No se pudo determinar el context_window del modelo.",
+    "loadFailed": "No se pudo confirmar la carga del modelo. Intenta de nuevo."
+  },
+  "channels": {
+    "title": "Canales",
+    "subtitle": "¿Dónde quieres que Bee esté disponible?",
+    "required": "Requerido",
+    "config": "Configuración",
+    "botToken": "Token del Bot",
+    "botFatherLink": "Obtén tu token en BotFather",
+    "apiToken": "Token de la API",
+    "webchat": "Chat web integrado",
+    "telegram": "Bot de Telegram",
+    "discord": "Bot de Discord",
+    "whatsapp": "Bot de WhatsApp",
+    "slack": "Bot de Slack"
+  },
+  "ethics": {
+    "title": "Reglas éticas",
+    "subtitle": "Define los límites de tu agente",
+    "warning": "Las reglas de categoría <never>NUNCA</never> son las protecciones más importantes. Desactivarlas puede comprometer la seguridad.",
+    "loading": "Cargando lineamientos éticos...",
+    "default": "Por defecto",
+    "viewContent": "Ver contenido",
+    "confirmDisableDefault": "¿Estás seguro de desactivar los lineamientos éticos por defecto?",
+    "addCustom": "+ Añadir regla personalizada",
+    "promptRule": "Ingresa tu regla personalizada:",
+    "promptCategory": "Categoría (SIEMPRE/NUNCA/CONFIRMAR):",
+    "customRules": "Reglas personalizadas",
+    "delete": "Eliminar",
+    "categories": { "SIEMPRE": "SIEMPRE", "NUNCA": "NUNCA", "CONFIRMAR": "CONFIRMAR" }
+  },
+  "summary": {
+    "subtitle": "Revisa la configuración antes de continuar",
+    "ready": "está listo para trabajar.",
+    "noDescription": "Sin descripción",
+    "email": "Tu correo",
+    "provider": "Proveedor",
+    "activeChannels": "Canales activos",
+    "activeEthics": "Reglas éticas activas",
+    "submitting": "Configurando...",
+    "start": "Iniciar a {{name}}"
+  }
+}

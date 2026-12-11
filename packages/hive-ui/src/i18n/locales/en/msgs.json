@@ -1,0 +1,85 @@
+{
+  "store": {
+    "updatingProvider": "Updating provider...",
+    "providerUpdated": "Provider updated",
+    "addingProvider": "Adding provider...",
+    "configuringProvider": "Configuring provider...",
+    "syncingModelsFromOllama": "Syncing models from Ollama...",
+    "addingModel": "Adding model...",
+    "modelAdded": "Model added",
+    "deletingModel": "Deleting model...",
+    "modelDeleted": "Model deleted",
+    "updatingModel": "Updating model...",
+    "modelUpdated": "Model updated",
+    "creatingAgent": "Creating agent...",
+    "agentCreatedSuccessfully": "Agent created successfully",
+    "savingChanges": "Saving changes...",
+    "agentProfileSynced": "Agent profile synced",
+    "deletingAgent": "Deleting agent...",
+    "agentDeleted": "Agent deleted",
+    "savingConfiguration": "Saving configuration...",
+    "configurationSaved": "Configuration saved",
+    "deletingServer": "Deleting server...",
+    "serverDeleted": "Server deleted"
+  },
+  "api": {
+    "processing": "Processing...",
+    "unauthorized": "Unauthorized",
+    "systemError": "System Error",
+    "operationSuccessful": "Operation successful"
+  },
+  "form": {
+    "invalidFormat": "Invalid format"
+  },
+  "meeting": {
+    "errorCreatingSession": "Error creating session"
+  },
+  "notifier": {
+    "newInteractivePanelAvailable": "New interactive panel available",
+    "theAgentGeneratedContent": "The agent generated content to review.",
+    "viewPanel": "View panel"
+  },
+  "notification": {
+    "newNotification": "New notification"
+  },
+  "video": {
+    "generatingImageWithNano": "Generating image with Nano Banana...",
+    "generatingTheVoiceWith": "Generating the voice with ElevenLabs...",
+    "writingTheScriptAnd": "Writing the script and scenes..."
+  },
+  "camera": {
+    "denied": "Camera permission denied. Enable it for this site and try again.",
+    "notFound": "No connected camera was found.",
+    "busy": "Another application is using the camera.",
+    "failed": "Could not access the camera: {{message}}"
+  },
+  "screen": {
+    "none": "No screen was shared.",
+    "noneAvailable": "There is no screen or window available to share.",
+    "blocked": "The system did not allow capturing the screen. On Linux the desktop portal may be missing.",
+    "failed": "Could not share the screen: {{message}}"
+  },
+  "devices": {
+    "noOutputsBrowser": "The browser does not report outputs yet. Grant the microphone permission and reopen this screen.",
+    "noOutputsSystem": "The system reported no audio output.",
+    "microphone": "Microphone",
+    "output": "Output",
+    "thisBrowserDoesNot": "This browser does not let you choose the output: the system one is used."
+  },
+  "native": {
+    "thingMic": "microphone",
+    "thingOutput": "audio output",
+    "denied": "The system denied access to the {{thing}}. Grant it in the privacy settings and try again.",
+    "busy": "Another application is using the {{thing}}.",
+    "noOutput": "No audio output was found.",
+    "openFailed": "Could not open the {{thing}}: {{message}}",
+    "cameraDenied": "The system denied access to the camera. Grant it in the privacy settings and try again."
+  },
+  "realtime": {
+    "secure": "The microphone needs a secure connection (https or localhost).",
+    "lost": "The voice connection was lost."
+  },
+  "connectors": {
+    "couldNotLoadThe": "Could not load the connectors"
+  }
+}

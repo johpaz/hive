@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import React, { useEffect } from 'react';
 import { useNotesAndCronsStore } from '../stores/useNotesAndCronsStore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
@@ -6,6 +7,7 @@ import { ScrollArea } from './ui/scroll-area';
 import { StickyNote, Loader2 } from 'lucide-react';
 
 export const NotesPanel: React.FC = () => {
+  const { t } = useTranslation("common");
     const { notes, isLoading, fetchNotes } = useNotesAndCronsStore();
 
     useEffect(() => {
@@ -21,8 +23,8 @@ export const NotesPanel: React.FC = () => {
                             <StickyNote className="w-5 h-5" />
                         </div>
                         <div>
-                            <CardTitle className="text-xl font-bold tracking-tight">Notas</CardTitle>
-                            <CardDescription>Scratchpad del agente</CardDescription>
+                            <CardTitle className="text-xl font-bold tracking-tight">{t("notes.notes")}</CardTitle>
+                            <CardDescription>{t("notes.agentScratchpad")}</CardDescription>
                         </div>
                     </div>
                     {isLoading && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
@@ -34,8 +36,8 @@ export const NotesPanel: React.FC = () => {
                         {notes.length === 0 ? (
                             <div className="flex flex-col items-center justify-center h-[250px] text-muted-foreground space-y-2">
                                 <StickyNote className="w-12 h-12 opacity-20" />
-                                <p className="text-sm">No hay notas guardadas</p>
-                                <p className="text-[10px] opacity-70">El agente guardará notas con save_note</p>
+                                <p className="text-sm">{t("notes.noSavedNotes")}</p>
+                                <p className="text-[10px] opacity-70">{t("notes.theAgentWillSave")}</p>
                             </div>
                         ) : (
                             notes.map((note) => (

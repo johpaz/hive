@@ -1,0 +1,86 @@
+{
+  "logoAlt": "Hive logo",
+  "eyebrow": "HIVE OPERATING SYSTEM",
+  "title": "Control <accent>Center</accent>",
+  "subtitle": "Real-time monitoring of the swarm and the state of its cognitive nodes.",
+  "hiveStatus": "Hive status",
+  "online": "ONLINE",
+  "offline": "DISCONNECTED",
+  "stats": {
+    "activeAgents": "Active Agents",
+    "working": "{{count}} working",
+    "canvasSessions": "Canvas Sessions",
+    "live": "Live",
+    "messagesPerHour": "Messages / 1h",
+    "lastHour": "Last hour"
+  },
+  "status": {
+    "idle": "Idle",
+    "working": "Working",
+    "stuck": "Stuck",
+    "disabled": "Disabled"
+  },
+  "activity": {
+    "title": "Swarm Activity",
+    "subtitle": "Last 12 hours · {{count}} messages",
+    "tooltipMessages": "Messages",
+    "loading": "Loading activity..."
+  },
+  "health": {
+    "title": "Swarm Health",
+    "empty": "No agents configured",
+    "needAttention": "Need attention",
+    "uptime": "Uptime"
+  },
+  "proposalReasons": {
+    "pending": "review pending",
+    "harmful_count exceeded helpful_count": "more harmful than helpful results in its checks"
+  },
+  "update": {
+    "upToDate": "Up to date",
+    "checking": "Checking...",
+    "error": "Error",
+    "version": "Version",
+    "available": "v{{version}} available",
+    "unknown": "Unknown",
+    "binary": "Binary"
+  },
+  "monitor": {
+    "title": "Hive Process Monitor",
+    "cpu": "Process CPU",
+    "recentActivity": "Recent activity",
+    "memory": "Hive memory (RSS)",
+    "heap": "JS heap",
+    "wsSessions": "Active WS sessions",
+    "messages": "Messages",
+    "rssMb": "RSS MB",
+    "history": "History",
+    "coresAvailable_one": "{{count}} core available",
+    "coresAvailable_other": "{{count}} cores available",
+    "messagesLast5": "messages in the last 5 min",
+    "heapUsed": "JS heap: {{mb}} MB used",
+    "wsConnections": "WebSocket connections"
+  },
+  "usage": {
+    "titleLoading": "API Usage and Costs",
+    "loading": "Loading usage statistics...",
+    "title": "API Usage and Costs",
+    "subtitle": "Tokens consumed and costs by provider/model",
+    "toonTitle": "TOON Token Optimization",
+    "tokensSaved": "Tokens Saved",
+    "costSaved": "Cost Saved",
+    "bytesSaved": "Bytes Saved",
+    "bytesReduction": "Bytes Reduction",
+    "noToon": "No TOON optimizations recorded yet",
+    "noData": "No usage data yet",
+    "willRecord": "Tokens will be recorded automatically",
+    "totalCost": "Total Cost",
+    "totalTokens": "Total Tokens",
+    "inOut": "Input / Output",
+    "byProvider": "By Provider",
+    "byModel": "By Model (Top 8)",
+    "providerDetail": "Provider Detail",
+    "cost": "Cost",
+    "reduction": "{{percent}} reduction"
+  }
+}

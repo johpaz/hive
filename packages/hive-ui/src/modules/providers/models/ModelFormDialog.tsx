@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useEffect, useMemo } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import type { Model, ModelFormData } from "@/types";
@@ -9,14 +10,8 @@ interface AvailableModel {
   already_added: boolean;
 }
 
-const MODEL_TYPES = [
-  { value: "llm", label: "LLM (texto)" },
-  { value: "vision", label: "Visión" },
-  { value: "stt", label: "STT (voz → texto)" },
-  { value: "tts", label: "TTS (texto → voz)" },
-  { value: "embedding", label: "Embeddings" },
-  { value: "image", label: "Imagen (generar)" },
-];
+// Etiquetas en providers.json → «modelForm.types».
+const MODEL_TYPES = ["llm", "vision", "stt", "tts", "embedding", "image"];
 
 const CAPABILITIES = [
   "chat", "code", "vision", "reasoning",
@@ -57,6 +52,7 @@ function parsePriceInput(value: string): number | null {
 
 export function ModelFormDialog({ open, onOpenChange, providerId, model, onSubmit, onOpenGuide, isFreeProvider }: ModelFormDialogProps) {
   const isEdit = !!model;
+  const { t } = useTranslation("providers");
 
   const [tab, setTab] = useState<"discover" | "manual">("manual");
   const [available, setAvailable] = useState<AvailableModel[] | null>(null);
@@ -109,9 +105,9 @@ export function ModelFormDialog({ open, onOpenChange, providerId, model, onSubmi
     setDiscoverError(null);
     apiClient<{ models: AvailableModel[] }>(`/api/providers/${encodeURIComponent(providerId)}/available-models`)
       .then((data) => setAvailable(data.models ?? []))
-      .catch((err) => setDiscoverError((err as Error).message || "No se pudo consultar el provider."))
+      .catch((err) => setDiscoverError((err as Error).message || t("modelForm.discoverFailed")))
       .finally(() => setDiscovering(false));
-  }, [open, tab, providerId, available, discovering]);
+  }, [open, tab, providerId, available, discovering, t]);
 
   const filtered = useMemo(() => {
     if (!available) return [];
@@ -133,12 +129,12 @@ export function ModelFormDialog({ open, onOpenChange, providerId, model, onSubmi
   const handleSubmit = async () => {
     const trimmedId = apiId.trim();
     if (!trimmedId) {
-      setError("El ID del modelo en la API es obligatorio.");
+      setError(t("modelForm.idRequired"));
       return;
     }
     const ctx = Number(contextWindow.trim());
     if (contextWindow.trim() && (!Number.isFinite(ctx) || ctx <= 0)) {
-      setError("El contexto debe ser un número mayor que cero.");
+      setError(t("modelForm.contextInvalid"));
       return;
     }
 
@@ -156,7 +152,7 @@ export function ModelFormDialog({ open, onOpenChange, providerId, model, onSubmi
       });
       onOpenChange(false);
     } catch (err) {
-      setError((err as Error).message || "No se pudo guardar el modelo.");
+      setError((err as Error).message || t("modelForm.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -171,11 +167,11 @@ export function ModelFormDialog({ open, onOpenChange, providerId, model, onSubmi
         <div className="p-5 border-b border-white/5 bg-white/5 relative overflow-hidden">
           <div className="absolute -top-10 -right-10 h-32 w-32 bg-blue-600/10 rounded-full blur-[80px] pointer-events-none" />
           <DialogTitle className="text-lg font-black text-white uppercase tracking-tighter">
-            {isEdit ? "Editar modelo" : "Nuevo modelo"}
+            {isEdit ? t("modelForm.editTitle") : t("modelForm.newTitle")}
           </DialogTitle>
           <div className="flex items-start justify-between gap-3">
             <DialogDescription className="text-xs text-white/40 font-medium mt-0.5">
-              {providerId} — los precios alimentan el costo del dashboard.
+              {providerId} — {t("modelForm.pricesHint")}
             </DialogDescription>
             {onOpenGuide && (
               <button
@@ -183,7 +179,7 @@ export function ModelFormDialog({ open, onOpenChange, providerId, model, onSubmi
                 onClick={onOpenGuide}
                 className="shrink-0 h-6 px-2 rounded-md bg-white/5 border border-white/10 text-white/50 text-[10px] font-black uppercase tracking-widest hover:text-white hover:bg-white/10 transition-colors"
               >
-                ? Guía
+                {t("modelForm.guide")}
               </button>
             )}
           </div>
@@ -191,7 +187,7 @@ export function ModelFormDialog({ open, onOpenChange, providerId, model, onSubmi
 
         {!isEdit && (
           <div className="flex gap-1 px-5 pt-3">
-            {([["discover", "Descubrir"], ["manual", "Manual"]] as const).map(([id, label]) => (
+            {([["discover", t("modelForm.discover")], ["manual", t("modelForm.manual")]] as const).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
@@ -211,25 +207,23 @@ export function ModelFormDialog({ open, onOpenChange, providerId, model, onSubmi
         {!isEdit && tab === "discover" && (
           <div className="p-5 space-y-3 max-h-[65vh] overflow-y-auto hive-scroll">
             <p className="text-[11px] text-white/40 leading-relaxed">
-              Modelos que <span className="text-white/70">{providerId}</span> sirve en este momento. Elegir de acá
-              evita guardar un ID que no existe o que fue retirado — eso no falla al guardar, falla después en plena
-              conversación.
+              {t("modelForm.discoverIntro", { provider: providerId })}
             </p>
 
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar modelo…"
+              placeholder={t("modelForm.search")}
               className={`${inputClass} font-mono`}
             />
 
-            {discovering && <p className="text-[11px] text-white/30 py-4 text-center">Consultando al provider…</p>}
+            {discovering && <p className="text-[11px] text-white/30 py-4 text-center">{t("modelForm.querying")}</p>}
 
             {discoverError && (
               <div className="text-[11px] text-amber-400/80 bg-amber-400/10 border border-amber-400/20 rounded-md px-2.5 py-2">
                 {discoverError}
                 <p className="text-white/40 mt-1">
-                  Este provider puede no publicar su lista de modelos. Usá la pestaña Manual.
+                  {t("modelForm.noList")}
                 </p>
               </div>
             )}
@@ -237,7 +231,7 @@ export function ModelFormDialog({ open, onOpenChange, providerId, model, onSubmi
             {available && !discovering && (
               <>
                 <p className="text-[10px] text-white/30">
-                  {filtered.length} de {available.length} modelos
+                  {t("modelForm.count", { shown: filtered.length, total: available.length })}
                 </p>
                 <div className="flex flex-col gap-0.5 max-h-72 overflow-y-auto hive-scroll pr-1">
                   {filtered.map((m) => (
@@ -255,13 +249,13 @@ export function ModelFormDialog({ open, onOpenChange, providerId, model, onSubmi
                       <span className="font-mono text-[11px] text-white/70 truncate">{m.wire_id}</span>
                       {m.already_added && (
                         <span className="shrink-0 text-[9px] font-black uppercase tracking-widest text-emerald-400/70">
-                          ya está
+                          {t("modelForm.alreadyAdded")}
                         </span>
                       )}
                     </button>
                   ))}
                   {filtered.length === 0 && (
-                    <p className="text-[11px] text-white/25 py-3 text-center">Ningún modelo coincide.</p>
+                    <p className="text-[11px] text-white/25 py-3 text-center">{t("modelForm.noMatch")}</p>
                   )}
                 </div>
               </>
@@ -273,17 +267,17 @@ export function ModelFormDialog({ open, onOpenChange, providerId, model, onSubmi
         <div className="p-5 space-y-3.5 max-h-[65vh] overflow-y-auto hive-scroll">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className={labelClass}>ID en la API *</label>
+              <label className={labelClass}>{t("modelForm.apiId")}</label>
               <input
                 className={`${inputClass} font-mono`}
                 value={apiId}
                 onChange={(e) => setApiId(e.target.value)}
                 placeholder="claude-sonnet-5"
               />
-              <p className="text-[10px] text-white/25 mt-1">Tal cual lo espera el provider.</p>
+              <p className="text-[10px] text-white/25 mt-1">{t("modelForm.apiIdHint")}</p>
             </div>
             <div>
-              <label className={labelClass}>Nombre visible</label>
+              <label className={labelClass}>{t("modelForm.displayName")}</label>
               <input
                 className={inputClass}
                 value={name}
@@ -295,19 +289,19 @@ export function ModelFormDialog({ open, onOpenChange, providerId, model, onSubmi
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className={labelClass}>Tipo</label>
+              <label className={labelClass}>{t("modelForm.type")}</label>
               <select
                 className={inputClass}
                 value={modelType}
                 onChange={(e) => setModelType(e.target.value)}
               >
-                {MODEL_TYPES.map((t) => (
-                  <option key={t.value} value={t.value} className="bg-[#09090b]">{t.label}</option>
+                {MODEL_TYPES.map((type) => (
+                  <option key={type} value={type} className="bg-[#09090b]">{t(`modelForm.types.${type}`)}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className={labelClass}>Contexto (tokens)</label>
+              <label className={labelClass}>{t("modelForm.context")}</label>
               <input
                 type="number"
                 min={0}
@@ -321,8 +315,8 @@ export function ModelFormDialog({ open, onOpenChange, providerId, model, onSubmi
 
           <div>
             <div className="flex items-baseline justify-between mb-1">
-              <span className={`${labelClass} mb-0`}>Costo — USD por millón de tokens</span>
-              <span className="text-[10px] text-white/25">Vacío = sin tarifa</span>
+              <span className={`${labelClass} mb-0`}>{t("modelForm.cost")}</span>
+              <span className="text-[10px] text-white/25">{t("modelForm.emptyNoRate")}</span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -333,7 +327,7 @@ export function ModelFormDialog({ open, onOpenChange, providerId, model, onSubmi
                   className={`${inputClass} font-mono`}
                   value={inputPrice}
                   onChange={(e) => setInputPrice(e.target.value)}
-                  placeholder="Entrada — 3"
+                  placeholder={t("modelForm.inputPlaceholder")}
                 />
               </div>
               <div>
@@ -344,18 +338,17 @@ export function ModelFormDialog({ open, onOpenChange, providerId, model, onSubmi
                   className={`${inputClass} font-mono`}
                   value={outputPrice}
                   onChange={(e) => setOutputPrice(e.target.value)}
-                  placeholder="Salida — 15"
+                  placeholder={t("modelForm.outputPlaceholder")}
                 />
               </div>
             </div>
             <p className="text-[10px] text-white/25 mt-1">
-              Pon <span className="font-mono text-white/40">0</span> si el endpoint es gratuito: dejarlo vacío marca el
-              modelo como “sin tarifa” y su consumo se contabiliza como $0 sin avisar en el dashboard.
+              {t("modelForm.freeHint")}
             </p>
           </div>
 
           <div>
-            <label className={labelClass}>Capacidades</label>
+            <label className={labelClass}>{t("modelForm.capabilities")}</label>
             <div className="flex flex-wrap gap-1.5">
               {CAPABILITIES.map((cap) => {
                 const on = capabilities.includes(cap);
@@ -392,7 +385,7 @@ export function ModelFormDialog({ open, onOpenChange, providerId, model, onSubmi
             onClick={() => onOpenChange(false)}
             className="hive-btn hive-btn--ghost h-8 px-3 text-[10px] font-black uppercase tracking-widest text-white/40"
           >
-            Cancelar
+            {t("modelForm.cancel")}
           </button>
           <button
             type="button"
@@ -400,7 +393,7 @@ export function ModelFormDialog({ open, onOpenChange, providerId, model, onSubmi
             disabled={saving || !apiId.trim()}
             className="h-8 px-3.5 rounded-md bg-blue-500/15 border border-blue-500/30 text-blue-300 text-[10px] font-black uppercase tracking-widest hover:bg-blue-500/25 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
-            {saving ? "Guardando…" : isEdit ? "Guardar" : "Agregar"}
+            {saving ? t("modelForm.saving") : isEdit ? t("modelForm.save") : t("modelForm.add")}
           </button>
         </div>
         )}

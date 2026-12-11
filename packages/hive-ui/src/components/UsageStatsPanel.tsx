@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -67,6 +68,7 @@ function formatPercent(percent: number): string {
 }
 
 export function UsageStatsPanel() {
+  const { t } = useTranslation("dashboard");
   const [period, setPeriod] = useState<number>(24);
 
   const { data: stats, isLoading } = useQuery<UsageStats>({
@@ -84,12 +86,12 @@ export function UsageStatsPanel() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <DollarSign className="h-5 w-5 text-primary" />
-            Uso y Costos de API
+            {t("usage.titleLoading")}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="h-40 flex items-center justify-center text-muted-foreground animate-pulse">
-            Cargando estadísticas de uso...
+            {t("usage.loading")}
           </div>
         </CardContent>
       </Card>
@@ -119,9 +121,9 @@ export function UsageStatsPanel() {
           <div>
             <CardTitle className="text-base flex items-center gap-2">
               <DollarSign className="h-5 w-5 text-primary" />
-              Uso y Costos de API
+              {t("usage.title")}
             </CardTitle>
-            <CardDescription>Tokens consumidos y costos por provider/modelo</CardDescription>
+            <CardDescription>{t("usage.subtitle")}</CardDescription>
           </div>
           <div className="flex gap-1">
             {[6, 24, 168].map((h) => (
@@ -145,10 +147,10 @@ export function UsageStatsPanel() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Zap className={`h-3 w-3 ${stats?.toonSavedTokens ? "text-emerald-400" : ""}`} />
-              <span className="font-medium">TOON Optimización de Tokens</span>
+              <span className="font-medium">{t("usage.toonTitle")}</span>
             </div>
             {stats?.toonSavingsPercent && stats.toonSavingsPercent > 0 ? (
-              <span className="text-xs font-bold text-emerald-400">{formatPercent(stats.toonSavingsPercent)} reducción</span>
+              <span className="text-xs font-bold text-emerald-400">{t("usage.reduction", { percent: formatPercent(stats.toonSavingsPercent) })}</span>
             ) : null}
           </div>
 
@@ -156,7 +158,7 @@ export function UsageStatsPanel() {
           <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-3">
             {/* Tokens Ahorrados */}
             <div className="bg-emerald-500/5 rounded-md p-2">
-              <div className="text-xs text-muted-foreground mb-1">Tokens Ahorrados</div>
+              <div className="text-xs text-muted-foreground mb-1">{t("usage.tokensSaved")}</div>
               <div className={`text-lg font-bold ${stats?.toonSavedTokens ? "text-emerald-400" : "text-muted-foreground"}`}>
                 {stats ? formatNumber(stats.toonSavedTokens) : "—"}
               </div>
@@ -164,7 +166,7 @@ export function UsageStatsPanel() {
 
             {/* Costo Ahorrado */}
             <div className="bg-emerald-500/5 rounded-md p-2">
-              <div className="text-xs text-muted-foreground mb-1">Costo Ahorrado</div>
+              <div className="text-xs text-muted-foreground mb-1">{t("usage.costSaved")}</div>
               <div className="text-lg font-bold text-emerald-400">
                 {stats ? formatCurrency(stats.toonSavedCost) : "—"}
               </div>
@@ -172,7 +174,7 @@ export function UsageStatsPanel() {
 
             {/* Bytes Ahorrados */}
             <div className="bg-emerald-500/5 rounded-md p-2">
-              <div className="text-xs text-muted-foreground mb-1">Bytes Ahorrados</div>
+              <div className="text-xs text-muted-foreground mb-1">{t("usage.bytesSaved")}</div>
               <div className="text-lg font-bold text-emerald-400">
                 {stats && stats.toonSavedBytes > 0 ? formatNumber(stats.toonSavedBytes) : "—"}
               </div>
@@ -180,7 +182,7 @@ export function UsageStatsPanel() {
 
             {/* Reducción Bytes % */}
             <div className="bg-emerald-500/5 rounded-md p-2">
-              <div className="text-xs text-muted-foreground mb-1">Reducción Bytes</div>
+              <div className="text-xs text-muted-foreground mb-1">{t("usage.bytesReduction")}</div>
               <div className="text-lg font-bold text-emerald-400">
                 {stats?.toonSavedBytesPercent && stats.toonSavedBytesPercent > 0 ? formatPercent(stats.toonSavedBytesPercent) : "—"}
               </div>
@@ -216,7 +218,7 @@ export function UsageStatsPanel() {
           {/* Mensaje cuando no hay datos */}
           {stats && !stats.toonSavedTokens && (
             <div className="mt-2 text-xs text-muted-foreground italic">
-              Sin optimizaciones TOON registradas aún
+              {t("usage.noToon")}
             </div>
           )}
         </div>
@@ -226,8 +228,8 @@ export function UsageStatsPanel() {
           <div className="h-32 flex items-center justify-center text-muted-foreground">
             <div className="text-center">
               <Activity className="h-8 w-8 mx-auto mb-2 opacity-50" />
-              <p>No hay datos de uso aún</p>
-              <p className="text-xs">Los tokens se registrarán automáticamente</p>
+              <p>{t("usage.noData")}</p>
+              <p className="text-xs">{t("usage.willRecord")}</p>
             </div>
           </div>
         ) : (
@@ -236,7 +238,7 @@ export function UsageStatsPanel() {
               <div className="rounded-lg border bg-card/50 p-3">
                 <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
                   <DollarSign className="h-3 w-3" />
-                  Costo Total
+                  {t("usage.totalCost")}
                 </div>
                 <div className="text-2xl font-bold text-green-500">
                   {formatCurrency(stats.totalCostUsd)}
@@ -245,7 +247,7 @@ export function UsageStatsPanel() {
               <div className="rounded-lg border bg-card/50 p-3">
                 <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
                   <Hash className="h-3 w-3" />
-                  Total Tokens
+                  {t("usage.totalTokens")}
                 </div>
                 <div className="text-2xl font-bold">
                   {formatNumber(stats.totalTokens)}
@@ -254,7 +256,7 @@ export function UsageStatsPanel() {
               <div className="rounded-lg border bg-card/50 p-3">
                 <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
                   <TrendingUp className="h-3 w-3" />
-                  Input / Output
+                  {t("usage.inOut")}
                 </div>
                 <div className="text-lg font-semibold">
                   <span className="text-blue-500">{formatNumber(stats.totalInputTokens)}</span>
@@ -277,7 +279,7 @@ export function UsageStatsPanel() {
               <div>
                 <h4 className="text-sm font-medium mb-2 flex items-center gap-2">
                   <Server className="h-4 w-4 text-muted-foreground" />
-                  Por Provider
+                  {t("usage.byProvider")}
                 </h4>
                 <div className="h-180px">
                   <ResponsiveContainer width="100%" height="100%">
@@ -315,7 +317,7 @@ export function UsageStatsPanel() {
               <div>
                 <h4 className="text-sm font-medium mb-2 flex items-center gap-2">
                   <Bot className="h-4 w-4 text-muted-foreground" />
-                  Por Modelo (Top 8)
+                  {t("usage.byModel")}
                 </h4>
                 <div className="h-180px">
                   <ResponsiveContainer width="100%" height="100%">
@@ -362,7 +364,7 @@ export function UsageStatsPanel() {
 
             {providerData.length > 0 && (
               <div>
-                <h4 className="text-sm font-medium mb-2">Detalle por Provider</h4>
+                <h4 className="text-sm font-medium mb-2">{t("usage.providerDetail")}</h4>
                 <div className="rounded-lg border overflow-hidden">
                   <table className="w-full text-sm">
                     <thead className="bg-muted/50">
@@ -371,7 +373,7 @@ export function UsageStatsPanel() {
                         <th className="text-right p-2 font-medium">Input</th>
                         <th className="text-right p-2 font-medium">Output</th>
                         <th className="text-right p-2 font-medium">Total</th>
-                        <th className="text-right p-2 font-medium">Costo</th>
+                        <th className="text-right p-2 font-medium">{t("usage.cost")}</th>
                       </tr>
                     </thead>
                     <tbody>

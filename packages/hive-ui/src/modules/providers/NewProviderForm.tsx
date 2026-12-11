@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Eye, EyeOff } from "lucide-react";
@@ -18,6 +19,7 @@ interface NewProviderFormProps {
 }
 
 export function NewProviderForm({ onSave, onCancel }: NewProviderFormProps) {
+  const { t } = useTranslation("providers");
   const [showKey, setShowKey] = useState(false);
   const [name, setName] = useState("");
   const [type, setType] = useState("");
@@ -30,15 +32,15 @@ export function NewProviderForm({ onSave, onCancel }: NewProviderFormProps) {
 
   const handleSave = () => {
     if (!name.trim()) {
-      swal.fire("Error", "El nombre del provider es requerido", "error");
+      swal.fire("Error", t("new.theProviderNameIs"), "error");
       return;
     }
     if (!type) {
-      swal.fire("Error", "Selecciona un tipo de provider", "error");
+      swal.fire("Error", t("new.selectAProviderType"), "error");
       return;
     }
     if (!apiKey.trim() && !isLocal) {
-      swal.fire("Error", "La API Key es requerida para este provider", "error");
+      swal.fire("Error", t("new.theApiKeyIs"), "error");
       return;
     }
 
@@ -47,7 +49,7 @@ export function NewProviderForm({ onSave, onCancel }: NewProviderFormProps) {
       try {
         parsedHeaders = JSON.parse(headers.trim());
       } catch (e) {
-        swal.fire("Error", "JSON de Headers inválido", "error");
+        swal.fire("Error", t("new.invalidHeadersJson"), "error");
         return;
       }
     }
@@ -66,25 +68,25 @@ export function NewProviderForm({ onSave, onCancel }: NewProviderFormProps) {
   return (
     <div className="space-y-3">
       <div className="space-y-1">
-        <Label className="hive-label">Nombre del Provider</Label>
+        <Label className="hive-label">{t("new.name")}</Label>
         <Input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Mi Provider Personalizado"
+          placeholder={t("new.namePlaceholder")}
           className="hive-input !h-8 text-xs"
         />
-        <p className="text-[10px] text-white/30">Se usará como identificador interno</p>
+        <p className="text-[10px] text-white/30">{t("new.nameHelp")}</p>
       </div>
 
       <div className="space-y-1">
-        <Label className="hive-label">Tipo de Provider</Label>
+        <Label className="hive-label">{t("new.type")}</Label>
         <Input
           value={type}
           onChange={(e) => setType(e.target.value)}
           placeholder="openai, anthropic, ollama..."
           className="hive-input !h-8 text-xs"
         />
-        <p className="text-[10px] text-white/30">Ej: openai, anthropic, ollama, custom...</p>
+        <p className="text-[10px] text-white/30">{t("new.typeHelp")}</p>
       </div>
 
       <div className="space-y-1">
@@ -96,7 +98,7 @@ export function NewProviderForm({ onSave, onCancel }: NewProviderFormProps) {
             type={showKey ? "text" : "password"}
             value={apiKey}
             onChange={(e) => setApiKey(e.target.value)}
-            placeholder={isLocal ? "Opcional para providers locales" : "sk-..."}
+            placeholder={isLocal ? t("new.optionalForLocalProviders") : "sk-..."}
             className="hive-input !h-8 text-xs pr-8"
           />
           <button
@@ -110,7 +112,7 @@ export function NewProviderForm({ onSave, onCancel }: NewProviderFormProps) {
       </div>
 
       <div className="space-y-1">
-        <Label className="hive-label">Base URL (opcional)</Label>
+        <Label className="hive-label">{t("new.baseUrl")}</Label>
         <Input
           value={baseUrl}
           onChange={(e) => setBaseUrl(e.target.value)}
@@ -123,7 +125,7 @@ export function NewProviderForm({ onSave, onCancel }: NewProviderFormProps) {
         <div className="space-y-1">
           <div className="flex items-center justify-between">
             <Label className="hive-label">Context Window (num_ctx)</Label>
-            <span className="text-[10px] text-white/30">tokens — por defecto 32 768</span>
+            <span className="text-[10px] text-white/30">{t("new.tokensDefault")}</span>
           </div>
           <Input
             type="number"
@@ -135,7 +137,7 @@ export function NewProviderForm({ onSave, onCancel }: NewProviderFormProps) {
             className="hive-input !h-8 text-xs font-mono"
           />
           <p className="text-[10px] text-amber-400/60">
-            Aumenta si ves errores de contexto.
+            {t("new.ctxHelp")}
           </p>
         </div>
       )}
@@ -155,15 +157,15 @@ export function NewProviderForm({ onSave, onCancel }: NewProviderFormProps) {
 
       <div className="flex gap-2 pt-2">
         <button className="hive-btn hive-btn--form-cancel flex-1" onClick={onCancel}>
-          Cancelar
+          {t("new.cancel")}
         </button>
         <button className="hive-btn hive-btn--form-submit flex-1" onClick={handleSave}>
-          Crear Provider
+          {t("new.create")}
         </button>
       </div>
 
       <p className="text-[10px] text-white/20 pt-2">
-        La API key se guarda cifrada en la base de datos.
+        {t("new.keyEncrypted")}
       </p>
     </div>
   );

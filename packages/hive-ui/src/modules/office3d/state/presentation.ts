@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import type { CanvasWorkEvent, CanvasWorkPhase } from "@/stores/canvasStore";
 
 export const PRESENTATION_QUEUE_LIMIT = 3;
@@ -24,19 +25,19 @@ export function enqueuePresentation(
 export function workPhaseLabel(phase: CanvasWorkPhase): string {
   switch (phase) {
     case "delegated":
-      return "Delegando trabajo";
+      return i18n.t("office:phases.delegated");
     case "review_passed":
-      return "Revisión aprobada";
+      return i18n.t("office:phases.review_passed");
     case "review_failed":
-      return "Revisión no aprobada";
+      return i18n.t("office:phases.review_failed");
     case "completed":
-      return "Entregando resultado";
+      return i18n.t("office:phases.completed");
     case "failed":
-      return "Trabajo fallido";
+      return i18n.t("office:phases.failed");
     case "aborted":
-      return "Trabajo interrumpido";
+      return i18n.t("office:phases.aborted");
     case "blocked":
-      return "Agente bloqueado";
+      return i18n.t("office:phases.blocked");
   }
 }
 

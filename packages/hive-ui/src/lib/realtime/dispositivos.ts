@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 /**
  * Micrófono y altavoz: qué hay conectado y por dónde suena la colmena.
  *
@@ -64,19 +65,19 @@ export async function listarSalidas(): Promise<Salidas> {
       lista,
       motivo: lista.length
         ? null
-        : "El navegador todavía no reporta salidas. Concede el permiso de micrófono y vuelve a abrir esta pantalla.",
+        : i18n.t("msgs:devices.noOutputsBrowser"),
     };
   }
   if (!isDesktopApp()) {
     return {
       lista: [],
-      motivo: "Este navegador no deja elegir la salida: se usa la del sistema.",
+      motivo: i18n.t("msgs:devices.thisBrowserDoesNot"),
     };
   }
   try {
     const { invoke } = await import("@tauri-apps/api/core");
     const lista = await invoke<DispositivoAudio[]>("audio_outputs");
-    return { lista, motivo: lista.length ? null : "El sistema no reportó ninguna salida de audio." };
+    return { lista, motivo: lista.length ? null : i18n.t("msgs:devices.noOutputsSystem") };
   } catch (error) {
     return { lista: [], motivo: (error as Error)?.message ?? String(error) };
   }
@@ -100,7 +101,7 @@ async function enumerar(kind: MediaDeviceKind): Promise<DispositivoAudio[]> {
       .map((d, i) => ({
         id: d.deviceId,
         // Sin permiso de micrófono concedido el navegador oculta las etiquetas.
-        nombre: d.label || `${kind === "audioinput" ? "Micrófono" : "Salida"} ${i + 1}`,
+        nombre: d.label || `${kind === "audioinput" ? i18n.t("msgs:devices.microphone") : i18n.t("msgs:devices.output")} ${i + 1}`,
         porDefecto: !!grupoPorDefecto && d.groupId === grupoPorDefecto,
       }));
   } catch {

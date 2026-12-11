@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
 
 import { Label } from "@/components/ui/label";
@@ -26,6 +27,7 @@ export function ModelSelector({
   disabled = false,
   typeFilter,
 }: ModelSelectorProps) {
+  const { t } = useTranslation("agents");
   const { providers, models } = useProviders();
   const { load: loadHiveAgentsModel, cancel: cancelHiveAgentsLoad } = useHiveAgentsModelLoad();
   const [isMountingModel, setIsMountingModel] = useState(false);
@@ -92,24 +94,24 @@ export function ModelSelector({
     if (selectedProviderId === "hiveagents" && modelId) {
       const contextWindow = modelOptions.find((m) => m.id === modelId)?.contextWindow;
       if (!contextWindow) {
-        toast.error("No se pudo determinar el context_window del modelo", {
-          description: "Revisa la configuración del modelo en la base de datos.",
+        toast.error(t("selector.noContextWindow"), {
+          description: t("selector.noContextWindowHint"),
         });
         return;
       }
-      loader.show("Cargando modelo en HiveAgents…");
+      loader.show(t("selector.loadingModel"));
       setIsMountingModel(true);
       const loaded = await loadHiveAgentsModel(modelId, contextWindow);
       setIsMountingModel(false);
       loader.hide();
       if (!loaded) {
-        toast.error("No se pudo confirmar la carga del modelo", {
-          description: "Intenta seleccionar el modelo nuevamente o verifica la conexión.",
+        toast.error(t("selector.loadFailed"), {
+          description: t("selector.loadFailedHint"),
         });
         return;
       }
-      toast.success("Modelo listo", {
-        description: "El modelo de HiveAgents ya está cargado y listo para usar.",
+      toast.success(t("selector.modelReady"), {
+        description: t("selector.modelReadyHint"),
       });
     }
 
@@ -125,22 +127,22 @@ export function ModelSelector({
     <div className="space-y-4">
       {/* Provider Selection */}
       <div className="space-y-2">
-        <Label htmlFor="provider">Proveedor de IA</Label>
+        <Label htmlFor="provider">{t("selector.provider")}</Label>
         <Select
           value={selectedProviderId || ""}
           onValueChange={onProviderChange}
           disabled={disabled || isMountingModel || providerOptions.length === 0}
         >
           <SelectTrigger id="provider" className="w-full">
-            <SelectValue placeholder="Selecciona un proveedor">
+            <SelectValue placeholder={t("selector.providerPlaceholder")}>
               {selectedProviderId && configuredProvider ? (
                 <div className="flex items-center gap-2">
                   <span>{configuredProvider.name}</span>
                   {isProviderInactive && (
-                    <span className="text-[10px] text-amber-400/80">(inactivo)</span>
+                    <span className="text-[10px] text-amber-400/80">{t("selector.inactive")}</span>
                   )}
                   {isLocalProvider(configuredProvider) ? (
-                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400">LOCAL</span>
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400">{t("selector.local")}</span>
                   ) : (
                     <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">API</span>
                   )}
@@ -153,7 +155,7 @@ export function ModelSelector({
           <SelectContent>
             {providerOptions.length === 0 ? (
               <SelectItem value="none" disabled>
-                No hay proveedores configurados
+                {t("selector.noProviders")}
               </SelectItem>
             ) : (
               providerOptions.map((provider) => (
@@ -173,7 +175,7 @@ export function ModelSelector({
         </Select>
         {isProviderInactive && configuredProvider && (
           <p className="text-[10px] text-amber-400/80">
-            El proveedor "{configuredProvider.name}" está inactivo. Selecciona uno activo para cambiar.
+            {t("selector.providerInactive", { name: configuredProvider.name })}
           </p>
         )}
         {providerOptions.length === 0 && (
@@ -189,14 +191,14 @@ export function ModelSelector({
       {/* Model Selection */}
       {selectedProviderId && (
         <div className="space-y-2">
-          <Label htmlFor="model">Modelo</Label>
+          <Label htmlFor="model">{t("selector.model")}</Label>
           <Select
             value={selectedModelId || ""}
             onValueChange={handleModelChange}
             disabled={disabled || isMountingModel || modelOptions.length === 0}
           >
             <SelectTrigger id="model" className="w-full">
-              <SelectValue placeholder="Selecciona un modelo">
+              <SelectValue placeholder={t("selector.modelPlaceholder")}>
                 {selectedModelId && configuredModel ? (
                   <div className="flex items-center gap-2">
                     <span>{configuredModel.name}</span>
@@ -212,7 +214,7 @@ export function ModelSelector({
             <SelectContent>
               {modelOptions.length === 0 ? (
                 <SelectItem value="none" disabled>
-                  No hay modelos disponibles
+                  {t("selector.noModels")}
                 </SelectItem>
               ) : (
                 modelOptions.map((model) => (
@@ -232,7 +234,7 @@ export function ModelSelector({
           </Select>
           {isModelInactive && configuredModel && (
             <p className="text-[10px] text-amber-400/80">
-              El modelo "{configuredModel.name}" está inactivo. Selecciona uno activo para cambiar.
+              {t("selector.modelInactive", { name: configuredModel.name })}
             </p>
           )}
 

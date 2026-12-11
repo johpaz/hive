@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useEffect, useCallback } from "react";
 import { apiClient } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,7 @@ function createEmptyPair(): KeyValuePair {
 }
 
 export function ApiClientPage() {
+  const { t } = useTranslation("common");
   const [method, setMethod] = useState("GET");
   const [url, setUrl] = useState("");
   const [headers, setHeaders] = useState<KeyValuePair[]>([createEmptyPair()]);
@@ -251,7 +253,7 @@ export function ApiClientPage() {
         onClick={() => addPair(list, setList)}
       >
         <Plus className="h-3.5 w-3.5 mr-1" />
-        Agregar
+        {t("api.add")}
       </Button>
     </div>
   );
@@ -266,7 +268,7 @@ export function ApiClientPage() {
           </div>
           <div>
             <h1 className="text-3xl font-black text-white uppercase tracking-tighter">API Client</h1>
-            <p className="hive-subtitle">Cliente HTTP para probar endpoints REST directamente desde Hive.</p>
+            <p className="hive-subtitle">{t("api.httpClientToTest")}</p>
           </div>
         </div>
       </div>
@@ -342,7 +344,7 @@ export function ApiClientPage() {
                     className="min-h-[140px] font-mono text-xs bg-background/50"
                   />
                   <p className="text-[10px] text-muted-foreground mt-2">
-                    Se enviará como string crudo. Para JSON, asegúrate de que sea válido.
+                    {t("api.sentAsARaw")}
                   </p>
                 </TabsContent>
               </Tabs>
@@ -355,7 +357,7 @@ export function ApiClientPage() {
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <CardTitle className="text-sm font-bold tracking-wider">RESPUESTA</CardTitle>
+                    <CardTitle className="text-sm font-bold tracking-wider">{t("api.response")}</CardTitle>
                     {response.status !== undefined && (
                       <Badge
                         variant="outline"
@@ -384,7 +386,7 @@ export function ApiClientPage() {
                     onClick={() => copyToClipboard(JSON.stringify(response, null, 2))}
                   >
                     <Copy className="h-3 w-3 mr-1" />
-                    Copiar
+                    {t("api.copy")}
                   </Button>
                 </div>
               </CardHeader>
@@ -414,7 +416,7 @@ export function ApiClientPage() {
                           ))}
                         </div>
                       ) : (
-                        <p className="text-xs text-muted-foreground">No headers disponibles</p>
+                        <p className="text-xs text-muted-foreground">{t("api.noHeadersAvailable")}</p>
                       )}
                     </ScrollArea>
                   </TabsContent>
@@ -441,7 +443,7 @@ export function ApiClientPage() {
               >
                 <div className="flex items-center gap-2">
                   <History className="h-4 w-4 text-muted-foreground" />
-                  <CardTitle className="text-xs font-bold tracking-wider">HISTORIAL</CardTitle>
+                  <CardTitle className="text-xs font-bold tracking-wider">{t("api.history")}</CardTitle>
                 </div>
                 {showHistory ? (
                   <ChevronDown className="h-4 w-4 text-muted-foreground" />
@@ -454,7 +456,7 @@ export function ApiClientPage() {
               <CardContent className="pt-0">
                 {history.length === 0 ? (
                   <p className="text-xs text-muted-foreground text-center py-4">
-                    No hay requests en el historial
+                    {t("api.noRequestsInThe")}
                   </p>
                 ) : (
                   <ScrollArea className="h-[calc(100vh-300px)]">
@@ -502,7 +504,7 @@ export function ApiClientPage() {
                     }}
                   >
                     <Trash2 className="h-3 w-3 mr-1" />
-                    Limpiar historial
+                    {t("api.clearHistory")}
                   </Button>
                 )}
               </CardContent>

@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useCanvasStore } from "@/stores/canvasStore";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import {
@@ -45,53 +46,53 @@ function Icon({ icon: IconComponent, ...props }: { icon: React.ComponentType<Luc
 }
 
 const navItems = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
-  { title: "Web Chat", url: "/chat", icon: MessageSquare },
-  { title: "HiveLive", url: "/voz", icon: AudioLines },
-  { title: "Agentes", url: "/agents", icon: Bot },
-  { title: "Canales", url: "/channels", icon: MessageSquare },
-  { title: "Providers", url: "/providers", icon: Brain },
-  { title: "Conectores", url: "/conectores", icon: Plug },
-  { title: "Oficina 3D", url: "/office", icon: Hexagon },
-  { title: "Panel interactivo", url: "/a2ui", icon: Layers },
-  { title: "Reuniones", url: "/meeting", icon: Video },
-  { title: "Estudio de video", url: "/video", icon: Clapperboard },
-  { title: "API Client", url: "/api-client", icon: Globe },
-
+  { key: "dashboard", url: "/", icon: LayoutDashboard },
+  { key: "webchat", url: "/chat", icon: MessageSquare },
+  { key: "hivelive", url: "/voz", icon: AudioLines },
+  { key: "agents", url: "/agents", icon: Bot },
+  { key: "channels", url: "/channels", icon: MessageSquare },
+  { key: "providers", url: "/providers", icon: Brain },
+  { key: "connectors", url: "/conectores", icon: Plug },
+  { key: "office", url: "/office", icon: Hexagon },
+  { key: "a2ui", url: "/a2ui", icon: Layers },
+  { key: "meetings", url: "/meeting", icon: Video },
+  { key: "videoStudio", url: "/video", icon: Clapperboard },
+  { key: "apiClient", url: "/api-client", icon: Globe },
 ];
 
 export const configGroups = [
   {
-    label: "Entorno",
+    key: "environment",
     items: [
-      { id: "herramientas", label: "Herramientas", icon: Wrench },
-      { id: "mcp", label: "MCP Servers", icon: Server },
-      { id: "skills", label: "Skills", icon: Wand2 },
-      { id: "etica", label: "Ética", icon: ShieldAlert },
+      { id: "herramientas", key: "tools", icon: Wrench },
+      { id: "mcp", key: "mcp", icon: Server },
+      { id: "skills", key: "skills", icon: Wand2 },
+      { id: "etica", key: "ethics", icon: ShieldAlert },
     ],
   },
   {
-    label: "Usuario",
+    key: "user",
     items: [
-      { id: "perfil", label: "Perfil", icon: User },
+      { id: "perfil", key: "profile", icon: User },
     ],
   },
   {
-    label: "Sistema",
+    key: "system",
     items: [
-      { id: "pantalla", label: "Pantalla y audio", icon: MonitorCog },
+      { id: "pantalla", key: "display", icon: MonitorCog },
     ],
   },
 ];
 
 const cognitiveItems = [
-  { title: "Notas", url: "/notas", icon: StickyNote },
-  { title: "Cron Jobs", url: "/cron-jobs", icon: Clock },
+  { key: "notes", url: "/notas", icon: StickyNote },
+  { key: "cron", url: "/cron-jobs", icon: Clock },
 ];
 
 
 
 export function AppSidebar() {
+  const { t } = useTranslation("nav");
   const location = useLocation();
   const isConfigActive = location.pathname.startsWith("/settings");
   const unseenA2UICount = useCanvasStore((s) => s.unseenA2UICount);
@@ -100,11 +101,11 @@ export function AppSidebar() {
     <Sidebar collapsible="icon" className="hive-sidebar border-r !top-12 bottom-auto !h-[calc(100svh-3rem)]">
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Navegación</SidebarGroupLabel>
+          <SidebarGroupLabel>{t("groups.navigation")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {navItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
+                <SidebarMenuItem key={item.key}>
                   <SidebarMenuButton asChild>
                     <NavLink
                       to={item.url}
@@ -113,7 +114,7 @@ export function AppSidebar() {
                       activeClassName="hive-sidebar-item--active text-blue-400 font-bold"
                     >
                       <Icon icon={item.icon as any} className="h-4 w-4 transition-transform group-hover/item:scale-110" />
-                      <span className="flex-1">{item.title}</span>
+                      <span className="flex-1">{t(`items.${item.key}`)}</span>
                       {item.url === "/a2ui" && unseenA2UICount > 0 && (
                         <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-500 px-1 text-[9px] font-bold text-white">
                           {unseenA2UICount}
@@ -125,10 +126,10 @@ export function AppSidebar() {
               ))}
               <div className="h-4" />
               <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-widest text-white/20">
-                Cognitivo
+                {t("groups.cognitive")}
               </p>
               {cognitiveItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
+                <SidebarMenuItem key={item.key}>
                   <SidebarMenuButton asChild>
                     <NavLink
                       to={item.url}
@@ -136,7 +137,7 @@ export function AppSidebar() {
                       activeClassName="hive-sidebar-item--active text-blue-400 font-bold"
                     >
                       <Icon icon={item.icon as any} className="h-4 w-4 transition-transform group-hover/item:scale-110" />
-                      <span>{item.title}</span>
+                      <span>{t(`items.${item.key}`)}</span>
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -144,7 +145,7 @@ export function AppSidebar() {
 
               <div className="h-4" />
               <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-widest text-white/20">
-                Sistema
+                {t("groups.system")}
               </p>
               {/* Ajustes del sistema — expands sub-items when active */}
               <Collapsible open={isConfigActive} asChild>
@@ -156,15 +157,15 @@ export function AppSidebar() {
                       activeClassName="hive-sidebar-item--active text-blue-400 font-bold"
                     >
                       <Icon icon={SlidersHorizontal as any} className="h-4 w-4 transition-transform group-hover/item:scale-110" />
-                      <span>Ajustes</span>
+                      <span>{t("items.settings")}</span>
                     </NavLink>
                   </SidebarMenuButton>
 
                   <CollapsibleContent>
                     {configGroups.map((group) => (
-                      <div key={group.label}>
+                      <div key={group.key}>
                         <p className="px-2 pt-2 pb-0.5 text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/40">
-                          {group.label}
+                          {t(`settingsGroups.${group.key}`)}
                         </p>
                         <SidebarMenuSub>
                           {group.items.map((item) => (
@@ -176,7 +177,7 @@ export function AppSidebar() {
                                   activeClassName="text-blue-400 bg-blue-500/5 font-semibold"
                                 >
                                   <Icon icon={item.icon as any} className="h-3.5 w-3.5" />
-                                  <span>{item.label}</span>
+                                  <span>{t(`settingsItems.${item.key}`)}</span>
                                 </NavLink>
                               </SidebarMenuSubButton>
                             </SidebarMenuSubItem>

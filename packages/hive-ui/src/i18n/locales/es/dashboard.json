@@ -1,0 +1,86 @@
+{
+  "logoAlt": "Logo de Hive",
+  "eyebrow": "SISTEMA OPERATIVO HIVE",
+  "title": "Centro de <accent>Control</accent>",
+  "subtitle": "Monitoreo en tiempo real del enjambre y estado de los nodos cognitivos.",
+  "hiveStatus": "Estado Hive",
+  "online": "EN LÍNEA",
+  "offline": "DESCONECTADO",
+  "stats": {
+    "activeAgents": "Agentes Activos",
+    "working": "{{count}} trabajando",
+    "canvasSessions": "Sesiones Canvas",
+    "live": "Live",
+    "messagesPerHour": "Mensajes / 1h",
+    "lastHour": "Última hora"
+  },
+  "status": {
+    "idle": "Idle",
+    "working": "Trabajando",
+    "stuck": "Atascado",
+    "disabled": "Deshabilitado"
+  },
+  "activity": {
+    "title": "Actividad del Enjambre",
+    "subtitle": "Últimas 12 horas · {{count}} mensajes",
+    "tooltipMessages": "Mensajes",
+    "loading": "Cargando actividad..."
+  },
+  "health": {
+    "title": "Salud del Enjambre",
+    "empty": "Sin agentes configurados",
+    "needAttention": "Necesitan atención",
+    "uptime": "Uptime"
+  },
+  "proposalReasons": {
+    "pending": "revisión pendiente",
+    "harmful_count exceeded helpful_count": "más resultados dañinos que útiles en sus verificaciones"
+  },
+  "update": {
+    "upToDate": "Actualizado",
+    "checking": "Verificando...",
+    "error": "Error",
+    "version": "Versión",
+    "available": "v{{version}} disponible",
+    "unknown": "Desconocida",
+    "binary": "Binario"
+  },
+  "monitor": {
+    "title": "Monitor del Proceso Hive",
+    "cpu": "CPU del proceso",
+    "recentActivity": "Actividad reciente",
+    "memory": "Memoria Hive (RSS)",
+    "heap": "Heap JS",
+    "wsSessions": "Sesiones WS activas",
+    "messages": "Mensajes",
+    "rssMb": "RSS MB",
+    "history": "Historial",
+    "coresAvailable_one": "{{count}} núcleo disponible",
+    "coresAvailable_other": "{{count}} núcleos disponibles",
+    "messagesLast5": "mensajes últimos 5 min",
+    "heapUsed": "Heap JS: {{mb}} MB usados",
+    "wsConnections": "conexiones WebSocket"
+  },
+  "usage": {
+    "titleLoading": "Uso y Costos de API",
+    "loading": "Cargando estadísticas de uso...",
+    "title": "Uso y Costos de API",
+    "subtitle": "Tokens consumidos y costos por proveedor/modelo",
+    "toonTitle": "TOON Optimización de Tokens",
+    "tokensSaved": "Tokens Ahorrados",
+    "costSaved": "Costo Ahorrado",
+    "bytesSaved": "Bytes Ahorrados",
+    "bytesReduction": "Reducción Bytes",
+    "noToon": "Sin optimizaciones TOON registradas aún",
+    "noData": "No hay datos de uso aún",
+    "willRecord": "Los tokens se registrarán automáticamente",
+    "totalCost": "Costo Total",
+    "totalTokens": "Total Tokens",
+    "inOut": "Input / Output",
+    "byProvider": "Por proveedor",
+    "byModel": "Por Modelo (Top 8)",
+    "providerDetail": "Detalle por proveedor",
+    "cost": "Costo",
+    "reduction": "{{percent}} reducción"
+  }
+}

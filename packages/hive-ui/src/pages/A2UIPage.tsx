@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -7,6 +8,7 @@ import { useCanvasStore } from "@/stores/canvasStore";
 import { A2UISurfacePanel } from "@/modules/canvas/a2ui/A2UISurfacePanel";
 
 export function A2UIPage() {
+  const { t } = useTranslation("a2ui");
   const { sessionId: paramSessionId } = useParams<{ sessionId: string }>();
   const { currentUser } = useUserStore();
   const isConnected = useCanvasStore((s) => s.isConnected);
@@ -23,7 +25,7 @@ export function A2UIPage() {
       <div className="flex h-[calc(100vh-4rem)] items-center justify-center">
         <div className="flex flex-col items-center gap-2">
           <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-          <p className="text-sm text-muted-foreground">Cargando sesión...</p>
+          <p className="text-sm text-muted-foreground">{t("loadingSession")}</p>
         </div>
       </div>
     );
@@ -40,7 +42,7 @@ export function A2UIPage() {
                   <Layers className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="hive-title-page !text-lg">Panel interactivo</h2>
+                  <h2 className="hive-title-page !text-lg">{t("title")}</h2>
                   <div className="flex items-center gap-2 text-xs text-white/40 mt-0.5">
                     <UserIcon className="h-3 w-3" />
                     <span className="font-mono">{sessionId}</span>

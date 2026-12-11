@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { create } from "zustand";
 import { getApiBaseUrl, getWsBaseUrl } from "@/lib/gateway-url";
 
@@ -61,7 +62,7 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
       });
       const data = await res.json() as { ok: boolean; session?: MeetingSession; error?: string };
       if (!data.ok || !data.session) {
-        set({ error: data.error ?? "Error al crear sesión", isConnecting: false });
+        set({ error: data.error ?? i18n.t("msgs:meeting.errorCreatingSession"), isConnecting: false });
         return null;
       }
       set({

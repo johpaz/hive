@@ -1,0 +1,119 @@
+{
+  "language": {
+    "title": "Idioma de la interfaz",
+    "description": "Elige el idioma de los menús y pantallas. Los agentes también responderán en este idioma.",
+    "names": {
+      "es": "Español",
+      "en": "English"
+    }
+  },
+  "panels": {
+    "etica": {
+      "eyebrow": "PROTOCOLOS DE CONDUCTA",
+      "title": "Ética & Alineación",
+      "subtitle": "Configura los límites morales y el comportamiento base de tus agentes."
+    },
+    "herramientas": {
+      "eyebrow": "CAPACIDADES DINÁMICAS",
+      "title": "Gestión de Herramientas",
+      "subtitle": "Habilita y configura las funciones que tus agentes pueden ejecutar."
+    },
+    "mcp": {
+      "eyebrow": "CONECTIVIDAD EXTERNA",
+      "title": "Servidores MCP",
+      "subtitle": "Conecta Hive con fuentes de datos externas y herramientas de terceros."
+    },
+    "skills": {
+      "eyebrow": "HABILIDADES ESPECIALIZADAS",
+      "title": "Galería de Skills",
+      "subtitle": "Nodos cognitivos preconfigurados para tareas específicas de alto nivel."
+    },
+    "perfil": {
+      "eyebrow": "IDENTIDAD DEL OPERADOR",
+      "title": "Perfil de Usuario",
+      "subtitle": "Gestiona tu información personal y preferencias de la interfaz."
+    },
+    "notas": {
+      "eyebrow": "MEMORIA OPERATIVA",
+      "title": "Notas del Sistema",
+      "subtitle": "Registro de información persistente y recordatorios del enjambre."
+    },
+    "cron-jobs": {
+      "eyebrow": "AUTOMATIZACIÓN TEMPORAL",
+      "title": "Tareas Programadas",
+      "subtitle": "Gestión de ejecuciones recurrentes y disparadores cron."
+    },
+    "pantalla": {
+      "eyebrow": "APARIENCIA Y SONIDO",
+      "title": "Pantalla & Audio",
+      "subtitle": "Ajusta el tamaño de la vista y elige por dónde se oye la voz en vivo."
+    }
+  },
+  "security": {
+    "error": "Error",
+    "mismatch": "Las contraseñas no coinciden",
+    "tooShort": "La contraseña debe tener al menos 8 caracteres",
+    "updated": "Contraseña actualizada",
+    "enabled": "Protección activada",
+    "disableTitle": "¿Desactivar protección?",
+    "disableBody": "Cualquiera con acceso a la URL podrá usar Hive sin contraseña.",
+    "disableConfirm": "Sí, desactivar",
+    "disabled": "Protección desactivada",
+    "title": "Acceso con contraseña",
+    "checking": "Comprobando protección…",
+    "protected": "Protegido · {{email}}",
+    "unprotected": "Sin contraseña · {{email}}",
+    "needEmail": "Guarda un correo válido para activar la protección",
+    "saveProfile": "Guarda el perfil primero",
+    "manage": "Gestionar acceso",
+    "create": "Crear contraseña",
+    "changePassword": "Cambiar contraseña",
+    "protectInstance": "Proteger tu instancia",
+    "identity": "Tu identidad de acceso será <b>{{email}}</b>.",
+    "current": "Contraseña actual",
+    "hideCurrent": "Ocultar contraseña actual",
+    "showCurrent": "Mostrar contraseña actual",
+    "newPassword": "Nueva contraseña",
+    "password": "Contraseña",
+    "minChars": "Mínimo 8 caracteres",
+    "hideNew": "Ocultar contraseña nueva",
+    "showNew": "Mostrar contraseña nueva",
+    "confirm": "Confirmar contraseña",
+    "recoveryKey": "Clave de recuperación",
+    "recoveryHelp": "Guárdala fuera de este equipo por si olvidas tu contraseña.",
+    "copyRecovery": "Copiar clave de recuperación",
+    "disable": "Desactivar protección",
+    "updateBtn": "Actualizar contraseña",
+    "enableBtn": "Activar protección"
+  },
+  "google": {
+    "hint": {
+      "gmail": "buscar, leer, responder y enviar correos",
+      "calendar": "ver y crear eventos, revisar disponibilidad",
+      "drive": "buscar, leer y subir archivos"
+    },
+    "errors": {
+      "denied": "Cancelaste la autorización en Google.",
+      "invalid_state": "La solicitud caducó. Inténtalo de nuevo.",
+      "exchange_failed": "Google rechazó la autorización. Inténtalo de nuevo.",
+      "unverified_email": "La cuenta de Google no tiene el correo verificado.",
+      "other_account": "Ya hay otra cuenta de Google vinculada a este Hive.",
+      "no_user": "Primero completa tu perfil.",
+      "not_configured": "Google no está configurado en este servidor.",
+      "expired": "La solicitud caducó. Inténtalo de nuevo.",
+      "generic": "No se pudo conectar con Google."
+    },
+    "connectedTitle": "Google conectado",
+    "connectedBody": "Tus agentes de Google ya están activos.",
+    "disconnectTitle": "¿Desconectar Google?",
+    "disconnectBody": "Se desactivarán tus agentes de Gmail, Calendar y Drive y Hive dejará de acceder a tu cuenta.",
+    "disconnect": "Desconectar",
+    "account": "Cuenta de Google",
+    "connected": "Conectada{{email}}",
+    "connectPrompt": "Conecta tu cuenta para activar los agentes de Google. Sin conectar, permanecen inactivos.",
+    "waiting": "Esperando a Google en tu navegador…",
+    "changePerms": "Cambiar permisos",
+    "connect": "Conectar con Google",
+    "redirectHelp": "¿Google muestra «redirect_uri_mismatch»? Registra esta URI en las «URI de redirección autorizadas» de tu cliente OAuth:"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "eyebrow": "INTEGRATIONS",
+  "title": "Connectors",
+  "subtitle": "Connect your services so Bee can query them and work with them. Actions that modify something ask for your confirmation before running.",
+  "loading": "Loading connectors…",
+  "categories": {
+    "productividad": "Productivity",
+    "diseno": "Design and content",
+    "desarrollo": "Development and infrastructure",
+    "datos": "Data and marketing",
+    "reuniones": "Meetings",
+    "soporte": "Customer support",
+    "finanzas": "Payments and finance",
+    "automatizacion": "Automation",
+    "google": "Google"
+  },
+  "errors": {
+    "denied": "You cancelled the authorization.",
+    "invalid_state": "The request expired. Try again.",
+    "exchange_failed": "The service rejected the authorization. Try again.",
+    "expired": "The request expired. Try again.",
+    "failed": "Could not connect. Try again."
+  },
+  "connected": {
+    "title": "Connector connected",
+    "body": "It's now available to your agents."
+  },
+  "disconnect": {
+    "title": "Disconnect {{name}}?",
+    "fallbackName": "the connector",
+    "body": "Your agents will stop using this service and the saved authorization will be deleted.",
+    "confirm": "Disconnect",
+    "cancel": "Cancel"
+  },
+  "status": {
+    "connected": "Connected",
+    "needs_auth": "Needs authorization",
+    "error": "Error",
+    "disconnected": "Not connected"
+  },
+  "confirm": {
+    "label": "Action confirmation",
+    "modes": {
+      "writes": "Confirm only actions that modify",
+      "always": "Confirm all actions",
+      "never": "Never ask for confirmation"
+    }
+  },
+  "tools": {
+    "count_one": "{{count}} tool",
+    "count_other": "{{count}} tools",
+    "readOnly": "read-only",
+    "modifies": "modifies"
+  },
+  "native": {
+    "notConfigured": "Google is not configured on this server.",
+    "manage": "Manage in Profile",
+    "connect": "Connect in Profile"
+  },
+  "busy": {
+    "processing": "Processing…",
+    "waiting": "Waiting for authorization…"
+  },
+  "actions": {
+    "reconnect": "Reconnect",
+    "connect": "Connect"
+  },
+  "moreInfo": "More information"
+}

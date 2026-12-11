@@ -1,0 +1,122 @@
+{
+  "state": {
+    "archived": "Archivado manualmente",
+    "disabled": "Desactivado",
+    "idle": "En espera",
+    "thinking": "Pensando",
+    "tool_call": "Ejecutando herramienta",
+    "stuck": "Atascado"
+  },
+  "inspector": {
+    "role": "Rol",
+    "coordinator": "Coordinador",
+    "specialist": "Especialista",
+    "state": "Estado",
+    "task": "Tarea",
+    "delegatedBy": "Delegado por",
+    "tool": "Herramienta",
+    "workers": "Workers",
+    "mainCoordinator": "Coordinador principal",
+    "function": "Función",
+    "assigns": "Asigna y supervisa"
+  },
+  "hud": {
+    "title": "HoloHive · Oficina 3D",
+    "toggleQuality": "Alternar calidad gráfica",
+    "toggleMotion": "Alternar enfoque y movimiento de eventos",
+    "high": "Alta",
+    "eco": "Eco",
+    "focus": "Enfoque",
+    "fixed": "Fijo",
+    "soundOff": "Desactivar sonido de eventos",
+    "soundOn": "Activar sonido de eventos",
+    "audio": "Audio",
+    "silence": "Silencio"
+  },
+  "roster": {
+    "state": {
+      "archived": "Archivado",
+      "disabled": "Desactivado",
+      "idle": "Disponible",
+      "thinking": "Pensando",
+      "tool_call": "Ejecutando",
+      "stuck": "Necesita ayuda"
+    },
+    "aria": "Equipo y flujo de trabajo",
+    "kicker": "CENTRO DE OPERACIONES",
+    "title": "Quién hace qué",
+    "activeFlows_one": "{{count}} flujo activo",
+    "activeFlows_other": "{{count}} flujos activos",
+    "open": "Abrir centro de operaciones",
+    "collapse": "Colapsar centro de operaciones",
+    "queen": "ABEJA REINA · COORDINADOR",
+    "connecting": "Conectando…",
+    "queenRole": "Asigna · supervisa · recibe",
+    "activeFlow": "Flujo activo",
+    "empty": "El equipo está disponible. Las delegaciones aparecerán aquí.",
+    "review": "Revisión",
+    "delegation": "Delegación",
+    "progress": "Progreso del trabajo",
+    "stepDelegated": "Delegado",
+    "stepWorking": "Trabajando",
+    "stepReviewing": "Revisando",
+    "stepAttention": "Atención",
+    "stepDelivered": "Entregado",
+    "specialists": "Especialistas"
+  },
+  "now": {
+    "title": "AHORA OCURRE",
+    "agent": "Agente"
+  },
+  "ticker": {
+    "title": "Actividad",
+    "empty": "Sin eventos todavía…"
+  },
+  "tools": {
+    "task_delegate": "Delegando tarea",
+    "task_status": "Consultando estado",
+    "web_search": "Buscando en la web",
+    "web_fetch": "Leyendo página web",
+    "browser_navigate": "Navegando",
+    "browser_click": "Haciendo clic",
+    "browser_type": "Escribiendo en la página",
+    "browser_screenshot": "Tomando captura",
+    "computer_use_task": "Operando el navegador",
+    "browser_extract": "Extrayendo datos",
+    "fs_read": "Leyendo archivo",
+    "fs_write": "Escribiendo archivo",
+    "fs_exists": "Verificando archivo",
+    "exec": "Ejecutando comando",
+    "search_knowledge": "Buscando herramientas",
+    "a2ui_create_surface": "Creando interfaz",
+    "a2ui_update_components": "Actualizando interfaz",
+    "a2ui_update_data_model": "Actualizando datos",
+    "memory_write": "Guardando en memoria",
+    "memory_read": "Leyendo memoria",
+    "memory_search": "Buscando en memoria",
+    "save_note": "Guardando nota",
+    "cron_create": "Programando tarea",
+    "notify": "Enviando aviso",
+    "report_progress": "Reportando avance",
+    "using": "Usando {{name}}"
+  },
+  "phases": {
+    "delegated": "Delegando trabajo",
+    "review_passed": "Revisión aprobada",
+    "review_failed": "Revisión no aprobada",
+    "completed": "Entregando resultado",
+    "failed": "Trabajo fallido",
+    "aborted": "Trabajo interrumpido",
+    "blocked": "Agente bloqueado"
+  },
+  "feed": {
+    "runningTool": "Ejecutando herramienta",
+    "thinking": "{{name}} está pensando…",
+    "needsHelp": "{{name}} necesita ayuda"
+  },
+  "scene": {
+    "agentRun": "Ejecución del agente",
+    "needsAttention": "El agente necesita atención",
+    "specialistAgent": "Agente especialista"
+  }
+}

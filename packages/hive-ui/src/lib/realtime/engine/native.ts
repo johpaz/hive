@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 /**
  * Motor de medios nativo: micrófono y altavoz por el módulo Rust (`hive-media`)
  * de la app de escritorio, en vez de WebAudio.
@@ -59,18 +60,19 @@ function comoFallo(error: unknown): FalloNativo {
 }
 
 function describirFallo(error: unknown, cosa: "micrófono" | "salida de audio"): string {
+  const thing = i18n.t(cosa === "micrófono" ? "msgs:native.thingMic" : "msgs:native.thingOutput");
   const { kind, message } = comoFallo(error);
   switch (kind) {
     case "permission_denied":
-      return `El sistema negó el acceso al ${cosa}. Concédelo en los ajustes de privacidad y vuelve a intentar.`;
+      return i18n.t("msgs:native.denied", { thing });
     case "busy":
-      return `Otra aplicación está usando el ${cosa}.`;
+      return i18n.t("msgs:native.busy", { thing });
     case "no_device":
       return cosa === "micrófono"
-        ? "No se encontró ningún micrófono conectado."
-        : "No se encontró ninguna salida de audio.";
+        ? i18n.t("chat:input.micNotFound")
+        : i18n.t("msgs:native.noOutput");
     default:
-      return `No se pudo abrir el ${cosa}: ${message ?? "error desconocido"}`;
+      return i18n.t("msgs:native.openFailed", { thing, message: message ?? i18n.t("chat:input.unknownError") });
   }
 }
 
@@ -461,13 +463,13 @@ function describirCamara(error: unknown): string {
   const { kind, message } = comoFallo(error);
   switch (kind) {
     case "permission_denied":
-      return "El sistema negó el acceso a la cámara. Concédelo en los ajustes de privacidad y vuelve a intentar.";
+      return i18n.t("msgs:native.cameraDenied");
     case "busy":
-      return "Otra aplicación está usando la cámara.";
+      return i18n.t("msgs:camera.busy");
     case "no_device":
-      return "No se encontró ninguna cámara conectada.";
+      return i18n.t("msgs:camera.notFound");
     default:
-      return `No se pudo acceder a la cámara: ${message ?? "error desconocido"}`;
+      return i18n.t("msgs:camera.failed", { message: message ?? i18n.t("chat:input.unknownError") });
   }
 }
 
@@ -476,9 +478,9 @@ function describirPantalla(error: unknown): string {
   switch (kind) {
     case "permission_denied":
       // También ocurre si la persona cierra el diálogo sin elegir nada.
-      return "No se compartió ninguna pantalla.";
+      return i18n.t("msgs:screen.none");
     case "no_device":
-      return "No hay ninguna pantalla o ventana disponible para compartir.";
+      return i18n.t("msgs:screen.noneAvailable");
     default:
       return `No se pudo compartir la pantalla: ${message ?? "error desconocido"}`;
   }
@@ -567,7 +569,7 @@ export function crearMotorNativo(core: TauriCore): MediaEngine {
         const lista = aDispositivos(
           await core.invoke<DispositivoNativo[]>("media_list_devices", { kind: "output" }),
         );
-        return { lista, motivo: lista.length ? null : "El sistema no reportó ninguna salida de audio." };
+        return { lista, motivo: lista.length ? null : i18n.t("msgs:devices.noOutputsSystem") };
       } catch (error) {
         // El motivo se muestra: una lista vacía sin explicación parece "no hay altavoces".
         return { lista: [], motivo: comoFallo(error).message ?? String(error) };

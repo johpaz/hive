@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from "react-i18next";
 /**
  * «Este aparato es solo altavoz».
  *
@@ -24,6 +25,7 @@ interface Props {
 }
 
 export function SoloAltavozControl({ entradas, ocultas, onOcultar, onMostrar, className }: Props) {
+  const { t } = useTranslation("voice");
   const bluetooth = entradas.filter((d) => d.bluetooth);
   if (bluetooth.length === 0 && ocultas.length === 0) return null;
 
@@ -33,20 +35,19 @@ export function SoloAltavozControl({ entradas, ocultas, onOcultar, onMostrar, cl
         <label key={d.id} className="flex cursor-pointer items-start gap-2 py-0.5">
           <input type="checkbox" checked={false} onChange={() => onOcultar(d)} className="mt-0.5" />
           <span>
-            <strong>{d.nombre}</strong> es solo altavoz (no tiene micrófono). Un micrófono Bluetooth
-            baja el sonido a calidad de llamada.
+            <Trans t={t} i18nKey="audio.speakerOnly" values={{ name: d.nombre }} components={{ b: <strong /> }} />
           </span>
         </label>
       ))}
       {ocultas.length > 0 && (
         <p className="py-0.5">
-          Ocultos por ser solo altavoz:{" "}
+          {t("audio.hidden")}{" "}
           {ocultas.map((d, i) => (
             <span key={d.id}>
               {i > 0 && ", "}
               {d.nombre}{" "}
               <button type="button" className="underline" onClick={() => onMostrar(d)}>
-                mostrar
+                {t("audio.show")}
               </button>
             </span>
           ))}

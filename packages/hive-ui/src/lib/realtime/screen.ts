@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 /**
  * Compartir pantalla con la voz de Hive.
  *
@@ -107,12 +108,12 @@ export function describeScreenError(error: unknown): string {
   switch (name) {
     case "NotAllowedError":
       // También ocurre si la persona cierra el diálogo sin elegir ventana.
-      return "No se compartió ninguna pantalla.";
+      return i18n.t("msgs:screen.none");
     case "NotFoundError":
-      return "No hay ninguna pantalla o ventana disponible para compartir.";
+      return i18n.t("msgs:screen.noneAvailable");
     case "NotReadableError":
-      return "El sistema no dejó capturar la pantalla. En Linux puede faltar el portal de escritorio.";
+      return i18n.t("msgs:screen.blocked");
     default:
-      return `No se pudo compartir la pantalla: ${(error as Error)?.message ?? "error desconocido"}`;
+      return i18n.t("msgs:screen.failed", { message: (error as Error)?.message ?? i18n.t("chat:input.unknownError") });
   }
 }

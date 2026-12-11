@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 /**
  * Panel de flechas para mover a BIA en la escena sin depender del ratón.
  *
@@ -54,27 +55,28 @@ function Boton({
 }
 
 export function ScenePad({ controlsRef }: { controlsRef: RefObject<SceneControlsHandle | null> }) {
+  const { t } = useTranslation("voice");
   const mover = (dx: number, dy: number) => () => controlsRef.current?.mover(dx, dy);
   const acercar = (f: number) => () => controlsRef.current?.acercar(f);
 
   return (
-    <div className="vx__pad vx__glass" role="group" aria-label="Mover a BIA en la escena">
-      <Boton etiqueta="Subir" onAccion={mover(0, -0.4)} className="vx__pad-up">
+    <div className="vx__pad vx__glass" role="group" aria-label={t("pad.moveBiaInThe")}>
+      <Boton etiqueta={t("pad.up")} onAccion={mover(0, -0.4)} className="vx__pad-up">
         <ArrowUp className="h-3.5 w-3.5" />
       </Boton>
-      <Boton etiqueta="Mover a la izquierda" onAccion={mover(0.4, 0)} className="vx__pad-left">
+      <Boton etiqueta={t("pad.moveLeft")} onAccion={mover(0.4, 0)} className="vx__pad-left">
         <ArrowLeft className="h-3.5 w-3.5" />
       </Boton>
-      <Boton etiqueta="Mover a la derecha" onAccion={mover(-0.4, 0)} className="vx__pad-right">
+      <Boton etiqueta={t("pad.moveRight")} onAccion={mover(-0.4, 0)} className="vx__pad-right">
         <ArrowRight className="h-3.5 w-3.5" />
       </Boton>
-      <Boton etiqueta="Bajar" onAccion={mover(0, 0.4)} className="vx__pad-down">
+      <Boton etiqueta={t("pad.down")} onAccion={mover(0, 0.4)} className="vx__pad-down">
         <ArrowDown className="h-3.5 w-3.5" />
       </Boton>
-      <Boton etiqueta="Acercar" onAccion={acercar(0.96)} className="vx__pad-in">
+      <Boton etiqueta={t("pad.zoomIn")} onAccion={acercar(0.96)} className="vx__pad-in">
         <Plus className="h-3.5 w-3.5" />
       </Boton>
-      <Boton etiqueta="Alejar" onAccion={acercar(1.04)} className="vx__pad-out">
+      <Boton etiqueta={t("pad.zoomOut")} onAccion={acercar(1.04)} className="vx__pad-out">
         <Minus className="h-3.5 w-3.5" />
       </Boton>
     </div>

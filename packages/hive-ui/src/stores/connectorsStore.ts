@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { create } from "zustand";
 import { apiClient } from "../lib/api";
 import {
@@ -58,7 +59,7 @@ export const useConnectorsStore = create<ConnectorsState>((set, get) => ({
       const { connectors } = await apiClient<{ connectors: Connector[] }>("/api/connectors", { showError: false });
       set({ connectors, isLoading: false });
     } catch (err) {
-      set({ isLoading: false, error: (err as Error).message || "No se pudieron cargar los conectores" });
+      set({ isLoading: false, error: (err as Error).message || i18n.t("msgs:connectors.couldNotLoadThe") });
     }
   },
 

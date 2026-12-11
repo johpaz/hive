@@ -1,0 +1,33 @@
+{
+  "groups": { "navigation": "Navigation", "cognitive": "Cognitive", "system": "System" },
+  "items": {
+    "dashboard": "Dashboard",
+    "webchat": "Web Chat",
+    "hivelive": "HiveLive",
+    "agents": "Agents",
+    "channels": "Channels",
+    "providers": "Providers",
+    "connectors": "Connectors",
+    "office": "3D Office",
+    "a2ui": "Interactive panel",
+    "meetings": "Meetings",
+    "videoStudio": "Video studio",
+    "apiClient": "API Client",
+    "notes": "Notes",
+    "cron": "Cron Jobs",
+    "settings": "Settings"
+  },
+  "settingsGroups": {
+    "environment": "Environment",
+    "user": "User",
+    "system": "System"
+  },
+  "settingsItems": {
+    "tools": "Tools",
+    "mcp": "MCP Servers",
+    "skills": "Skills",
+    "ethics": "Ethics",
+    "profile": "Profile",
+    "display": "Display & audio"
+  }
+}

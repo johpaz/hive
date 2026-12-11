@@ -8,6 +8,7 @@
  */
 
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 import { SETUP_BRAND } from "./brand";
 
 interface LogoProps {
@@ -52,13 +53,14 @@ export function SetupEyebrow({ children }: { children: React.ReactNode }) {
 
 /** Fila compacta de marca para la cabecera del asistente. */
 export function SetupBrandBar() {
+  const { t } = useTranslation("setup");
   return (
     <div className="flex items-center gap-2.5">
       <SetupLogo size={32} glow={false} />
       <div className="leading-tight">
         <div className="text-sm font-semibold tracking-tight">{SETUP_BRAND.name}</div>
         <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
-          {SETUP_BRAND.tagline}
+          {t("brand.tagline")}
         </div>
       </div>
     </div>

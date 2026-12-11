@@ -1,0 +1,78 @@
+{
+  "retry": "Reintentar",
+  "stop": "Detener",
+  "gatewayUnreachable": "No se pudo conectar al agente. Verifica que el gateway este funcionando.",
+  "status": {
+    "connected": "Conectado",
+    "connecting": "Conectando",
+    "disconnected": "Desconectado"
+  },
+  "narration": {
+    "disable": "Desactivar narración",
+    "enable": "Activar narración"
+  },
+  "input": {
+    "micDenied": "Permiso de micrófono denegado. Habilítalo para este sitio y vuelve a intentar.",
+    "micNotFound": "No se encontró ningún micrófono conectado.",
+    "micBusy": "Otra aplicación está usando el micrófono.",
+    "micFailed": "No se pudo acceder al micrófono: {{message}}",
+    "unknownError": "error desconocido",
+    "fileTooBig": "«{{name}}» pesa {{size}} MB y el máximo es {{max}} MB.",
+    "micInsecure": "El micrófono solo funciona sobre HTTPS o en localhost. Abre Hive en 127.0.0.1 o pon un proxy TLS delante.",
+    "recordUnsupported": "Este navegador no permite grabar audio.",
+    "recordFailed": "La grabación falló. Intenta de nuevo.",
+    "noAudio": "No se capturó audio. Revisa que el micrófono no esté silenciado.",
+    "attach": "Adjuntar archivo",
+    "connecting": "Conectando al agente...",
+    "typeWhileWaiting": "Escribe mientras espera...",
+    "placeholder": "Escribe un mensaje...",
+    "stop": "Detener generación",
+    "dismiss": "Descartar aviso",
+    "recording": "Grabando... haz clic para enviar",
+    "dropToAttach": "Suelta para adjuntar",
+    "hint": "Enter para enviar · Shift+Enter nueva línea · Pega o arrastra archivos"
+  },
+  "conversations": {
+    "untitled": "Conversación nueva",
+    "new": "Nueva conversación",
+    "empty": "Todavía no hay conversaciones.",
+    "saveName": "Guardar nombre",
+    "cancel": "Cancelar",
+    "options": "Opciones de la conversación",
+    "rename": "Renombrar",
+    "delete": "Borrar"
+  },
+  "process": {
+    "thinking": "Pensando",
+    "interrupted": "Proceso interrumpido",
+    "done": "Proceso",
+    "working": "Trabajando en la respuesta",
+    "steps_one": "{{count}} paso",
+    "steps_other": "{{count}} pasos",
+    "analyzing": "Analizando la solicitud"
+  },
+  "audio": {
+    "restart": "Reiniciar audio",
+    "restartShort": "Reiniciar",
+    "agentAudio": "Audio del agente"
+  },
+  "narrate": "Narrar mensaje",
+  "defaultAgent": "Agente",
+  "history": {
+    "ready": "{{name}} está listo",
+    "readyDefault": "Agente listo",
+    "start": "Inicia la conversación escribiendo un mensaje abajo"
+  },
+  "suggestions": {
+    "capabilities": "¿Qué puedes hacer?",
+    "summary": "Dame un resumen",
+    "task": "Ayúdame con una tarea"
+  },
+  "attachment": "adjunto",
+  "message": {
+    "agentAudio": "Audio del Agente"
+  },
+  "page": {
+    "theGatewayCouldNot": "El gateway no pudo procesar el mensaje."
+  }
+}

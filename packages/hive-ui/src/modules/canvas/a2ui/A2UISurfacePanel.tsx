@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Check, FolderOpen, Layers, Save, Trash2 } from "lucide-react";
@@ -27,6 +28,7 @@ function deriveTitle(surface: A2UISurface): string | undefined {
 }
 
 export function A2UISurfacePanel() {
+  const { t } = useTranslation("common");
   const a2uiSurfaces = useCanvasStore((s) => s.a2uiSurfaces);
   const sendA2UIAction = useCanvasStore((s) => s.sendA2UIAction);
   const deleteA2UISurface = useCanvasStore((s) => s.deleteA2UISurface);
@@ -133,7 +135,7 @@ export function A2UISurfacePanel() {
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-white/20">
           <Layers className="h-10 w-10 opacity-30" />
           <p className="text-sm">Sin paneles interactivos activos</p>
-          <p className="text-xs text-white/15">Los resultados y formularios creados por los agentes aparecerán aquí.</p>
+          <p className="text-xs text-white/15">{t("panel.resultsAndFormsCreated")}</p>
         </div>
       ) : (
         <ScrollArea className="flex-1 p-6">
@@ -199,7 +201,7 @@ export function A2UISurfacePanel() {
       {showSaved && (
         <div className="max-h-56 overflow-y-auto border-t border-white/5 bg-white/[0.03] px-6 py-3">
           {savedPanels.length === 0 ? (
-            <p className="text-xs text-white/30">Aún no has guardado ningún panel. Usa el botón de guardar en la cabecera de un panel.</p>
+            <p className="text-xs text-white/30">{t("panel.youHaveNotSaved")}</p>
           ) : (
             <ul className="space-y-1.5">
               {savedPanels.map((p) => (
@@ -218,8 +220,8 @@ export function A2UISurfacePanel() {
                     </button>
                     <button
                       type="button"
-                      title="Borrar panel guardado"
-                      aria-label="Borrar panel guardado"
+                      title={t("panel.deleteSavedPanel")}
+                      aria-label={t("panel.deleteSavedPanel")}
                       onClick={() => handleDeleteSaved(p.id)}
                       className="rounded-md p-1.5 text-white/25 transition hover:bg-red-500/10 hover:text-red-300"
                     >
@@ -239,7 +241,7 @@ export function A2UISurfacePanel() {
           <span className="hive-mono">
             {surfacesList.length > 0
               ? `${surfacesList.length} superficie${surfacesList.length > 1 ? "s" : ""} A2UI activa${surfacesList.length > 1 ? "s" : ""}`
-              : "Panel interactivo · sin superficies"}
+              : t("panel.interactivePanelNoSurfaces")}
           </span>
         </div>
         <button

@@ -1,0 +1,69 @@
+{
+  "eyebrow": "INTEGRACIONES",
+  "title": "Conectores",
+  "subtitle": "Conecta tus servicios para que Bee pueda consultarlos y trabajar con ellos. Las acciones que modifican algo piden tu confirmación antes de ejecutarse.",
+  "loading": "Cargando conectores…",
+  "categories": {
+    "productividad": "Productividad",
+    "diseno": "Diseño y contenido",
+    "desarrollo": "Desarrollo e infraestructura",
+    "datos": "Datos y marketing",
+    "reuniones": "Reuniones",
+    "soporte": "Atención al cliente",
+    "finanzas": "Pagos y finanzas",
+    "automatizacion": "Automatización",
+    "google": "Google"
+  },
+  "errors": {
+    "denied": "Cancelaste la autorización.",
+    "invalid_state": "La solicitud caducó. Inténtalo de nuevo.",
+    "exchange_failed": "El servicio rechazó la autorización. Inténtalo de nuevo.",
+    "expired": "La solicitud caducó. Inténtalo de nuevo.",
+    "failed": "No se pudo conectar. Inténtalo de nuevo."
+  },
+  "connected": {
+    "title": "Conector conectado",
+    "body": "Ya está disponible para tus agentes."
+  },
+  "disconnect": {
+    "title": "¿Desconectar {{name}}?",
+    "fallbackName": "el conector",
+    "body": "Tus agentes dejarán de usar este servicio y se borrará la autorización guardada.",
+    "confirm": "Desconectar",
+    "cancel": "Cancelar"
+  },
+  "status": {
+    "connected": "Conectado",
+    "needs_auth": "Requiere autorización",
+    "error": "Error",
+    "disconnected": "Sin conectar"
+  },
+  "confirm": {
+    "label": "Confirmación de acciones",
+    "modes": {
+      "writes": "Confirmar solo acciones que modifican",
+      "always": "Confirmar todas las acciones",
+      "never": "No pedir confirmación"
+    }
+  },
+  "tools": {
+    "count_one": "{{count}} herramienta",
+    "count_other": "{{count}} herramientas",
+    "readOnly": "solo lectura",
+    "modifies": "modifica"
+  },
+  "native": {
+    "notConfigured": "Google no está configurado en este servidor.",
+    "manage": "Administrar en Perfil",
+    "connect": "Conectar en Perfil"
+  },
+  "busy": {
+    "processing": "Procesando…",
+    "waiting": "Esperando la autorización…"
+  },
+  "actions": {
+    "reconnect": "Reconectar",
+    "connect": "Conectar"
+  },
+  "moreInfo": "Más información"
+}

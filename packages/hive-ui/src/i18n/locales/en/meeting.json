@@ -1,0 +1,26 @@
+{
+  "meeting": {
+    "enterTheMeetingTitle": "Enter the meeting title",
+    "yourBrowserCannotAccess": "Your browser cannot access the microphone. Make sure you use HTTPS or localhost.",
+    "microphonePermissionDeniedGo": "Microphone permission denied. Go to your browser settings (🔒 in the URL bar) and allow the microphone.",
+    "noMicrophoneWasFound": "No microphone was found on this device.",
+    "websocketConnectionError": "WebSocket connection error",
+    "meetingTranscription": "Meeting Transcription",
+    "captureTranscribeReportIn": "Capture · Transcribe · Report in real time",
+    "meetingName": "Meeting name...",
+    "starting": "Starting...",
+    "start": "Start",
+    "stopped": "Stopped",
+    "generating": "Generating...",
+    "reportGenerated": "Report generated ✓",
+    "generateReport": "Generate Report",
+    "newMeeting": "New meeting",
+    "listeningTranscriptsWillAppear": "Listening… transcripts will appear here",
+    "startASessionTo": "Start a session to see the transcript in real time",
+    "noMeetingsYet": "No meetings yet",
+    "micFailed": "Could not access the microphone: {{message}}",
+    "statusActive": "active",
+    "statusReport": "with report",
+    "statusStopped": "stopped"
+  }
+}

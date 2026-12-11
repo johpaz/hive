@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 /**
  * Cámara de la sesión de voz: le da vista a BIA.
  *
@@ -81,13 +82,13 @@ export function describeCameraError(error: unknown): string {
   switch (name) {
     case "NotAllowedError":
     case "SecurityError":
-      return "Permiso de cámara denegado. Habilítalo para este sitio y vuelve a intentar.";
+      return i18n.t("msgs:camera.denied");
     case "NotFoundError":
     case "OverconstrainedError":
-      return "No se encontró ninguna cámara conectada.";
+      return i18n.t("msgs:camera.notFound");
     case "NotReadableError":
-      return "Otra aplicación está usando la cámara.";
+      return i18n.t("msgs:camera.busy");
     default:
-      return `No se pudo acceder a la cámara: ${(error as Error)?.message ?? "error desconocido"}`;
+      return i18n.t("msgs:camera.failed", { message: (error as Error)?.message ?? i18n.t("chat:input.unknownError") });
   }
 }

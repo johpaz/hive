@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Check, ChevronDown, ChevronRight, ExternalLink, Loader2, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -5,18 +6,8 @@ import type { ConfirmMode, Connector } from "@/stores/connectorsStore";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CONNECTOR_ICONS } from "./connector-icons";
 
-const STATUS_LABEL: Record<Connector["status"], string> = {
-  connected: "Conectado",
-  needs_auth: "Requiere autorización",
-  error: "Error",
-  disconnected: "Sin conectar",
-};
-
-const CONFIRM_LABEL: Record<ConfirmMode, string> = {
-  writes: "Confirmar solo acciones que modifican",
-  always: "Confirmar todas las acciones",
-  never: "No pedir confirmación",
-};
+// Textos en connectors.json → «status.*» y «confirm.*».
+const CONFIRM_MODES: ConfirmMode[] = ["writes", "always", "never"];
 
 interface Props {
   connector: Connector;
@@ -31,6 +22,7 @@ interface Props {
 }
 
 export function ConnectorCard({ connector, busy, locked, onConnect, onCancel, onDisconnect, onConfirmMode }: Props) {
+  const { t } = useTranslation("connectors");
   const [showTools, setShowTools] = useState(false);
   const native = connector.kind === "nativo";
   const connected = connector.status === "connected";
@@ -63,7 +55,7 @@ export function ConnectorCard({ connector, busy, locked, onConnect, onCancel, on
                 }
               >
                 {connected && <Check className="h-3 w-3" />}
-                {STATUS_LABEL[connector.status]}
+                {t(`status.${connector.status}`)}
               </span>
             </div>
             <p className="mt-1 text-xs text-white/50">{connector.description}</p>
@@ -82,28 +74,28 @@ export function ConnectorCard({ connector, busy, locked, onConnect, onCancel, on
               aria-expanded={showTools}
             >
               {showTools ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-              {connector.toolsCount} {connector.toolsCount === 1 ? "herramienta" : "herramientas"}
+              {t("tools.count", { count: connector.toolsCount })}
             </button>
             {showTools && (
               <ul className="max-h-40 space-y-1 overflow-auto rounded-md bg-black/20 p-2 text-xs">
-                {connector.tools.map((t) => (
-                  <li key={t.name} className="flex items-baseline justify-between gap-2">
-                    <span className="font-mono text-white/80">{t.name}</span>
-                    <span className="shrink-0 text-[10px] text-white/40">{t.readOnly ? "solo lectura" : "modifica"}</span>
+                {connector.tools.map((tool) => (
+                  <li key={tool.name} className="flex items-baseline justify-between gap-2">
+                    <span className="font-mono text-white/80">{tool.name}</span>
+                    <span className="shrink-0 text-[10px] text-white/40">{tool.readOnly ? t("tools.readOnly") : t("tools.modifies")}</span>
                   </li>
                 ))}
               </ul>
             )}
             <label className="flex items-center gap-2 text-xs text-white/60">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-              <span className="sr-only">Confirmación de acciones</span>
+              <span className="sr-only">{t("confirm.label")}</span>
               <Select value={connector.confirmMode} onValueChange={(m) => onConfirmMode(connector.id, m as ConfirmMode)}>
-                <SelectTrigger aria-label="Confirmación de acciones" className="h-8 w-full border-white/10 bg-white/5 px-2 text-xs text-white">
+                <SelectTrigger aria-label={t("confirm.label")} className="h-8 w-full border-white/10 bg-white/5 px-2 text-xs text-white">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Object.keys(CONFIRM_LABEL) as ConfirmMode[]).map((m) => (
-                    <SelectItem key={m} value={m} className="text-xs">{CONFIRM_LABEL[m]}</SelectItem>
+                  {CONFIRM_MODES.map((m) => (
+                    <SelectItem key={m} value={m} className="text-xs">{t(`confirm.modes.${m}`)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -114,10 +106,10 @@ export function ConnectorCard({ connector, busy, locked, onConnect, onCancel, on
         <div className="flex flex-wrap items-center gap-2">
           {native ? (
             connector.available === false ? (
-              <span className="text-xs text-white/40">Google no está configurado en este servidor.</span>
+              <span className="text-xs text-white/40">{t("native.notConfigured")}</span>
             ) : (
               <Link to="/settings/perfil" className="hive-btn hive-btn--ghost">
-                {connected ? "Administrar en Perfil" : "Conectar en Perfil"}
+                {connected ? t("native.manage") : t("native.connect")}
                 <ExternalLink className="ml-1 h-3.5 w-3.5" />
               </Link>
             )
@@ -125,15 +117,15 @@ export function ConnectorCard({ connector, busy, locked, onConnect, onCancel, on
             <>
               <span className="inline-flex items-center gap-2 text-xs text-white/60" role="status">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                {connected ? "Procesando…" : "Esperando la autorización…"}
+                {connected ? t("busy.processing") : t("busy.waiting")}
               </span>
               {!connected && (
-                <button type="button" className="hive-btn hive-btn--ghost" onClick={onCancel}>Cancelar</button>
+                <button type="button" className="hive-btn hive-btn--ghost" onClick={onCancel}>{t("disconnect.cancel")}</button>
               )}
             </>
           ) : connected ? (
             <button type="button" className="hive-btn hive-btn--ghost" onClick={() => onDisconnect(connector.id)}>
-              Desconectar
+              {t("disconnect.confirm")}
             </button>
           ) : (
             <button
@@ -142,12 +134,12 @@ export function ConnectorCard({ connector, busy, locked, onConnect, onCancel, on
               disabled={locked}
               onClick={() => onConnect(connector.id)}
             >
-              {needsAuth ? "Reconectar" : "Conectar"}
+              {needsAuth ? t("actions.reconnect") : t("actions.connect")}
             </button>
           )}
           {connector.homepage && (
             <a href={connector.homepage} target="_blank" rel="noreferrer noopener" className="text-xs text-white/40 hover:text-white/70">
-              Más información
+              {t("moreInfo")}
             </a>
           )}
         </div>

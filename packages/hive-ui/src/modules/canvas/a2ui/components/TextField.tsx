@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { useState } from "react";
 import type { ComponentDef } from "@/types/a2ui";
 import type { RenderCtx } from "../A2UIRenderer";
@@ -23,7 +24,7 @@ export function A2UITextField({ def, ctx }: { def: ComponentDef; ctx: RenderCtx 
     if (def.checks) return runChecks(def.checks, ctx.dataModel, ctx.scopeData);
     if (def.validationRegexp && localValue) {
       const ok = new RegExp(def.validationRegexp as string).test(localValue as string);
-      return ok ? { valid: true, errors: [] } : { valid: false, errors: [{ message: "Formato inválido" }] };
+      return ok ? { valid: true, errors: [] } : { valid: false, errors: [{ message: i18n.t("msgs:form.invalidFormat") }] };
     }
     return { valid: true, errors: [] };
   })();

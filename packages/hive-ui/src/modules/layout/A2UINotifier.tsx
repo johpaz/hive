@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "@/components/ui/sonner";
@@ -12,11 +13,11 @@ export function A2UINotifier() {
 
   useEffect(() => {
     if (unseenA2UICount > prevCount.current && location.pathname !== "/a2ui") {
-      toast("Nuevo panel interactivo disponible", {
-        description: "El agente generó contenido para revisar.",
+      toast(i18n.t("msgs:notifier.newInteractivePanelAvailable"), {
+        description: i18n.t("msgs:notifier.theAgentGeneratedContent"),
         icon: <Layers className="h-4 w-4" />,
         action: {
-          label: "Ver panel",
+          label: i18n.t("msgs:notifier.viewPanel"),
           onClick: () => navigate("/a2ui"),
         },
       });

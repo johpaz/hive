@@ -1,3 +1,5 @@
+import i18n from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { Check, Copy, Loader2, Mail } from "lucide-react";
 import { apiClient } from "@/lib/api";
@@ -24,28 +26,18 @@ const SERVICE_LABEL: Record<string, string> = {
   drive: "Drive",
 };
 
-const SERVICE_HINT: Record<string, string> = {
-  gmail: "buscar, leer, responder y enviar correos",
-  calendar: "ver y crear eventos, revisar disponibilidad",
-  drive: "buscar, leer y subir archivos",
-};
+// Textos en settings.json → «google.hint» y «google.errors».
+const serviceHint = (service: string) => i18n.t(`settings:google.hint.${service}`, { defaultValue: "" });
 
-const ERRORS: Record<string, string> = {
-  denied: "Cancelaste la autorización en Google.",
-  invalid_state: "La solicitud caducó. Inténtalo de nuevo.",
-  exchange_failed: "Google rechazó la autorización. Inténtalo de nuevo.",
-  unverified_email: "La cuenta de Google no tiene el correo verificado.",
-  other_account: "Ya hay otra cuenta de Google vinculada a este Hive.",
-  no_user: "Primero completa tu perfil.",
-  not_configured: "Google no está configurado en este servidor.",
-  expired: "La solicitud caducó. Inténtalo de nuevo.",
-};
+const errorText = (code: string) =>
+  i18n.t(`settings:google.errors.${code}`, { defaultValue: i18n.t("settings:google.errors.generic") });
 
 /**
  * Aquí se conecta la cuenta de Google y se activan los agentes de Gmail, Calendar y Drive
  * que el usuario autorice. No es un inicio de sesión: no cambia cómo se entra a Hive.
  */
 export function GoogleConnectionPanel() {
+  const { t } = useTranslation("settings");
   const [status, setStatus] = useState<GoogleStatus | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -66,8 +58,8 @@ export function GoogleConnectionPanel() {
     void load();
     const params = new URLSearchParams(window.location.search);
     const err = params.get("google_error");
-    if (err) void swal.fire({ icon: "error", title: "Google", text: ERRORS[err] ?? "No se pudo conectar con Google." });
-    else if (params.get("google") === "connected") void swal.fire({ icon: "success", title: "Google conectado", text: "Tus agentes de Google ya están activos.", timer: 2500, showConfirmButton: false });
+    if (err) void swal.fire({ icon: "error", title: "Google", text: errorText(err) });
+    else if (params.get("google") === "connected") void swal.fire({ icon: "success", title: i18n.t("settings:google.connectedTitle"), text: i18n.t("settings:google.connectedBody"), timer: 2500, showConfirmButton: false });
     if (err || params.get("google")) {
       params.delete("google_error");
       params.delete("google");
@@ -87,11 +79,11 @@ export function GoogleConnectionPanel() {
       try {
         await connectGoogleExternal(selected, ctrl.signal);
         await load();
-        void swal.fire({ icon: "success", title: "Google conectado", text: "Tus agentes de Google ya están activos.", timer: 2500, showConfirmButton: false });
+        void swal.fire({ icon: "success", title: i18n.t("settings:google.connectedTitle"), text: i18n.t("settings:google.connectedBody"), timer: 2500, showConfirmButton: false });
       } catch (err) {
         if (!(err instanceof GoogleFlowCancelled)) {
           const code = (err as { code?: string }).code ?? "";
-          void swal.fire({ icon: "error", title: "Google", text: ERRORS[code] ?? "No se pudo conectar con Google." });
+          void swal.fire({ icon: "error", title: "Google", text: errorText(code) });
         }
       } finally {
         setWaiting(null);
@@ -109,9 +101,9 @@ export function GoogleConnectionPanel() {
 
   async function disconnect() {
     const ok = await swal.fire({
-      icon: "warning", title: "¿Desconectar Google?", showCancelButton: true,
-      text: "Se desactivarán tus agentes de Gmail, Calendar y Drive y Hive dejará de acceder a tu cuenta.",
-      confirmButtonText: "Desconectar", cancelButtonText: "Cancelar",
+      icon: "warning", title: t("google.disconnectTitle"), showCancelButton: true,
+      text: t("google.disconnectBody"),
+      confirmButtonText: t("google.disconnect"), cancelButtonText: t("common:actions.cancel"),
     });
     if (!ok.isConfirmed) return;
     setBusy(true);
@@ -149,11 +141,11 @@ export function GoogleConnectionPanel() {
           <Mail className="h-4 w-4" />
         </div>
         <div className="min-w-0">
-          <p className="text-xs font-bold text-white">Cuenta de Google</p>
+          <p className="text-xs font-bold text-white">{t("google.account")}</p>
           <p className="mt-0.5 text-[11px]" style={{ color: "hsl(var(--hive-text-muted))" }}>
             {status.connected
-              ? `Conectada${status.email ? ` · ${status.email}` : ""}`
-              : "Conecta tu cuenta para activar los agentes de Google. Sin conectar, permanecen inactivos."}
+              ? t("google.connected", { email: status.email ? ` · ${status.email}` : "" })
+              : t("google.connectPrompt")}
           </p>
         </div>
       </div>
@@ -167,7 +159,7 @@ export function GoogleConnectionPanel() {
               <input type="checkbox" className="mt-0.5" checked={selected.includes(s)} onChange={() => toggle(s)} disabled={busy} />
               <span className="min-w-0 flex-1 text-[11px] text-white">
                 <span className="font-bold">{SERVICE_LABEL[s] ?? s}</span>
-                <span className="text-white/45"> — {SERVICE_HINT[s] ?? ""}</span>
+                <span className="text-white/45"> — {serviceHint(s)}</span>
               </span>
               <span
                 className={`flex-shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
@@ -184,28 +176,28 @@ export function GoogleConnectionPanel() {
       <div className="flex flex-wrap items-center justify-end gap-2">
         {waiting && (
           <button type="button" onClick={() => waiting.abort()} className="h-9 rounded-lg px-3 text-[11px] text-white/70 underline">
-            Cancelar
+            {t("common:actions.cancel")}
           </button>
         )}
         {status.connected && (
           <button type="button" onClick={() => void disconnect()} disabled={busy}
             className="h-9 rounded-lg px-3 text-[11px] font-bold text-red-300 disabled:opacity-45"
             style={{ border: "1px solid hsl(0 70% 50% / 0.3)" }}>
-            Desconectar
+            {t("google.disconnect")}
           </button>
         )}
         <button type="button" onClick={() => void connect()} disabled={busy || selected.length === 0}
           className="flex h-9 items-center gap-1.5 rounded-lg px-3 text-[11px] font-bold disabled:opacity-45"
           style={{ background: "hsl(var(--hive-amber) / 0.12)", border: "1px solid hsl(var(--hive-amber) / 0.3)", color: "hsl(var(--hive-amber))" }}>
           {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          {waiting ? "Esperando a Google en tu navegador…" : status.connected ? "Cambiar permisos" : "Conectar con Google"}
+          {waiting ? t("google.waiting") : status.connected ? t("google.changePerms") : t("google.connect")}
         </button>
       </div>
 
       {status.redirectUri && (
         <div className="border-t border-white/5 pt-2 text-[10px] text-white/35">
           <p>
-            ¿Google muestra «redirect_uri_mismatch»? Registra esta URI en las «URI de redirección autorizadas» de tu cliente OAuth:
+            {t("google.redirectHelp")}
           </p>
           <button type="button" onClick={() => void copyUri()} className="mt-1 flex max-w-full items-center gap-1.5 rounded bg-black/30 px-2 py-1 text-left font-mono text-[10px] text-white/70 hover:text-white">
             <span className="truncate">{status.redirectUri}</span>

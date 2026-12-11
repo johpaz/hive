@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useEffect } from "react";
 import { swal } from "@/lib/swal";
 import { apiClient } from "@/lib/api";
@@ -31,6 +32,7 @@ const TONE_OPTIONS = [
 ];
 
 export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreateFormProps) {
+  const { t } = useTranslation("agents");
   const { createAgent, updateAgent, isLoading, error } = useAgents();
   const { activeProviders } = useProviders();
 
@@ -107,14 +109,14 @@ export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreat
       await apiClient("/api/workspace/create", {
         method: "POST",
         body: { path: formData.workspace },
-        showLoader: "Creando directorio...",
-        showSuccess: "Directorio creado exitosamente",
+        showLoader: t("form.creatingDir"),
+        showSuccess: t("form.dirCreated"),
       });
 
       // Re-validar después de crear
       await validateWorkspace(formData.workspace);
     } catch (err) {
-      swal.fire("Error", (err as Error).message, "error");
+      swal.fire(t("form.errorTitle"), (err as Error).message, "error");
     }
   };
 
@@ -126,14 +128,14 @@ export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreat
         method: "GET",
       });
     } catch (err) {
-      swal.fire("Error", (err as Error).message, "error");
+      swal.fire(t("form.errorTitle"), (err as Error).message, "error");
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.provider_id || !formData.model_id) {
-      swal.fire("Incompleto", "Por favor selecciona un proveedor y modelo", "warning");
+      swal.fire(t("form.incompleteTitle"), t("form.incompleteBody"), "warning");
       return;
     }
     try {
@@ -163,12 +165,12 @@ export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreat
             </div>
             <div>
               <CardTitle className="text-xl font-bold text-white/90">
-                {isEdit ? "Configurar Nodo" : "Desplegar Nuevo Nodo"}
+                {isEdit ? t("form.editTitle") : t("form.createTitle")}
               </CardTitle>
               <CardDescription className="text-white/40">
                 {isEdit
-                  ? "Ajusta los parámetros de tu agente inteligente."
-                  : "Crea una nueva entidad inteligente para tu colmena."}
+                  ? t("form.editSubtitle")
+                  : t("form.createSubtitle")}
               </CardDescription>
             </div>
           </div>
@@ -185,10 +187,10 @@ export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreat
           {/* Main Info */}
           <div className="grid gap-6">
             <div className="space-y-2">
-              <Label htmlFor="name" className="hive-label--field">Nombre del Agente</Label>
+              <Label htmlFor="name" className="hive-label--field">{t("form.name")}</Label>
               <Input
                 id="name"
-                placeholder="Ej: Analista de Mercado"
+                placeholder={t("form.namePlaceholder")}
                 className="hive-input"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -198,10 +200,10 @@ export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreat
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="description" className="hive-label--field">Descripción / Rol</Label>
+              <Label htmlFor="description" className="hive-label--field">{t("form.role")}</Label>
               <Textarea
                 id="description"
-                placeholder="Describe qué hace este agente y cuáles son sus objetivos..."
+                placeholder={t("form.rolePlaceholder")}
                 className="hive-textarea"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -216,26 +218,26 @@ export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreat
               <Dialog>
                 <DialogTrigger asChild>
                   <Button type="button" variant="outline" size="sm" className="h-7 px-3 text-xs bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border-blue-500/30 transition-colors">
-                    Modifica acá el System Prompt
+                    {t("form.editPromptHint")}
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-3xl bg-[#0a0a0c] border-white/10 text-white shadow-2xl [&>button]:text-white/50 hover:[&>button]:text-white">
                   <DialogHeader>
-                    <DialogTitle className="text-xl">Editar System Prompt</DialogTitle>
-                    <DialogDescription className="text-sm text-white/50">El prompt base de comportamiento del agente. Se recomienda formato Markdown.</DialogDescription>
+                    <DialogTitle className="text-xl">{t("form.editPrompt")}</DialogTitle>
+                    <DialogDescription className="text-sm text-white/50">{t("form.promptHelp")}</DialogDescription>
                   </DialogHeader>
                   <div className="py-2">
                     <Textarea
                       value={formData.systemPrompt || ""}
                       onChange={(e) => setFormData({ ...formData, systemPrompt: e.target.value })}
                       className="min-h-[400px] font-mono text-sm bg-black/40 border-white/10 text-white/90 focus-visible:ring-blue-500/50 resize-y"
-                      placeholder="Escribe el system prompt detallado aquí..."
+                      placeholder={t("form.promptPlaceholder")}
                       disabled={isLoading}
                     />
                   </div>
                   <DialogFooter>
                     <DialogClose asChild>
-                      <Button type="button" className="bg-blue-600 hover:bg-blue-500 text-white shadow-[0_0_15px_rgba(37,99,235,0.3)]">Guardar Cambios</Button>
+                      <Button type="button" className="bg-blue-600 hover:bg-blue-500 text-white shadow-[0_0_15px_rgba(37,99,235,0.3)]">{t("form.saveChanges")}</Button>
                     </DialogClose>
                   </DialogFooter>
                 </DialogContent>
@@ -246,7 +248,7 @@ export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreat
                 "{formData.systemPrompt}"
               </p>
             ) : (
-              <p className="text-xs text-white/30 italic">Sin system prompt configurado...</p>
+              <p className="text-xs text-white/30 italic">{t("form.noPrompt")}</p>
             )}
           </div>
 
@@ -258,12 +260,12 @@ export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreat
             </div>
             <div className="space-y-2">
               <Label htmlFor="workspace" className="hive-label--field">
-                Directorio de Trabajo del Agente
+                {t("form.workDir")}
               </Label>
               <div className="flex gap-2">
                 <Input
                   id="workspace"
-                  placeholder="Ej: /home/user/proyectos, D:\Work, /Volumes/USB"
+                  placeholder={t("form.workDirPlaceholder")}
                   className="hive-input flex-1 font-mono text-sm"
                   value={formData.workspace}
                   onChange={(e) => {
@@ -279,15 +281,14 @@ export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreat
                     size="icon"
                     onClick={handleOpenWorkspace}
                     className="shrink-0 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"
-                    title="Abrir en el explorador"
+                    title={t("form.openExplorer")}
                   >
                     <ExternalLink className="h-4 w-4" />
                   </Button>
                 )}
               </div>
               <p className="text-xs text-white/40 leading-relaxed">
-                Directorio donde el agente creará archivos, carpetas y ejecutará comandos. 
-                Puede ser cualquier ubicación en tu sistema (disco duro, USB, red, etc.).
+                {t("form.workDirHelp")}
               </p>
 
               {/* Validation Status */}
@@ -302,25 +303,25 @@ export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreat
                   {workspaceValidation.isValidating && (
                     <>
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      <span>Validando directorio...</span>
+                      <span>{t("form.validating")}</span>
                     </>
                   )}
                   {!workspaceValidation.isValidating && workspaceValidation.exists && workspaceValidation.accessible && (
                     <>
                       <Check className="h-3.5 w-3.5" />
-                      <span>{workspaceValidation.message || "Directorio válido y accesible"}</span>
+                      <span>{workspaceValidation.message || t("form.dirValid")}</span>
                     </>
                   )}
                   {!workspaceValidation.isValidating && workspaceValidation.exists && !workspaceValidation.accessible && (
                     <>
                       <AlertCircle className="h-3.5 w-3.5" />
-                      <span>{workspaceValidation.message || "El directorio existe pero no tiene permisos de lectura/escritura"}</span>
+                      <span>{workspaceValidation.message || t("form.dirNoPerms")}</span>
                     </>
                   )}
                   {!workspaceValidation.isValidating && !workspaceValidation.exists && (
                     <>
                       <FolderOpen className="h-3.5 w-3.5" />
-                      <span>{workspaceValidation.message || "El directorio no existe"}</span>
+                      <span>{workspaceValidation.message || t("form.dirMissing")}</span>
                       {!workspaceValidation.error && (
                         <Button
                           type="button"
@@ -329,7 +330,7 @@ export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreat
                           onClick={handleCreateWorkspace}
                           className="ml-auto h-6 px-2 text-xs bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border-purple-500/30"
                         >
-                          Crear directorio
+                          {t("form.createDir")}
                         </Button>
                       )}
                     </>
@@ -345,7 +346,7 @@ export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreat
           <div className="space-y-4">
             <div className="flex items-center gap-2 mb-2">
               <Cpu className="h-4 w-4 text-blue-400" />
-              <h3 className="hive-title-section">Motor de Inteligencia</h3>
+              <h3 className="hive-title-section">{t("form.engine")}</h3>
             </div>
             <ModelSelector
               selectedProviderId={formData.provider_id || undefined}
@@ -362,14 +363,14 @@ export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreat
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Tone Selection */}
             <div className="space-y-2">
-              <Label htmlFor="tone" className="hive-label--field">Tono de Voz</Label>
+              <Label htmlFor="tone" className="hive-label--field">{t("form.tone")}</Label>
               <Select
                 value={formData.tone}
                 onValueChange={(tone) => setFormData({ ...formData, tone })}
                 disabled={isLoading}
               >
                 <SelectTrigger className="hive-select-trigger">
-                  <SelectValue placeholder="Selecciona un tono" />
+                  <SelectValue placeholder={t("form.tonePlaceholder")} />
                 </SelectTrigger>
                 <SelectContent className="hive-select-content">
                   {TONE_OPTIONS.map((option) => (
@@ -386,7 +387,7 @@ export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreat
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Shield className="h-3.5 w-3.5 text-purple-400" />
-                  <Label htmlFor="role" className="text-xs font-medium text-white/70">Rol</Label>
+                  <Label htmlFor="role" className="text-xs font-medium text-white/70">{t("form.roleLabel")}</Label>
                 </div>
                 <Select
                   value={formData.role}
@@ -397,7 +398,7 @@ export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreat
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-zinc-900 border-white/10">
-                    <SelectItem value="coordinator">Coordinador</SelectItem>
+                    <SelectItem value="coordinator">{t("form.coordinator")}</SelectItem>
                     <SelectItem value="worker">Worker</SelectItem>
                   </SelectContent>
                 </Select>
@@ -405,7 +406,7 @@ export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreat
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className={`h-2 w-2 rounded-full ${formData.enabled ? "bg-blue-400" : "bg-zinc-600"}`} />
-                  <Label htmlFor="enabled" className="text-xs font-medium text-white/70">Habilitado</Label>
+                  <Label htmlFor="enabled" className="text-xs font-medium text-white/70">{t("form.enabled")}</Label>
                 </div>
                 <Switch
                   id="enabled"
@@ -428,7 +429,7 @@ export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreat
                 disabled={isLoading}
                 className="hive-btn--form-cancel"
               >
-                Cancelar
+                {t("form.cancel")}
               </Button>
             )}
             <Button
@@ -439,7 +440,7 @@ export function AgentCreateForm({ initialData, onSuccess, onCancel }: AgentCreat
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Procesando...
+                  {t("form.processing")}
                 </>
               ) : (
                 <>{isEdit ? "Actualizar Agente" : "Desplegar Agente"}</>

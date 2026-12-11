@@ -33,6 +33,7 @@ import { DesktopZoom } from "@/components/DesktopZoom";
 import { useEffect, useState, type ReactNode } from "react";
 import { BeeLoader } from "@/components/ui/bee-loader";
 import { getApiBaseUrl } from "@/lib/gateway-url";
+import { useSyncLanguageWithProfile } from "@/i18n/useLanguage";
 
 
 const queryClient = new QueryClient();
@@ -55,6 +56,7 @@ function AuthGuard({ children }: { children: ReactNode }) {
 }
 
 const AppContent = () => {
+  useSyncLanguageWithProfile();
   const fetchUser = useUserStore(s => s.fetchUser);
   const navigate = useNavigate();
   const location = useLocation();

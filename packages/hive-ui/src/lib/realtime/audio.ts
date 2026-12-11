@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 /**
  * Captura y reproducción de audio para el modo de voz en tiempo real.
  *
@@ -465,13 +466,13 @@ export function describeMicError(error: unknown): string {
   switch (name) {
     case "NotAllowedError":
     case "SecurityError":
-      return "Permiso de micrófono denegado. Habilítalo para este sitio y vuelve a intentar.";
+      return i18n.t("chat:input.micDenied");
     case "NotFoundError":
     case "OverconstrainedError":
-      return "No se encontró ningún micrófono conectado.";
+      return i18n.t("chat:input.micNotFound");
     case "NotReadableError":
-      return "Otra aplicación está usando el micrófono.";
+      return i18n.t("chat:input.micBusy");
     default:
-      return `No se pudo acceder al micrófono: ${(error as Error)?.message ?? "error desconocido"}`;
+      return i18n.t("chat:input.micFailed", { message: (error as Error)?.message ?? i18n.t("chat:input.unknownError") });
   }
 }

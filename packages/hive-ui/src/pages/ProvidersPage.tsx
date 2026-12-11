@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Plus, Eye, Mic, Server, BookOpen, type LucideProps } from "lucide-react";
 import { ProviderList } from "@/modules/providers";
 import { NewProviderForm } from "@/modules/providers/NewProviderForm";
@@ -18,6 +19,7 @@ const ServerIcon = Server as React.ComponentType<LucideProps>;
 const BookIcon = BookOpen as React.ComponentType<LucideProps>;
 
 export function ProvidersPage() {
+  const { t } = useTranslation("providers");
   const { providers, createProvider } = useProviders();
   const { models } = useModels();
   const [open, setOpen] = useState(false);
@@ -63,33 +65,33 @@ export function ProvidersPage() {
         <div>
           <div className="flex items-center gap-3 mb-2">
             <div className="hive-page-header__dot" />
-            <span className="hive-page-header__label">INFRAESTRUCTURA</span>
+            <span className="hive-page-header__label">{t("eyebrow")}</span>
           </div>
-          <h2 className="hive-title-page">Providers de IA<span className="hive-title-page__accent">.</span></h2>
+          <h2 className="hive-title-page">{t("title")}<span className="hive-title-page__accent">.</span></h2>
         </div>
         <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() => setGuideOpen(true)}
           className="hive-btn hive-btn--ghost"
-          title="Cómo configurar providers, cuáles son gratis, cómo agregar modelos"
+          title={t("guideTitle")}
         >
           <BookIcon className="mr-1 h-4 w-4" />
-          Guía
+          {t("guide")}
         </button>
         <Dialog open={open} onOpenChange={(val) => { setOpen(val); }}>
           <DialogTrigger asChild>
             <button className="hive-btn hive-btn--primary">
               <PlusIcon className="mr-1 h-4 w-4" />
-              Añadir Provider
+              {t("add")}
             </button>
           </DialogTrigger>
           <DialogContent className="max-w-md">
             <DialogHeader className="p-6 border-b border-white/5 bg-white/5 relative overflow-hidden">
               <div className="hive-glow-blob hive-glow-blob--blue -top-10 -right-10 h-32 w-32 opacity-20" />
-              <DialogTitle className="text-xl font-black text-white uppercase tracking-tighter">Añadir Provider</DialogTitle>
+              <DialogTitle className="text-xl font-black text-white uppercase tracking-tighter">{t("add")}</DialogTitle>
               <DialogDescription className="text-xs text-white/40 font-medium mt-1">
-                Crea un nuevo provider de IA para tu infraestructura.
+                {t("addBody")}
               </DialogDescription>
             </DialogHeader>
             <div className="p-6">
@@ -114,15 +116,15 @@ export function ProvidersPage() {
         <TabsList className="w-full grid grid-cols-3 h-10">
           <TabsTrigger value="providers" className="gap-1.5 text-xs">
             <ServerIcon className="h-3.5 w-3.5" />
-            Providers
+            {t("tabs.providers")}
           </TabsTrigger>
           <TabsTrigger value="vision" className="gap-1.5 text-xs">
             <EyeIcon className="h-3.5 w-3.5" />
-            Imagen
+            {t("tabs.image")}
           </TabsTrigger>
           <TabsTrigger value="voice" className="gap-1.5 text-xs">
             <MicIcon className="h-3.5 w-3.5" />
-            Voz
+            {t("tabs.voice")}
           </TabsTrigger>
         </TabsList>
 

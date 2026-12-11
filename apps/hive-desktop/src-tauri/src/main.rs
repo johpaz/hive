@@ -432,6 +432,25 @@ async fn resume_gateway(app: AppHandle, state: State<'_, GatewayState>) -> Resul
     wait_for_gateway(state.port).await
 }
 
+/// ¿Corre dentro de un paquete MSIX? `GetCurrentPackageFullName` devuelve
+/// `APPMODEL_ERROR_NO_PACKAGE` (15700) cuando el proceso no tiene identidad de paquete.
+#[cfg(windows)]
+fn is_msix_packaged() -> bool {
+    extern "system" {
+        fn GetCurrentPackageFullName(length: *mut u32, name: *mut u16) -> i32;
+    }
+    const APPMODEL_ERROR_NO_PACKAGE: i32 = 15700;
+    let mut length: u32 = 0;
+    // SAFETY: con length = 0 y buffer nulo solo consulta el tamaño necesario.
+    let code = unsafe { GetCurrentPackageFullName(&mut length, std::ptr::null_mut()) };
+    code != APPMODEL_ERROR_NO_PACKAGE
+}
+
+#[cfg(not(windows))]
+fn is_msix_packaged() -> bool {
+    false
+}
+
 /// ¿Puede esta instalación reemplazarse a sí misma?
 ///
 /// Windows (NSIS/MSI) y macOS (bundle `app`) sí: el updater descarga el
@@ -448,6 +467,11 @@ async fn resume_gateway(app: AppHandle, state: State<'_, GatewayState>) -> Resul
 /// que no y la UI manda al instalador correcto. Cuando el AppImage vuelva a
 /// `bundles` en release.yml, esto puede simplificarse: sirve para todo Linux.
 fn self_update_supported() -> bool {
+    // Empaquetada como MSIX (Microsoft Store), la Store actualiza la app y un
+    // instalador NSIS/MSI descargado por el updater no puede tocar el paquete.
+    if is_msix_packaged() {
+        return false;
+    }
     if !cfg!(target_os = "linux") {
         return true;
     }
@@ -1014,10 +1038,22 @@ fn create_window(app: &AppHandle, port: u16) -> Result<(), String> {
     Ok(())
 }
 
+/// Idioma del sistema: inglés si LANG/LC_ALL/LANGUAGE empiezan por "en"; en Windows
+/// y macOS (sin esas variables) se usa español, igual que el resto de la app.
+fn system_is_english() -> bool {
+    ["LC_ALL", "LC_MESSAGES", "LANGUAGE", "LANG"]
+        .iter()
+        .filter_map(|k| std::env::var(k).ok())
+        .find(|v| !v.is_empty())
+        .map(|v| v.to_lowercase().starts_with("en"))
+        .unwrap_or(false)
+}
+
 fn create_tray(app: &AppHandle) -> Result<(), String> {
-    let show = MenuItem::with_id(app, "show", "Mostrar Hive", true, None::<&str>)
+    let (show_label, quit_label) = if system_is_english() { ("Show Hive", "Quit") } else { ("Mostrar Hive", "Salir") };
+    let show = MenuItem::with_id(app, "show", show_label, true, None::<&str>)
         .map_err(|error| error.to_string())?;
-    let quit = MenuItem::with_id(app, "quit", "Salir", true, None::<&str>)
+    let quit = MenuItem::with_id(app, "quit", quit_label, true, None::<&str>)
         .map_err(|error| error.to_string())?;
     let menu = Menu::with_items(app, &[&show, &quit]).map_err(|error| error.to_string())?;
 

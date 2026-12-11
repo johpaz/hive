@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { EthicsTemplateGallery } from "@/modules/agent-config/ethics/EthicsTemplateGallery";
@@ -73,6 +74,7 @@ function PanelContent({ panel }: { panel: PanelId }) {
 export const VALID_PANELS: PanelId[] = ["etica", "herramientas", "mcp", "skills", "perfil", "notas", "cron-jobs", "pantalla"];
 
 export function SettingsPage({ forcePanel }: { forcePanel?: PanelId }) {
+  const { t } = useTranslation("settings");
   const { panel } = useParams<{ panel: string }>();
   const { fetchSkills } = useSkills();
   const { fetchTools } = useTools();
@@ -89,50 +91,9 @@ export function SettingsPage({ forcePanel }: { forcePanel?: PanelId }) {
     ? (requestedPanel as PanelId)
     : "herramientas");
 
-  const panelTitles: Record<PanelId, { title: string; subtitle: string; eyebrow: string }> = {
-    etica: {
-      eyebrow: "PROTOCOLOS DE CONDUCTA",
-      title: "Ética & Alineación",
-      subtitle: "Configura los límites morales y el comportamiento base de tus agentes."
-    },
-    herramientas: {
-      eyebrow: "CAPACIDADES DINÁMICAS",
-      title: "Gestión de Herramientas",
-      subtitle: "Habilita y configura las funciones que tus agentes pueden ejecutar."
-    },
-    mcp: {
-      eyebrow: "CONECTIVIDAD EXTERNA",
-      title: "Servidores MCP",
-      subtitle: "Conecta Hive con fuentes de datos externas y herramientas de terceros."
-    },
-    skills: {
-      eyebrow: "HABILIDADES ESPECIALIZADAS",
-      title: "Galería de Skills",
-      subtitle: "Nodos cognitivos preconfigurados para tareas específicas de alto nivel."
-    },
-    perfil: {
-      eyebrow: "IDENTIDAD DEL OPERADOR",
-      title: "Perfil de Usuario",
-      subtitle: "Gestiona tu información personal y preferencias de la interfaz."
-    },
-    notas: {
-      eyebrow: "MEMORIA OPERATIVA",
-      title: "Notas del Sistema",
-      subtitle: "Registro de información persistente y recordatorios del enjambre."
-    },
-    "cron-jobs": {
-      eyebrow: "AUTOMATIZACIÓN TEMPORAL",
-      title: "Tareas Programadas",
-      subtitle: "Gestión de ejecuciones recurrentes y disparadores cron."
-    },
-    pantalla: {
-      eyebrow: "APARIENCIA Y SONIDO",
-      title: "Pantalla & Audio",
-      subtitle: "Ajusta el tamaño de la vista y elige por dónde se oye la voz en vivo."
-    }
-};
-
-  const { title, subtitle, eyebrow } = panelTitles[activePanel];
+  const eyebrow = t(`panels.${activePanel}.eyebrow`);
+  const title = t(`panels.${activePanel}.title`);
+  const subtitle = t(`panels.${activePanel}.subtitle`);
   const titleParts = splitPanelTitle(title);
 
   return (

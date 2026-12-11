@@ -1,0 +1,45 @@
+{
+  "app": {
+    "name": "Hive"
+  },
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "delete": "Delete",
+    "edit": "Edit",
+    "retry": "Retry",
+    "back": "Back",
+    "next": "Next",
+    "confirm": "Confirm"
+  },
+  "api": {
+    "add": "Add",
+    "httpClientToTest": "HTTP client to test REST endpoints directly from Hive.",
+    "sentAsARaw": "Sent as a raw string. For JSON, make sure it is valid.",
+    "response": "RESPONSE",
+    "copy": "Copy",
+    "noHeadersAvailable": "No headers available",
+    "history": "HISTORY",
+    "noRequestsInThe": "No requests in the history",
+    "clearHistory": "Clear history"
+  },
+  "media": {
+    "couldNotLoadThe": "Could not load the image.",
+    "loadingImage": "Loading image",
+    "couldNotLoadThe2": "Could not load the video.",
+    "loadingVideo": "Loading video"
+  },
+  "panel": {
+    "resultsAndFormsCreated": "Results and forms created by agents will appear here.",
+    "youHaveNotSaved": "You have not saved any panel yet. Use the save button in a panel header.",
+    "deleteSavedPanel": "Delete saved panel",
+    "interactivePanelNoSurfaces": "Interactive panel · no surfaces"
+  },
+  "notes": {
+    "notes": "Notes",
+    "agentScratchpad": "Agent scratchpad",
+    "noSavedNotes": "No saved notes",
+    "theAgentWillSave": "The agent will save notes with save_note"
+  }
+}

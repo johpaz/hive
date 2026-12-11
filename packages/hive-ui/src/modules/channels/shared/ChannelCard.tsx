@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import React from "react";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +14,7 @@ interface ChannelCardProps {
 }
 
 export function ChannelCard({ channel, onEdit, onToggle }: ChannelCardProps) {
+  const { t } = useTranslation("channels");
     const isConnected = channel.status === "connected";
     const isUnconfigured = channel.isConfigured === false;
     const isActive = channel.status === "connected" || channel.status === "connecting";
@@ -41,12 +43,12 @@ export function ChannelCard({ channel, onEdit, onToggle }: ChannelCardProps) {
                     <div className="flex items-center gap-2">
                         {isActive && (
                             <span className="text-[9px] font-black tracking-widest text-emerald-500 shadow-emerald-glow">
-                                {channel.status === "connecting" ? "CONECTANDO" : "CONECTADO"}
+                                {channel.status === "connecting" ? t("card.connecting") : t("card.connected")}
                             </span>
                         )}
                         {isUnconfigured ? (
                             <span className="text-[9px] font-black tracking-widest text-blue-400/60 uppercase">
-                                DISPONIBLE
+                                {t("card.available")}
                             </span>
                         ) : (
                             <Switch
@@ -71,13 +73,13 @@ export function ChannelCard({ channel, onEdit, onToggle }: ChannelCardProps) {
 
                     <div className="pt-4 border-t border-white/5 flex items-center gap-6">
                         <div className="hive-stat">
-                            <span className="hive-stat__label">VOZ</span>
+                            <span className="hive-stat__label">{t("card.voice")}</span>
                             <span className={`hive-stat__value ${channel.voice_enabled ? 'text-emerald-500' : 'text-white/20'}`}>
                                 {channel.voice_enabled ? "ON" : "OFF"}
                             </span>
                         </div>
                         <div className="hive-stat">
-                            <span className="hive-stat__label">SÍNTESIS</span>
+                            <span className="hive-stat__label">{t("card.synthesis")}</span>
                             <span className={`hive-stat__value ${channel.tts_enabled ? 'text-emerald-500' : 'text-white/20'}`}>
                                 {channel.tts_enabled ? "ON" : "OFF"}
                             </span>

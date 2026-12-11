@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 /**
  * Ajustes de audio de la llamada: por qué micrófono se te oye y por qué
  * altavoz suena la colmena.
@@ -32,6 +33,7 @@ interface Props {
 export function AudioSettings({
   abierto, onCerrar, enVivo, entrada, salida, onEntrada, onSalida,
 }: Props) {
+  const { t } = useTranslation("voice");
   const { entradas, ocultas, salidas, motivoSalidas } = useDispositivosAudio();
   const nivel = useNivelMicrofono(entrada, abierto, enVivo);
   const sinSenal = useMicrofonoMudo(nivel, abierto);
@@ -61,21 +63,21 @@ export function AudioSettings({
   if (!abierto) return null;
 
   return (
-    <div className="vx__audio vx__glass" ref={caja} role="dialog" aria-label="Micrófono y sonido">
+    <div className="vx__audio vx__glass" ref={caja} role="dialog" aria-label={t("audio.panelTitle")}>
       <div className="vx__audio-head">
-        <span className="vx__rail-title">Micrófono y sonido</span>
-        <button className="vx__audio-x" onClick={onCerrar} aria-label="Cerrar">
+        <span className="vx__rail-title">{t("audio.panelTitle")}</span>
+        <button className="vx__audio-x" onClick={onCerrar} aria-label={t("common:actions.close")}>
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
 
       <label className="vx__pref">
-        <span className="vx__pref-label">Micrófono</span>
+        <span className="vx__pref-label">{t("audio.microphone")}</span>
         <select className="vx__select" value={entrada} onChange={(e) => onEntrada(e.target.value)}>
-          <option value="">Predeterminado del sistema</option>
+          <option value="">{t("audio.systemDefaultMasc")}</option>
           {entradas.map((d) => (
             <option key={d.id} value={d.id}>
-              {d.nombre}{d.bluetooth ? " · Bluetooth" : ""}{d.porDefecto ? " (actual del sistema)" : ""}
+              {d.nombre}{d.bluetooth ? " · Bluetooth" : ""}{d.porDefecto ? ` ${t("audio.systemCurrent")}` : ""}
             </option>
           ))}
         </select>
@@ -98,29 +100,29 @@ export function AudioSettings({
       </div>
       <p className="vx__pref-note" role={sinSenal ? "alert" : undefined}>
         {sinSenal
-          ? "No llega señal de este micrófono. Comprueba que esté conectado y sin silenciar, o elige otro."
-          : enVivo ? "Habla: la barra sigue tu voz." : "Habla y comprueba que la barra se mueve."}
+          ? t("audio.noSignal")
+          : enVivo ? t("audio.speakLive") : t("audio.speakCheck")}
       </p>
 
       <label className="vx__pref">
-        <span className="vx__pref-label">Salida</span>
+        <span className="vx__pref-label">{t("audio.output")}</span>
         {salidas.length > 0 ? (
           <select className="vx__select" value={salida} onChange={(e) => onSalida(e.target.value)}>
-            <option value="">Predeterminada del sistema</option>
+            <option value="">{t("audio.systemDefaultFem")}</option>
             {salidas.map((d) => (
               <option key={d.id} value={d.id}>
-                {d.nombre}{d.porDefecto ? " (actual del sistema)" : ""}
+                {d.nombre}{d.porDefecto ? ` ${t("audio.systemCurrent")}` : ""}
               </option>
             ))}
           </select>
         ) : (
-          <p className="vx__pref-note">{motivoSalidas ?? "Buscando salidas…"}</p>
+          <p className="vx__pref-note">{motivoSalidas ?? t("audio.searchingOutputs")}</p>
         )}
       </label>
 
       <button className="vx__audio-test" onClick={() => void probarSalida()}>
         <Play className="h-3 w-3" />
-        Probar sonido
+        {t("audio.testSound")}
       </button>
 
       {/* Se enciende solo al elegir un televisor o unos bafles; con auriculares
@@ -131,17 +133,16 @@ export function AudioSettings({
           checked={modoAltavoz}
           onChange={(e) => usarModoAltavoz(e.target.checked)}
         />
-        <span>Modo altavoz</span>
+        <span>{t("audio.speakerMode")}</span>
       </label>
       <p className="vx__pref-note">
         {modoAltavoz
-          ? "Mientras habla no te escucha: por un altavoz abierto oiría su propia voz y se contestaría sola. Para cortarla, pulsa el botón del micrófono; vuelve a oírte medio segundo después de callar."
-          : "Puedes cortarla hablando encima. Si la oyes por un altavoz y se contesta a sí misma, enciende esto; con auriculares no hace falta."}
+          ? t("audio.speakerOn")
+          : t("audio.speakerOff")}
       </p>
 
       <p className="vx__pref-note">
-        <Volume2 className="inline h-3 w-3 align-[-2px]" /> El micrófono se cambia al
-        instante, incluso con la llamada abierta.
+        <Volume2 className="inline h-3 w-3 align-[-2px]" /> {t("audio.micInstant")}
       </p>
     </div>
   );

@@ -1,3 +1,5 @@
+import { Trans, useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import {
@@ -59,18 +61,15 @@ interface AgentProposal {
   createdAt: number;
 }
 
-// Known curator.ts reason codes (disable_agent proposals) translated for display.
-// Anything not listed here falls back to the raw string it sent.
-const PROPOSAL_REASONS: Record<string, string> = {
-  "harmful_count exceeded helpful_count": "más resultados dañinos que útiles en sus verificaciones",
-};
-
-function describeProposalReason(reason: string | null): string {
-  if (!reason) return "revisión pendiente";
-  return PROPOSAL_REASONS[reason] ?? reason;
+// Códigos de razón de curator.ts (propuestas disable_agent) que tienen texto
+// traducido en «proposalReasons». Cualquier otro se muestra tal como llegó.
+function describeProposalReason(t: TFunction<"dashboard">, reason: string | null): string {
+  if (!reason) return t("proposalReasons.pending");
+  return t(`proposalReasons.${reason}`, { defaultValue: reason });
 }
 
 export function DashboardPage() {
+  const { t } = useTranslation("dashboard");
   const { status: wsStatus } = useWebSocket();
   const { allAgents } = useAgents();
   const graphNodes = useCanvasStore((s) => s.graphNodes);
@@ -103,9 +102,9 @@ export function DashboardPage() {
   const workingCount = desks.filter(d => d.state === "thinking" || d.state === "tool_call").length;
 
   const statsCards = [
-    { label: "Agentes Activos", value: agents.length, icon: Bot, color: "text-blue-500", trend: `${workingCount} trabajando` },
-    { label: "Sesiones Canvas", value: systemStats?.connections ?? 0, icon: Layers, color: "text-orange-500", trend: "Live" },
-    { label: "Mensajes / 1h", value: activityData.at(-1)?.count ?? 0, icon: Activity, color: "text-green-500", trend: "Última hora" },
+    { label: t("stats.activeAgents"), value: agents.length, icon: Bot, color: "text-blue-500", trend: t("stats.working", { count: workingCount }) },
+    { label: t("stats.canvasSessions"), value: systemStats?.connections ?? 0, icon: Layers, color: "text-orange-500", trend: t("stats.live") },
+    { label: t("stats.messagesPerHour"), value: activityData.at(-1)?.count ?? 0, icon: Activity, color: "text-green-500", trend: t("stats.lastHour") },
   ];
 
   const agentStatusData = useMemo(() => {
@@ -113,12 +112,12 @@ export function DashboardPage() {
     const stuck = desks.filter(d => d.state === "stuck").length;
     const disabled = desks.filter(d => d.state === "disabled").length;
     return [
-      { name: "Idle", value: idle, color: "hsl(var(--muted))" },
-      { name: "Trabajando", value: workingCount, color: "hsl(var(--primary))" },
-      ...(stuck > 0 ? [{ name: "Atascado", value: stuck, color: "#ef4444" }] : []),
-      ...(disabled > 0 ? [{ name: "Deshabilitado", value: disabled, color: "hsl(var(--muted-foreground))" }] : []),
-    ].filter(d => d.value > 0 || d.name === "Idle");
-  }, [desks, workingCount]);
+      { name: t("status.idle"), value: idle, color: "hsl(var(--muted))" },
+      { name: t("status.working"), value: workingCount, color: "hsl(var(--primary))" },
+      ...(stuck > 0 ? [{ name: t("status.stuck"), value: stuck, color: "#ef4444" }] : []),
+      ...(disabled > 0 ? [{ name: t("status.disabled"), value: disabled, color: "hsl(var(--muted-foreground))" }] : []),
+    ].filter(d => d.value > 0 || d.name === t("status.idle"));
+  }, [desks, workingCount, t]);
 
   const totalMessages = activityData.reduce((sum, d) => sum + d.count, 0);
 
@@ -130,31 +129,31 @@ export function DashboardPage() {
           <div className="hidden h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03] p-2 shadow-[0_0_30px_rgba(59,130,246,0.12)] sm:flex">
             <img
               src="/logocolor-dark.png"
-              alt="Logo de Hive"
+              alt={t("logoAlt")}
               className="h-full w-full object-contain"
             />
           </div>
           <div>
             <div className="hive-page-header__eyebrow">
               <div className="hive-page-header__dot" />
-              <span className="hive-page-header__label">SISTEMA OPERATIVO HIVE</span>
+              <span className="hive-page-header__label">{t("eyebrow")}</span>
             </div>
             <h2 className="hive-title-page">
-              Centro de <span className="hive-title-page__accent">Control</span>
+              <Trans t={t} i18nKey="title" components={{ accent: <span className="hive-title-page__accent" /> }} />
             </h2>
             <p className="hive-subtitle">
-              Monitoreo en tiempo real del enjambre y estado de los nodos cognitivos.
+              {t("subtitle")}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-6 relative z-10">
           <div className="flex flex-col items-end">
-            <span className="hive-label mb-1">Estado Hive</span>
+            <span className="hive-label mb-1">{t("hiveStatus")}</span>
             <div className="flex items-center gap-2">
               <div className={wsStatus === "connected" ? "hive-status-dot--active" : "hive-status-dot--disabled"} />
               <span className={wsStatus === "connected" ? "hive-status-label--active" : "hive-status-label--disabled"}>
-                {wsStatus === "connected" ? "EN LÍNEA" : "DESCONECTADO"}
+                {wsStatus === "connected" ? t("online") : t("offline")}
               </span>
             </div>
           </div>
@@ -207,9 +206,9 @@ export function DashboardPage() {
           <div className="hive-card-body !pb-0">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h3 className="hive-title-section">Actividad del Enjambre</h3>
+                <h3 className="hive-title-section">{t("activity.title")}</h3>
                 <p className="text-[10px] text-white/40 uppercase tracking-widest font-bold">
-                  Últimas 12 horas · {totalMessages} mensajes
+                  {t("activity.subtitle", { count: totalMessages })}
                 </p>
               </div>
               <Activity className="h-5 w-5 text-blue-500 animate-pulse shadow-blue-glow" />
@@ -240,7 +239,7 @@ export function DashboardPage() {
                     <Tooltip
                       contentStyle={{ backgroundColor: '#09090b', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}
                       itemStyle={{ color: '#3b82f6' }}
-                      formatter={(v: number) => [v, "Mensajes"]}
+                      formatter={(v: number) => [v, t("activity.tooltipMessages")]}
                     />
                     <Area
                       type="monotone"
@@ -254,7 +253,7 @@ export function DashboardPage() {
                 </ResponsiveContainer>
               ) : (
                 <div className="h-full flex items-center justify-center text-white/30 text-sm">
-                  Cargando actividad...
+                  {t("activity.loading")}
                 </div>
               )}
             </div>
@@ -264,7 +263,7 @@ export function DashboardPage() {
         {/* Salud del Enjambre */}
         <div className="hive-card">
           <div className="hive-card-body">
-            <h3 className="hive-title-section mb-6">Salud del Enjambre</h3>
+            <h3 className="hive-title-section mb-6">{t("health.title")}</h3>
             <div className="h-[210px]">
               {agentStatusData.length > 0 ? (
                 <ResponsiveContainer width="100%" height="100%">
@@ -288,14 +287,14 @@ export function DashboardPage() {
                 </ResponsiveContainer>
               ) : (
                 <div className="h-full flex items-center justify-center text-white/30 text-sm">
-                  Sin agentes configurados
+                  {t("health.empty")}
                 </div>
               )}
             </div>
 
             <div className="mt-4 pt-4 border-t border-white/5 grid grid-cols-2 gap-4">
               <div className="hive-stat">
-                <span className="hive-stat__label">Necesitan atención</span>
+                <span className="hive-stat__label">{t("health.needAttention")}</span>
                 <span
                   className="hive-stat__value hive-stat__value--active"
                   style={proposals.length > 0 ? { color: "#ef4444" } : undefined}
@@ -304,7 +303,7 @@ export function DashboardPage() {
                 </span>
               </div>
               <div className="hive-stat">
-                <span className="hive-stat__label">Uptime</span>
+                <span className="hive-stat__label">{t("health.uptime")}</span>
                 <span className="hive-stat__value hive-stat__value--active">{systemStats?.uptime ?? "—"}</span>
               </div>
             </div>
@@ -315,7 +314,7 @@ export function DashboardPage() {
                   <div key={p.id} className="flex items-baseline gap-1.5 text-[10px]" title={p.reason ?? undefined}>
                     <span className="text-red-400">●</span>
                     <span className="text-white/70 font-bold truncate">{p.agentName}</span>
-                    <span className="text-white/30 truncate">— {describeProposalReason(p.reason)}</span>
+                    <span className="text-white/30 truncate">— {describeProposalReason(t, p.reason)}</span>
                   </div>
                 ))}
               </div>

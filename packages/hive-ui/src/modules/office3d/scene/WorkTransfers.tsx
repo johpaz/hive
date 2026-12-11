@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
@@ -56,7 +57,7 @@ export function WorkTransfers({
 
     const byId = new Map(desks.map((desk) => [desk.agent.id, desk]));
     const nameOf = (id: string) =>
-      id === coordinatorId ? coordinatorName : byId.get(id)?.agent.name ?? "Agente";
+      id === coordinatorId ? coordinatorName : byId.get(id)?.agent.name ?? i18n.t("office:now.agent");
     const created: Transfer[] = [];
 
     for (const event of events) {

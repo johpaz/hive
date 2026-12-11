@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ interface ProviderConfigFormProps {
 }
 
 export function ProviderConfigForm({ provider, onSave, onCancel }: ProviderConfigFormProps) {
+  const { t } = useTranslation("providers");
   const [showKey, setShowKey] = useState(false);
   const [apiKey, setApiKey] = useState("");
   const [baseUrl, setBaseUrl] = useState(provider?.baseUrl || provider?.base_url || "");
@@ -34,7 +36,7 @@ export function ProviderConfigForm({ provider, onSave, onCancel }: ProviderConfi
       try {
         parsedHeaders = JSON.parse(headers.trim());
       } catch (e) {
-        swal.fire("Error", "JSON de Headers inválido", "error");
+        swal.fire("Error", t("config.invalidHeadersJson"), "error");
         return;
       }
     }
@@ -56,7 +58,7 @@ export function ProviderConfigForm({ provider, onSave, onCancel }: ProviderConfi
           {hasExistingKey && (
             <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-400">
               <CheckCircle2 className="h-3 w-3" />
-              Configurada
+              {t("config.configured")}
             </span>
           )}
         </div>
@@ -65,7 +67,7 @@ export function ProviderConfigForm({ provider, onSave, onCancel }: ProviderConfi
             type={showKey ? "text" : "password"}
             value={apiKey}
             onChange={(e) => setApiKey(e.target.value)}
-            placeholder={hasExistingKey ? "••••••••••••••••  (dejar vacío para conservar)" : "sk-..."}
+            placeholder={hasExistingKey ? t("config.leaveEmptyToKeep") : "sk-..."}
             className="hive-input !h-8 text-xs pr-8"
           />
           <Button
@@ -80,7 +82,7 @@ export function ProviderConfigForm({ provider, onSave, onCancel }: ProviderConfi
       </div>
 
       <div className="space-y-1">
-        <Label className="hive-label">Base URL (opcional)</Label>
+        <Label className="hive-label">{t("config.baseUrl")}</Label>
         <Input
           value={baseUrl}
           onChange={(e) => setBaseUrl(e.target.value)}
@@ -93,7 +95,7 @@ export function ProviderConfigForm({ provider, onSave, onCancel }: ProviderConfi
         <div className="space-y-1">
           <div className="flex items-center justify-between">
             <Label className="hive-label">Context Window (num_ctx)</Label>
-            <span className="text-[10px] text-white/30">tokens — por defecto 32 768</span>
+            <span className="text-[10px] text-white/30">{t("config.tokensDefault")}</span>
           </div>
           <Input
             type="number"
@@ -105,7 +107,7 @@ export function ProviderConfigForm({ provider, onSave, onCancel }: ProviderConfi
             className="hive-input !h-8 text-xs font-mono"
           />
           <p className="text-[10px] text-amber-400/60">
-            Aumenta si ves errores de contexto. Tu modelo soporta hasta 262 144 tokens.
+            {t("config.ctxHelp")}
           </p>
         </div>
       )}
@@ -116,7 +118,7 @@ export function ProviderConfigForm({ provider, onSave, onCancel }: ProviderConfi
           {hasExistingHeaders && (
             <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-400">
               <CheckCircle2 className="h-3 w-3" />
-              Configurados
+              {t("config.headersConfigured")}
             </span>
           )}
         </div>
@@ -131,15 +133,15 @@ export function ProviderConfigForm({ provider, onSave, onCancel }: ProviderConfi
 
       <div className="flex gap-2 pt-2">
         <button className="hive-btn hive-btn--form-cancel flex-1" onClick={onCancel}>
-          Cancelar
+          {t("config.cancel")}
         </button>
         <button className="hive-btn hive-btn--form-submit flex-1" onClick={handleSave}>
-          Guardar
+          {t("config.save")}
         </button>
       </div>
 
       <p className="text-[10px] text-white/20 pt-2">
-        La API key se guarda cifrada en la base de datos.
+        {t("config.keyEncrypted")}
       </p>
     </div>
   );

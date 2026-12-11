@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +10,7 @@ import { Search, Mic } from "lucide-react";
 import { KittenTTSCard } from "@/modules/agent-config/voice/KittenTTSCard";
 
 export function VoiceProvidersTab() {
+  const { t } = useTranslation("providers");
   const { models, providers } = useProviders();
   const [filter, setFilter] = useState("");
   const [providerFilter, setProviderFilter] = useState("all");
@@ -34,18 +36,18 @@ export function VoiceProvidersTab() {
       {/* Voice Models section */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold">Modelos de Voz (STT / TTS)</h3>
+          <h3 className="text-sm font-semibold">{t("voice.title")}</h3>
           <Badge variant="secondary">{voiceModels.length}</Badge>
         </div>
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-2 top-2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Buscar modelo..." className="h-8 pl-8 text-sm" value={filter} onChange={(e) => setFilter(e.target.value)} />
+            <Input placeholder={t("voice.search")} className="h-8 pl-8 text-sm" value={filter} onChange={(e) => setFilter(e.target.value)} />
           </div>
           <Select value={selectedProvider} onValueChange={setProviderFilter}>
-            <SelectTrigger className="h-8 w-40 text-sm"><SelectValue placeholder="Provider" /></SelectTrigger>
+            <SelectTrigger className="h-8 w-40 text-sm"><SelectValue placeholder={t("voice.provider")} /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todos</SelectItem>
+              <SelectItem value="all">{t("voice.all")}</SelectItem>
               {activeProviders.map((p) => (
                 <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
               ))}
@@ -60,7 +62,7 @@ export function VoiceProvidersTab() {
             {voiceModels.length === 0 && (
               <div className="hive-empty-state">
                 <Mic className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                <p>No hay modelos de voz disponibles.</p>
+                <p>{t("voice.empty")}</p>
               </div>
             )}
           </div>

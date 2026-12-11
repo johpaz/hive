@@ -1,3 +1,5 @@
+import i18n from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -13,16 +15,12 @@ import { loader } from "@/stores/useLoaderStore";
 
 const CATEGORIES = ["filesystem", "web", "cron", "cli", "agents"] as const;
 
-const CATEGORY_LABELS: Record<string, string> = {
-  filesystem: "Sistema de archivos",
-  web: "Web",
-  cron: "Cron",
-  cli: "CLI",
-  agents: "Agentes",
-  google: "Google",
-};
+const CATEGORY_KEYS = ["filesystem", "web", "cron", "cli", "agents", "google"];
+const categoryLabel = (cat: string) =>
+  CATEGORY_KEYS.includes(cat) ? i18n.t(`agentConfig:tools.categories.${cat}`) : cat;
 
 export function ToolManager() {
+  const { t } = useTranslation("agentConfig");
   const { tools, isLoading, fetchTools, toggleTool, updateTool } = useTools();
   const [activeTab, setActiveTab] = useState<string>("all");
   const [editingTool, setEditingTool] = useState<any>(null);
@@ -37,9 +35,9 @@ export function ToolManager() {
     try {
       await toggleTool(id, active);
       fetchTools();
-      Toast.fire({ icon: "success", title: `Herramienta ${active ? "activada" : "desactivada"}` });
+      Toast.fire({ icon: "success", title: active ? t("tools.activated") : t("tools.deactivated") });
     } catch {
-      Toast.fire({ icon: "error", title: "Error al actualizar estado de la herramienta" });
+      Toast.fire({ icon: "error", title: t("tools.errorUpdatingTheTool") });
     } finally {
       setTogglingId(null);
     }
@@ -48,17 +46,17 @@ export function ToolManager() {
   const handleSave = async () => {
     if (!editingTool) return;
     setIsSaving(true);
-    loader.show("Guardando herramienta...");
+    loader.show(t("tools.savingTool"));
     try {
       await updateTool(editingTool.id, {
         name: editingTool.name,
         description: editingTool.description,
       });
-      Toast.fire({ icon: "success", title: "Herramienta actualizada" });
+      Toast.fire({ icon: "success", title: t("tools.toolUpdated") });
       fetchTools();
       setEditingTool(null);
     } catch {
-      Toast.fire({ icon: "error", title: "Error al guardar cambios" });
+      Toast.fire({ icon: "error", title: t("tools.errorSavingChanges") });
     } finally {
       setIsSaving(false);
       loader.hide();
@@ -69,7 +67,7 @@ export function ToolManager() {
     return (
       <div className="flex flex-col items-center justify-center py-20 border border-white/5 bg-zinc-950/30 rounded-2xl">
         <Loader2 className="h-8 w-8 animate-spin text-violet-500 mb-4 opacity-50" />
-        <span className="text-xs uppercase font-bold tracking-[0.2em] text-zinc-500">Cargando herramientas...</span>
+        <span className="text-xs uppercase font-bold tracking-[0.2em] text-zinc-500">{t("tools.loadingTools")}</span>
       </div>
     );
   }
@@ -85,19 +83,19 @@ export function ToolManager() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <h3 className="hive-title-section !text-lg !text-white/80">Herramientas</h3>
+            <h3 className="hive-title-section !text-lg !text-white/80">{t("tools.tools")}</h3>
             <span className="hive-tag bg-white/5 text-white/40 border-white/10">
               {filteredTools.length} DISPONIBLES
             </span>
           </div>
           <p className="hive-subtitle !mt-0 !text-xs">
-            Gestiona las capacidades externas y el arsenal tecnológico de tu agente.
+            {t("tools.manageTheExternalCapabilities")}
           </p>
         </div>
 
         <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest font-black text-white/20 bg-white/5 px-4 py-2 rounded-xl border border-white/5">
           <Wrench className="h-3.5 w-3.5" />
-          <span>Arsenal Operativo</span>
+          <span>{t("tools.operationalArsenal")}</span>
         </div>
       </div>
 
@@ -112,7 +110,7 @@ export function ToolManager() {
               : 'text-white/20 hover:text-white/40 hover:bg-white/5'
               }`}
           >
-            {cat === "all" ? "TODAS" : CATEGORY_LABELS[cat] || cat}
+            {cat === "all" ? t("tools.all") : categoryLabel(cat)}
           </button>
         ))}
       </div>
@@ -123,7 +121,7 @@ export function ToolManager() {
           <div className="p-4 rounded-full bg-zinc-900 mb-4 group-hover:scale-110 transition-transform">
             <AlertTriangle className="h-8 w-8 text-zinc-700 group-hover:text-violet-500/50 transition-colors" />
           </div>
-          <p className="text-xs text-zinc-500 font-medium">Sin herramientas en esta categoría.</p>
+          <p className="text-xs text-zinc-500 font-medium">{t("tools.noToolsInThis")}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -173,7 +171,7 @@ export function ToolManager() {
                         {tool.name}
                       </h3>
                       <p className="hive-subtitle !mt-0 !text-[11px] h-8 line-clamp-2">
-                        {tool.description || "Sin descripción disponible"}
+                        {tool.description || t("tools.noDescriptionAvailable")}
                       </p>
                     </div>
 
@@ -216,12 +214,12 @@ export function ToolManager() {
               Editar herramienta
             </DialogTitle>
             <DialogDescription className="text-[10px] text-zinc-500 font-medium">
-              Modifica los parámetros y la descripción de la herramienta seleccionada.
+              {t("tools.editTheParametersAnd")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <div className="space-y-1.5">
-              <Label className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Nombre</Label>
+              <Label className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">{t("tools.name")}</Label>
               <Input
                 value={editingTool?.name || ""}
                 onChange={e => setEditingTool({ ...editingTool, name: e.target.value })}
@@ -229,7 +227,7 @@ export function ToolManager() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Descripción</Label>
+              <Label className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">{t("tools.description")}</Label>
               <Textarea
                 value={editingTool?.description || ""}
                 onChange={e => setEditingTool({ ...editingTool, description: e.target.value })}

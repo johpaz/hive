@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from "react-i18next";
 import { useState, useEffect } from "react";
 import {
   Dialog,
@@ -59,6 +60,7 @@ function getAuthFromHeaders(headers?: Record<string, string>): { authType: strin
 }
 
 export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
+  const { t } = useTranslation("agentConfig");
   const { updateMCPServer, toggleMCPServer, deleteMCPServer, fetchMCPServers } = useMCPServers();
   const [transport, setTransport] = useState(server.transport || "stdio");
   const [command, setCommand] = useState(server.command || "");
@@ -108,12 +110,12 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
 
   const handleUpdate = async () => {
     setIsUpdating(true);
-    loader.show("Actualizando configuración...");
+    loader.show(t("mcp.updatingConfiguration"));
     try {
       const config: any = { transport };
       if (transport === "stdio") {
         if (!command) {
-          Toast.fire({ icon: "warning", title: "El comando es obligatorio" });
+          Toast.fire({ icon: "warning", title: t("mcp.theCommandIsRequired") });
           return;
         }
         config.command = command;
@@ -134,7 +136,7 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
         }
       } else if (transport === "sse") {
         if (!url) {
-          Toast.fire({ icon: "warning", title: "La URL es obligatoria" });
+          Toast.fire({ icon: "warning", title: t("mcp.theUrlIsRequired2") });
           return;
         }
         config.url = url;
@@ -148,7 +150,7 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
           try {
             finalHeaders = JSON.parse(headers.trim());
           } catch (e) {
-            Toast.fire({ icon: "error", title: "JSON de Headers inválido" });
+            Toast.fire({ icon: "error", title: t("mcp.invalidHeadersJson") });
             return;
           }
         }
@@ -160,9 +162,9 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
 
       await updateMCPServer(server.id, config);
       await fetchMCPServers();
-      Toast.fire({ icon: "success", title: "Configuración actualizada" });
+      Toast.fire({ icon: "success", title: t("mcp.configurationUpdated") });
     } catch (error) {
-      Toast.fire({ icon: "error", title: error instanceof Error ? error.message : "Error al actualizar configuración" });
+      Toast.fire({ icon: "error", title: error instanceof Error ? error.message : t("mcp.errorUpdatingConfiguration") });
     } finally {
       setIsUpdating(false);
       loader.hide();
@@ -171,16 +173,16 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
 
   const handleToggleConnection = async () => {
     setIsToggling(true);
-    loader.show(isConnected ? "Desconectando servidor..." : "Conectando servidor...");
+    loader.show(isConnected ? t("mcp.disconnectingServer") : t("mcp.connectingServer"));
     try {
       await toggleMCPServer(server.id, !isConnected);
       const newActive = !isConnected ? 1 : 0;
       setLiveActive(newActive);
       setLiveStatus(!isConnected ? "connected" : "disconnected");
-      Toast.fire({ icon: "success", title: isConnected ? "Servidor desconectado" : "Servidor conectado" });
+      Toast.fire({ icon: "success", title: isConnected ? t("mcp.serverDisconnected") : t("mcp.serverConnected") });
       setTimeout(fetchMCPServers, 1500);
     } catch {
-      Toast.fire({ icon: "error", title: "Error al cambiar estado de conexión" });
+      Toast.fire({ icon: "error", title: t("mcp.errorChangingConnectionState") });
     } finally {
       setIsToggling(false);
       loader.hide();
@@ -192,7 +194,7 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
     try {
       await apiClient(`/api/mcp/servers/${server.id}`, {
         method: "DELETE",
-        showLoader: "Eliminando servidor...",
+        showLoader: t("mcp.deletingServer"),
         showError: true
       });
       await fetchMCPServers();
@@ -233,7 +235,7 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
                 onClick={() => setConfirmingDelete(true)}
                 disabled={isDeleting || confirmingDelete}
                 className="text-zinc-600 hover:text-red-400 hover:bg-red-400/10 h-8 w-8 transition-colors"
-                title="Eliminar Servidor"
+                title={t("mcp.deleteServer")}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -246,7 +248,7 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
               className={`px-4 py-2 text-[10px] uppercase font-bold tracking-widest transition-all relative ${activeTab === "config" ? "text-cyan-400" : "text-zinc-500 hover:text-zinc-300"
                 }`}
             >
-              Configuración
+              {t("mcp.configuration")}
               {activeTab === "config" && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-cyan-500" />}
             </button>
             <button
@@ -263,7 +265,7 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
         {confirmingDelete && (
           <div className="mx-6 mt-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 animate-in fade-in slide-in-from-top-2 duration-200">
             <p className="text-xs text-red-400 font-medium mb-3">
-              ¿Eliminar <span className="font-bold">{server.name}</span>? Esta acción no se puede deshacer.
+              <Trans t={t} i18nKey="mcp.confirmDelete" values={{ name: server.name }} components={{ b: <span className="font-bold" /> }} />
             </p>
             <div className="flex items-center gap-2 justify-end">
               <Button
@@ -273,7 +275,7 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
                 disabled={isDeleting}
                 className="h-7 px-3 text-[10px] font-bold uppercase tracking-wider text-zinc-400 hover:text-white"
               >
-                Cancelar
+                {t("mcp.cancel")}
               </Button>
               <Button
                 size="sm"
@@ -281,7 +283,7 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
                 disabled={isDeleting}
                 className="h-7 px-3 text-[10px] font-bold uppercase tracking-wider bg-red-600 hover:bg-red-500 text-white"
               >
-                {isDeleting ? <Loader2 className="h-3 w-3 animate-spin" /> : "Sí, eliminar"}
+                {isDeleting ? <Loader2 className="h-3 w-3 animate-spin" /> : t("mcp.yesDelete")}
               </Button>
             </div>
           </div>
@@ -293,11 +295,11 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
               {isFetching && (
                 <div className="flex items-center gap-2 text-[10px] text-zinc-500">
                   <Loader2 className="h-3 w-3 animate-spin" />
-                  <span>Cargando configuración...</span>
+                  <span>{t("mcp.loadingConfiguration")}</span>
                 </div>
               )}
               <div className="space-y-2">
-                <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Transporte</Label>
+                <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{t("mcp.transport")}</Label>
                 <Select value={transport} onValueChange={setTransport}>
                   <SelectTrigger className="bg-white/5 border-white/10 h-9">
                     <SelectValue />
@@ -322,7 +324,7 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
               {transport === "stdio" ? (
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Comando</Label>
+                    <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{t("mcp.command")}</Label>
                     <Input
                       value={command}
                       onChange={(e) => setCommand(e.target.value)}
@@ -330,7 +332,7 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Argumentos</Label>
+                    <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{t("mcp.arguments")}</Label>
                     <Input
                       value={args}
                       onChange={(e) => setArgs(e.target.value)}
@@ -341,7 +343,7 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
               ) : (
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Endpoint URL</Label>
+                    <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{t("mcp.endpointUrl")}</Label>
                     <Input
                       value={url}
                       onChange={(e) => setUrl(e.target.value)}
@@ -350,7 +352,7 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
                   </div>
                   <div className="space-y-4 pt-2 border-t border-white/5">
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Autenticación</Label>
+                      <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{t("mcp.authentication")}</Label>
                       <Select value={authType} onValueChange={setAuthType}>
                         <SelectTrigger className="bg-white/5 border-white/10 focus:border-cyan-500/50 h-9">
                           <SelectValue />
@@ -359,7 +361,7 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
                           <SelectItem value="none" className="focus:bg-cyan-500/20 focus:text-cyan-400">
                             <div className="flex items-center gap-2">
                               <Globe className="h-3.5 w-3.5" />
-                              <span>Ninguna</span>
+                              <span>{t("mcp.none")}</span>
                             </div>
                           </SelectItem>
                           <SelectItem value="api-key" className="focus:bg-cyan-500/20 focus:text-cyan-400">
@@ -371,13 +373,13 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
                           <SelectItem value="bearer" className="focus:bg-cyan-500/20 focus:text-cyan-400">
                             <div className="flex items-center gap-2">
                               <ShieldCheck className="h-3.5 w-3.5" />
-                              <span>Bearer Token (Authorization)</span>
+                              <span>{t("mcp.bearerTokenAuthorization")}</span>
                             </div>
                           </SelectItem>
                           <SelectItem value="custom" className="focus:bg-cyan-500/20 focus:text-cyan-400">
                             <div className="flex items-center gap-2">
                               <Code className="h-3.5 w-3.5" />
-                              <span>Custom Headers (JSON)</span>
+                              <span>{t("mcp.customHeadersJson")}</span>
                             </div>
                           </SelectItem>
                         </SelectContent>
@@ -405,7 +407,7 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
                     {authType === "custom" && (
                       <div className="space-y-2 animate-in fade-in slide-in-from-top-1 duration-200">
                         <div className="flex items-center justify-between">
-                          <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Headers JSON</Label>
+                          <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{t("mcp.headersJson")}</Label>
                         </div>
                         <textarea
                           value={headers}
@@ -426,7 +428,7 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
                     <Power className={`h-3.5 w-3.5 ${isConnected ? "animate-pulse" : ""}`} />
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-zinc-300 uppercase tracking-tight">Estado del Nodo</span>
+                    <span className="text-[10px] font-bold text-zinc-300 uppercase tracking-tight">{t("mcp.nodeState")}</span>
                     <span className={`text-[9px] font-mono ${isConnected ? "text-green-500" : "text-zinc-500"}`}>
                       {isConnected ? "ACTIVE_CONNECTION" : "INACTIVE_NODE"}
                     </span>
@@ -440,7 +442,7 @@ export function MCPServerConfig({ server, onClose }: MCPServerConfigProps) {
                   className={`h-7 px-4 text-[10px] font-bold uppercase tracking-wider ${isConnected ? "border-zinc-800 text-zinc-400 hover:bg-zinc-800" : "bg-cyan-600 hover:bg-cyan-500 text-white"
                     }`}
                 >
-                  {isToggling ? <Loader2 className="h-3 w-3 animate-spin" /> : isConnected ? "Desconectar" : "Conectar"}
+                  {isToggling ? <Loader2 className="h-3 w-3 animate-spin" /> : isConnected ? t("mcp.disconnect") : t("mcp.connect")}
                 </Button>
               </div>
             </div>

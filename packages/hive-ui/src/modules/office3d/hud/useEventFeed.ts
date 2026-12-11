@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { useEffect, useRef, useState } from "react";
 import type { GraphNode } from "@/stores/canvasStore";
 import type { CanvasWorkEvent } from "@/stores/canvasStore";
@@ -21,9 +22,9 @@ interface PrevDeskInfo {
 
 function stateEvent(desk: DeskModel, next: DeskState): Omit<TickerEvent, "id" | "time"> | null {
   if (next === "tool_call" && !desk.currentTask)
-    return { text: `${desk.agent.name} · ${humanizeTool(desk.currentTool) ?? "Ejecutando herramienta"}`, color: desk.color, kind: "work" };
-  if (next === "thinking" && !desk.currentTask) return { text: `${desk.agent.name} está pensando…`, color: desk.color, kind: "info" };
-  if (next === "stuck") return { text: `${desk.agent.name} necesita ayuda`, color: "#f87171", kind: "warn" };
+    return { text: `${desk.agent.name} · ${humanizeTool(desk.currentTool) ?? i18n.t("office:feed.runningTool")}`, color: desk.color, kind: "work" };
+  if (next === "thinking" && !desk.currentTask) return { text: i18n.t("office:feed.thinking", { name: desk.agent.name }), color: desk.color, kind: "info" };
+  if (next === "stuck") return { text: i18n.t("office:feed.needsHelp", { name: desk.agent.name }), color: "#f87171", kind: "warn" };
   return null;
 }
 
@@ -76,7 +77,7 @@ export function useEventFeed(
         fresh.push({
           id: ++eventSeq,
           time: now,
-          text: `${nameOf(interaction.sourceId)} → ${nameOf(interaction.targetId)}: «${interaction.taskName ?? "Flujo activo"}»`,
+          text: `${nameOf(interaction.sourceId)} → ${nameOf(interaction.targetId)}: «${interaction.taskName ?? i18n.t("office:roster.activeFlow")}»`,
           color: deskById.get(interaction.targetId)?.color ?? "#f59e0b",
           kind: "work",
         });

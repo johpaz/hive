@@ -1,0 +1,9 @@
+{
+  "title": "Logs del Sistema",
+  "subtitle": "Monitoreo en tiempo real de la actividad del enjambre.",
+  "clear": "Limpiar",
+  "synced": "Sincronizado via WS",
+  "searchPlaceholder": "Buscar en logs...",
+  "analyzing": "Analizando registros...",
+  "noResults": "No se encontraron logs con los filtros activos."
+}

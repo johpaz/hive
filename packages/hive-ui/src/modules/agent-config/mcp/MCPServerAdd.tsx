@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import {
   Dialog,
@@ -18,6 +19,7 @@ import { useMCPServers } from "@/hooks/useProviders";
 import { apiClient } from "@/lib/api";
 
 export function MCPServerAdd() {
+  const { t } = useTranslation("agentConfig");
   const { fetchMCPServers } = useMCPServers();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -32,7 +34,7 @@ export function MCPServerAdd() {
 
   const handleSubmit = async () => {
     if (!name) {
-      Toast.fire({ icon: "error", title: "El nombre es obligatorio" });
+      Toast.fire({ icon: "error", title: t("mcp.theNameIsRequired") });
       return;
     }
 
@@ -42,7 +44,7 @@ export function MCPServerAdd() {
 
       if (transport === "stdio") {
         if (!command) {
-          Toast.fire({ icon: "error", title: "El comando es obligatorio para transporte stdio" });
+          Toast.fire({ icon: "error", title: t("mcp.theCommandIsRequired2") });
           setIsSubmitting(false);
           return;
         }
@@ -64,7 +66,7 @@ export function MCPServerAdd() {
         }
       } else {
         if (!url) {
-          Toast.fire({ icon: "error", title: "La URL es obligatoria para transporte SSE" });
+          Toast.fire({ icon: "error", title: t("mcp.theUrlIsRequired") });
           setIsSubmitting(false);
           return;
         }
@@ -81,7 +83,7 @@ export function MCPServerAdd() {
           try {
             finalHeaders = JSON.parse(headers.trim());
           } catch (e) {
-            swal.fire("Error", "JSON de Headers inválido", "error");
+            swal.fire(t("mcp.error"), t("mcp.invalidHeadersJson"), "error");
             setIsSubmitting(false);
             return;
           }
@@ -95,11 +97,11 @@ export function MCPServerAdd() {
       await apiClient("/api/mcp/servers", {
         method: "POST",
         body: { name, config },
-        showLoader: "Conectando servidor MCP...",
+        showLoader: t("mcp.connectingMcpServer"),
         showError: true
       });
 
-      Toast.fire({ icon: "success", title: `Servidor "${name}" añadido correctamente` });
+      Toast.fire({ icon: "success", title: t("mcp.added", { name }) });
       setName("");
       setCommand("");
       setArgs("");
@@ -121,7 +123,7 @@ export function MCPServerAdd() {
       <DialogTrigger asChild>
         <Button className="bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg shadow-cyan-600/20 gap-2">
           <Plus className="h-4 w-4" />
-          Añadir Servidor MCP
+          {t("mcp.addMcpServer")}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px] border-cyan-500/20 bg-zinc-950/95 backdrop-blur-xl">
@@ -139,7 +141,7 @@ export function MCPServerAdd() {
 
         <div className="grid gap-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="mcp-name" className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Nombre Identificador</Label>
+            <Label htmlFor="mcp-name" className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{t("mcp.identifierName")}</Label>
             <Input
               id="mcp-name"
               placeholder="github-tools"
@@ -150,10 +152,10 @@ export function MCPServerAdd() {
           </div>
 
           <div className="space-y-2">
-            <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Protocolo de Transporte</Label>
+            <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{t("mcp.transportProtocol")}</Label>
             <Select value={transport} onValueChange={setTransport}>
               <SelectTrigger className="bg-zinc-900/80 border-white/10 text-white focus:border-cyan-500/50 hover:bg-zinc-900 transition-all h-9 cursor-pointer">
-                <SelectValue placeholder="Seleccionar transporte" />
+                <SelectValue placeholder={t("mcp.selectTransport")} />
               </SelectTrigger>
               <SelectContent position="popper" className="bg-zinc-900 border-white/10 z-[99999]" sideOffset={4}>
                 <SelectItem value="stdio" className="focus:bg-cyan-500/20 focus:text-cyan-400 cursor-pointer">
@@ -175,7 +177,7 @@ export function MCPServerAdd() {
           {transport === "stdio" ? (
             <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
               <div className="space-y-2">
-                <Label htmlFor="mcp-cmd" className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Comando Ejecutable</Label>
+                <Label htmlFor="mcp-cmd" className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{t("mcp.executableCommand")}</Label>
                 <Input
                   id="mcp-cmd"
                   placeholder="npx"
@@ -185,7 +187,7 @@ export function MCPServerAdd() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="mcp-args" className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Argumentos</Label>
+                <Label htmlFor="mcp-args" className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{t("mcp.arguments")}</Label>
                 <Input
                   id="mcp-args"
                   placeholder="-y @modelcontextprotocol/server-github"
@@ -198,7 +200,7 @@ export function MCPServerAdd() {
           ) : (
             <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
               <div className="space-y-2">
-                <Label htmlFor="mcp-url" className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Endpoint URL</Label>
+                <Label htmlFor="mcp-url" className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{t("mcp.endpointUrl")}</Label>
                 <Input
                   id="mcp-url"
                   placeholder="https://mcp-server.com/sse"
@@ -209,16 +211,16 @@ export function MCPServerAdd() {
               </div>
               <div className="space-y-4 pt-2 border-t border-white/5">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Autenticación</Label>
+                  <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{t("mcp.authentication")}</Label>
                   <Select value={authType} onValueChange={setAuthType}>
                     <SelectTrigger className="bg-zinc-900/80 border-white/10 text-white focus:border-cyan-500/50 hover:bg-zinc-900 transition-all h-9 cursor-pointer">
-                      <SelectValue placeholder="Seleccionar autenticación" />
+                      <SelectValue placeholder={t("mcp.selectAuthentication")} />
                     </SelectTrigger>
                     <SelectContent position="popper" className="bg-zinc-900 border-white/10 z-[99999]" sideOffset={4}>
                       <SelectItem value="none" className="focus:bg-cyan-500/20 focus:text-cyan-400 cursor-pointer">
                         <div className="flex items-center gap-2">
                           <Globe className="h-3.5 w-3.5" />
-                          <span>Ninguna</span>
+                          <span>{t("mcp.none")}</span>
                         </div>
                       </SelectItem>
                       <SelectItem value="api-key" className="focus:bg-cyan-500/20 focus:text-cyan-400 cursor-pointer">
@@ -230,19 +232,19 @@ export function MCPServerAdd() {
                       <SelectItem value="bearer" className="focus:bg-cyan-500/20 focus:text-cyan-400 cursor-pointer">
                         <div className="flex items-center gap-2">
                           <ShieldCheck className="h-3.5 w-3.5" />
-                          <span>Bearer Token (Authorization)</span>
+                          <span>{t("mcp.bearerTokenAuthorization")}</span>
                         </div>
                       </SelectItem>
                       <SelectItem value="google-api-key" className="focus:bg-cyan-500/20 focus:text-cyan-400 cursor-pointer">
                         <div className="flex items-center gap-2">
                           <Key className="h-3.5 w-3.5" />
-                          <span>Google API Key (X-Goog-Api-Key)</span>
+                          <span>{t("mcp.googleApiKeyX")}</span>
                         </div>
                       </SelectItem>
                       <SelectItem value="custom" className="focus:bg-cyan-500/20 focus:text-cyan-400 cursor-pointer">
                         <div className="flex items-center gap-2">
                           <Code className="h-3.5 w-3.5" />
-                          <span>Custom Headers (JSON)</span>
+                          <span>{t("mcp.customHeadersJson")}</span>
                         </div>
                       </SelectItem>
                     </SelectContent>
@@ -271,7 +273,7 @@ export function MCPServerAdd() {
                 {authType === "custom" && (
                   <div className="space-y-2 animate-in fade-in slide-in-from-top-1 duration-200">
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="mcp-headers" className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Headers JSON</Label>
+                      <Label htmlFor="mcp-headers" className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{t("mcp.headersJson")}</Label>
                     </div>
                     <textarea
                       id="mcp-headers"
@@ -303,7 +305,7 @@ export function MCPServerAdd() {
           <div className="p-3 rounded-lg bg-cyan-500/5 border border-cyan-500/10 flex items-center gap-3">
             <CheckCircle2 className="h-5 w-5 text-cyan-500 shrink-0" />
             <div className="text-[10px] text-cyan-200/70">
-              El servidor se inicializará y validará inmediatamente después de ser añadido.
+              {t("mcp.theServerWillBe")}
             </div>
           </div>
         </div>
@@ -314,14 +316,14 @@ export function MCPServerAdd() {
             onClick={() => setOpen(false)}
             className="hover:bg-white/5 text-zinc-400 h-9 text-xs"
           >
-            Cancelar
+            {t("mcp.cancel")}
           </Button>
           <Button
             onClick={handleSubmit}
             disabled={isSubmitting}
             className="bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg shadow-cyan-600/20 h-9 text-xs px-6"
           >
-            {isSubmitting ? "Conectando..." : "Conectar Servidor"}
+            {isSubmitting ? t("mcp.connecting") : t("mcp.connectServer")}
           </Button>
         </DialogFooter>
       </DialogContent>

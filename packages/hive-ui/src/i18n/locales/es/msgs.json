@@ -1,0 +1,85 @@
+{
+  "store": {
+    "updatingProvider": "Actualizando proveedor...",
+    "providerUpdated": "Proveedor actualizado",
+    "addingProvider": "Añadiendo proveedor...",
+    "configuringProvider": "Configurando proveedor...",
+    "syncingModelsFromOllama": "Sincronizando modelos desde Ollama...",
+    "addingModel": "Agregando modelo...",
+    "modelAdded": "Modelo agregado",
+    "deletingModel": "Eliminando modelo...",
+    "modelDeleted": "Modelo eliminado",
+    "updatingModel": "Actualizando modelo...",
+    "modelUpdated": "Modelo actualizado",
+    "creatingAgent": "Creando agente...",
+    "agentCreatedSuccessfully": "Agente creado con éxito",
+    "savingChanges": "Guardando cambios...",
+    "agentProfileSynced": "Perfil del agente sincronizado",
+    "deletingAgent": "Eliminando agente...",
+    "agentDeleted": "Agente eliminado",
+    "savingConfiguration": "Guardando configuración...",
+    "configurationSaved": "Configuración guardada",
+    "deletingServer": "Eliminando servidor...",
+    "serverDeleted": "Servidor eliminado"
+  },
+  "api": {
+    "processing": "Procesando...",
+    "unauthorized": "No autorizado",
+    "systemError": "Error de Sistema",
+    "operationSuccessful": "Operación exitosa"
+  },
+  "form": {
+    "invalidFormat": "Formato inválido"
+  },
+  "meeting": {
+    "errorCreatingSession": "Error al crear sesión"
+  },
+  "notifier": {
+    "newInteractivePanelAvailable": "Nuevo panel interactivo disponible",
+    "theAgentGeneratedContent": "El agente generó contenido para revisar.",
+    "viewPanel": "Ver panel"
+  },
+  "notification": {
+    "newNotification": "Nueva notificación"
+  },
+  "video": {
+    "generatingImageWithNano": "Generando imagen con Nano Banana...",
+    "generatingTheVoiceWith": "Generando la voz con ElevenLabs...",
+    "writingTheScriptAnd": "Escribiendo el guion y las escenas..."
+  },
+  "camera": {
+    "denied": "Permiso de cámara denegado. Habilítalo para este sitio y vuelve a intentar.",
+    "notFound": "No se encontró ninguna cámara conectada.",
+    "busy": "Otra aplicación está usando la cámara.",
+    "failed": "No se pudo acceder a la cámara: {{message}}"
+  },
+  "screen": {
+    "none": "No se compartió ninguna pantalla.",
+    "noneAvailable": "No hay ninguna pantalla o ventana disponible para compartir.",
+    "blocked": "El sistema no dejó capturar la pantalla. En Linux puede faltar el portal de escritorio.",
+    "failed": "No se pudo compartir la pantalla: {{message}}"
+  },
+  "devices": {
+    "noOutputsBrowser": "El navegador todavía no reporta salidas. Concede el permiso de micrófono y vuelve a abrir esta pantalla.",
+    "noOutputsSystem": "El sistema no reportó ninguna salida de audio.",
+    "microphone": "Micrófono",
+    "output": "Salida",
+    "thisBrowserDoesNot": "Este navegador no deja elegir la salida: se usa la del sistema."
+  },
+  "native": {
+    "thingMic": "micrófono",
+    "thingOutput": "salida de audio",
+    "denied": "El sistema negó el acceso al {{thing}}. Concédelo en los ajustes de privacidad y vuelve a intentar.",
+    "busy": "Otra aplicación está usando el {{thing}}.",
+    "noOutput": "No se encontró ninguna salida de audio.",
+    "openFailed": "No se pudo abrir el {{thing}}: {{message}}",
+    "cameraDenied": "El sistema negó el acceso a la cámara. Concédelo en los ajustes de privacidad y vuelve a intentar."
+  },
+  "realtime": {
+    "secure": "El micrófono necesita una conexión segura (https o localhost).",
+    "lost": "Se perdió la conexión con la voz."
+  },
+  "connectors": {
+    "couldNotLoadThe": "No se pudieron cargar los conectores"
+  }
+}

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Zap, Cpu, Code2, Globe, Search, MessageSquare, BarChart3, Languages, Wrench, Sparkles } from "lucide-react";
 import type { Skill } from "@/types";
 
@@ -24,6 +25,7 @@ const toolsCount = (tools: string) => tools ? tools.split(',').filter(Boolean).l
 const triggersCount = (triggers: string) => triggers ? triggers.split(',').filter(Boolean).length : 0;
 
 export function SkillCard({ skill, onClick, className }: SkillCardProps) {
+  const { t } = useTranslation("agentConfig");
   const active = !!skill.active;
   const tCount = toolsCount(skill.tools);
   const trCount = triggersCount(skill.triggers);
@@ -67,7 +69,7 @@ export function SkillCard({ skill, onClick, className }: SkillCardProps) {
               {skill.name}
             </h3>
             <p className="text-[11px] text-white/30 leading-relaxed line-clamp-2 mt-1">
-              {skill.body?.substring(0, 90) || "Sin descripción"}
+              {skill.body?.substring(0, 90) || t("skills.noDescription")}
             </p>
           </div>
         </div>

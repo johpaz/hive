@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from "react-i18next";
 /**
  * Ajustes de pantalla y audio.
  *
@@ -23,8 +24,10 @@ import {
 import { cambiarMotorNativo, getMediaEngine, loadNativeAudioPref } from "@/lib/realtime/engine";
 import { loadVoicePrefs, saveVoicePrefs, useRealtimeStore } from "@/stores/realtimeStore";
 import { isDesktopApp } from "@/lib/desktop";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 export function PantallaAudioCard() {
+  const { t } = useTranslation("voice");
   const usarSalida = useRealtimeStore((s) => s.usarSalida);
   const usarEntrada = useRealtimeStore((s) => s.usarEntrada);
   const probarSalida = useRealtimeStore((s) => s.probarSalida);
@@ -46,7 +49,7 @@ export function PantallaAudioCard() {
     const quedoNativo = motor.kind === "native";
     setNativo(quedoNativo);
     if (activar && !quedoNativo) {
-      setAvisoNativo("El módulo de audio nativo no respondió; se sigue usando el del navegador.");
+      setAvisoNativo(t("audio.nativeNoResponse"));
     }
     // Los ids de aparato de un motor no valen en el otro: se vuelve al
     // predeterminado en vez de dejar un selector apuntando a algo que no existe.
@@ -66,19 +69,21 @@ export function PantallaAudioCard() {
 
   return (
     <div className="space-y-6">
+      <div className="rounded-lg border border-border/60 bg-card/50 p-5">
+        <LanguageSwitcher />
+      </div>
       {conZoom && (
         <div className="space-y-4 rounded-lg border border-border/60 bg-card/50 p-5">
           <div className="flex items-center gap-2">
             <ZoomIn className="h-4 w-4 text-muted-foreground" />
-            <h3 className="font-medium">Tamaño de la vista</h3>
+            <h3 className="font-medium">{t("audio.zoomTitle")}</h3>
           </div>
           <p className="text-sm text-muted-foreground">
-            Escala toda la aplicación. También con <kbd>Ctrl</kbd> y <kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd>,
-            o <kbd>Ctrl</kbd> y la rueda del ratón.
+            <Trans t={t} i18nKey="audio.zoomHelp" components={{ kbd: <kbd /> }} />
           </p>
           <div className="flex items-center gap-3">
             <Button
-              variant="outline" size="icon" aria-label="Reducir"
+              variant="outline" size="icon" aria-label={t("audio.zoomOut")}
               disabled={zoom <= ZOOM_MIN}
               onClick={() => cambiarZoom(zoom - ZOOM_PASO)}
             >
@@ -88,14 +93,14 @@ export function PantallaAudioCard() {
               {Math.round(zoom * 100)}%
             </span>
             <Button
-              variant="outline" size="icon" aria-label="Ampliar"
+              variant="outline" size="icon" aria-label={t("audio.zoomIn")}
               disabled={zoom >= ZOOM_MAX}
               onClick={() => cambiarZoom(zoom + ZOOM_PASO)}
             >
               <Plus className="h-4 w-4" />
             </Button>
             <Button variant="ghost" size="sm" className="gap-2" onClick={() => cambiarZoom(1)}>
-              <RotateCcw className="h-3.5 w-3.5" /> Restablecer
+              <RotateCcw className="h-3.5 w-3.5" /> {t("audio.reset")}
             </Button>
           </div>
         </div>
@@ -104,21 +109,20 @@ export function PantallaAudioCard() {
       <div className="space-y-4 rounded-lg border border-border/60 bg-card/50 p-5">
         <div className="flex items-center gap-2">
           <Mic className="h-4 w-4 text-muted-foreground" />
-          <h3 className="font-medium">Micrófono</h3>
+          <h3 className="font-medium">{t("audio.microphone")}</h3>
         </div>
         <p className="text-sm text-muted-foreground">
-          Por dónde te oye la colmena en HiveLive. Se puede cambiar incluso con la
-          llamada abierta.
+          {t("audio.micHelp")}
         </p>
         <Selector
           dispositivos={entradas}
           valor={prefs.input}
-          vacio="Predeterminado del sistema"
+          vacio={t("audio.systemDefaultMasc")}
           onCambio={(input) => {
             setPrefs({ ...prefs, input });
             void usarEntrada(input);
           }}
-          sinNada="No se detectó ningún micrófono."
+          sinNada={t("audio.noMic")}
         />
         <SoloAltavozControl
           className="space-y-1 text-xs text-muted-foreground"
@@ -146,8 +150,8 @@ export function PantallaAudioCard() {
           role={sinSenal ? "alert" : undefined}
         >
           {sinSenal
-            ? "No llega señal de este micrófono. Comprueba que esté conectado y sin silenciar, o elige otro."
-            : "Habla y comprueba que la barra se mueve."}
+            ? t("audio.noSignal")
+            : t("audio.speakCheck")}
         </p>
       </div>
 
@@ -155,13 +159,10 @@ export function PantallaAudioCard() {
         <div className="space-y-3 rounded-lg border border-border/60 bg-card/50 p-5">
           <div className="flex items-center gap-2">
             <Cpu className="h-4 w-4 text-muted-foreground" />
-            <h3 className="font-medium">Audio nativo (experimental)</h3>
+            <h3 className="font-medium">{t("audio.nativeTitle")}</h3>
           </div>
           <p className="text-sm text-muted-foreground">
-            Captura y reproduce el audio con un módulo propio de la aplicación en lugar del
-            navegador integrado: lista y cambia de dispositivo sin trucos, y quita el eco de los
-            altavoces, así que se puede interrumpir a la colmena hablando encima sin usar
-            auriculares. Si algo falla, desactívalo y vuelve al del navegador.
+            {t("audio.nativeHelp")}
           </p>
           <label className="flex cursor-pointer items-center gap-3 text-sm">
             <input
@@ -170,10 +171,10 @@ export function PantallaAudioCard() {
               disabled={enVivo}
               onChange={(e) => void cambiarNativo(e.target.checked)}
             />
-            Usar el audio nativo
+            {t("audio.useNative")}
           </label>
           {enVivo && (
-            <p className="text-xs text-muted-foreground">Cuelga la llamada para cambiarlo.</p>
+            <p className="text-xs text-muted-foreground">{t("audio.hangUpToChange")}</p>
           )}
           {avisoNativo && <p className="text-xs text-destructive" role="alert">{avisoNativo}</p>}
         </div>
@@ -182,24 +183,23 @@ export function PantallaAudioCard() {
       <div className="space-y-4 rounded-lg border border-border/60 bg-card/50 p-5">
         <div className="flex items-center gap-2">
           <Volume2 className="h-4 w-4 text-muted-foreground" />
-          <h3 className="font-medium">Salida de la voz en vivo</h3>
+          <h3 className="font-medium">{t("audio.outputTitle")}</h3>
         </div>
         <p className="text-sm text-muted-foreground">
-          Por dónde se oye a la colmena en HiveLive. La lista la reporta el sistema
-          operativo y se actualiza al conectar o desconectar un aparato.
+          {t("audio.outputHelp")}
         </p>
         <Selector
           dispositivos={salidas}
           valor={prefs.output}
-          vacio="Predeterminada del sistema"
+          vacio={t("audio.systemDefaultFem")}
           onCambio={(output) => {
             setPrefs({ ...prefs, output });
             void usarSalida(output);
           }}
-          sinNada={motivoSalidas ?? "Buscando salidas…"}
+          sinNada={motivoSalidas ?? t("audio.searchingOutputs")}
         />
         <Button variant="outline" size="sm" className="gap-2" onClick={() => void probarSalida()}>
-          <Play className="h-3.5 w-3.5" /> Probar sonido
+          <Play className="h-3.5 w-3.5" /> {t("audio.testSound")}
         </Button>
       </div>
     </div>
@@ -216,6 +216,7 @@ function Selector({
   sinNada: string;
   onCambio: (id: string) => void;
 }) {
+  const { t } = useTranslation("voice");
   if (dispositivos.length === 0) {
     return <p className="text-sm text-muted-foreground">{sinNada}</p>;
   }
@@ -230,7 +231,7 @@ function Selector({
         <option key={d.id} value={d.id}>
           {d.nombre}
           {d.bluetooth ? " · Bluetooth" : ""}
-          {d.porDefecto ? " (actual del sistema)" : ""}
+          {d.porDefecto ? ` ${t("audio.systemCurrent")}` : ""}
         </option>
       ))}
     </select>

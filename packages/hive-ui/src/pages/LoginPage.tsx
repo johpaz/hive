@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -6,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 export default function LoginPage() {
+  const { t } = useTranslation("auth");
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -35,13 +37,13 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Credenciales inválidas");
+        setError(data.error || t("login.invalidCredentials"));
         return;
       }
       localStorage.setItem("hive-auth-token", data.authToken);
       navigate("/", { replace: true });
     } catch {
-      setError("No se pudo conectar al servidor");
+      setError(t("serverUnreachable"));
     } finally {
       setLoading(false);
     }
@@ -54,7 +56,7 @@ export default function LoginPage() {
         <div className="text-center space-y-2">
           <div className="text-4xl">🐝</div>
           <h1 className="text-2xl font-bold tracking-tight">Hive</h1>
-          <p className="text-sm text-muted-foreground">Inicia sesión para continuar</p>
+          <p className="text-sm text-muted-foreground">{t("login.subtitle")}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -73,7 +75,7 @@ export default function LoginPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">Contraseña</Label>
+            <Label htmlFor="password">{t("login.password")}</Label>
             <div className="relative">
               <Input
                 id="password"
@@ -103,7 +105,7 @@ export default function LoginPage() {
 
           <Button type="submit" className="w-full" disabled={loading}>
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Iniciar Sesión
+            {t("login.submit")}
           </Button>
         </form>
 
@@ -113,7 +115,7 @@ export default function LoginPage() {
             onClick={() => navigate("/recover")}
             className="text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
           >
-            ¿Olvidaste tu contraseña?
+            {t("login.forgot")}
           </button>
         </div>
       </div>

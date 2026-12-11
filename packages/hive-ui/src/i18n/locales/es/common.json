@@ -1,0 +1,45 @@
+{
+  "app": {
+    "name": "Hive"
+  },
+  "actions": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "retry": "Reintentar",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "confirm": "Confirmar"
+  },
+  "api": {
+    "add": "Agregar",
+    "httpClientToTest": "Cliente HTTP para probar endpoints REST directamente desde Hive.",
+    "sentAsARaw": "Se enviará como string crudo. Para JSON, asegúrate de que sea válido.",
+    "response": "RESPUESTA",
+    "copy": "Copiar",
+    "noHeadersAvailable": "No headers disponibles",
+    "history": "HISTORIAL",
+    "noRequestsInThe": "No hay requests en el historial",
+    "clearHistory": "Limpiar historial"
+  },
+  "media": {
+    "couldNotLoadThe": "No se pudo cargar la imagen.",
+    "loadingImage": "Cargando imagen",
+    "couldNotLoadThe2": "No se pudo cargar el video.",
+    "loadingVideo": "Cargando video"
+  },
+  "panel": {
+    "resultsAndFormsCreated": "Los resultados y formularios creados por los agentes aparecerán aquí.",
+    "youHaveNotSaved": "Aún no has guardado ningún panel. Usa el botón de guardar en la cabecera de un panel.",
+    "deleteSavedPanel": "Borrar panel guardado",
+    "interactivePanelNoSurfaces": "Panel interactivo · sin superficies"
+  },
+  "notes": {
+    "notes": "Notas",
+    "agentScratchpad": "Scratchpad del agente",
+    "noSavedNotes": "No hay notas guardadas",
+    "theAgentWillSave": "El agente guardará notas con save_note"
+  }
+}

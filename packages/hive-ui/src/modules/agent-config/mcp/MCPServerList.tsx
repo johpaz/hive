@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Server, AlertTriangle, Search } from "lucide-react";
@@ -8,6 +9,7 @@ import { MCPServerAdd } from "./MCPServerAdd";
 import { useMCPServers } from "@/hooks/useProviders";
 
 export function MCPServerList() {
+  const { t } = useTranslation("agentConfig");
   const { servers, activeServers, isLoading, fetchMCPServers } = useMCPServers();
   const [configuringServer, setConfiguringServer] = useState<any | null>(null);
   const [search, setSearch] = useState("");
@@ -43,7 +45,7 @@ export function MCPServerList() {
           <div className="relative group">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-500 group-focus-within:text-cyan-400 transition-colors" />
             <Input
-              placeholder="Buscar servidor..."
+              placeholder={t("mcp.searchServer")}
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="pl-9 bg-zinc-900/50 border-white/5 focus:border-cyan-500/30 transition-all h-9 w-[260px] text-xs"
@@ -58,8 +60,8 @@ export function MCPServerList() {
           <div className="p-4 rounded-full bg-zinc-900 mb-4 group-hover:scale-110 transition-transform">
             <AlertTriangle className="h-8 w-8 text-zinc-700 group-hover:text-cyan-500/50 transition-colors" />
           </div>
-          <p className="text-xs text-zinc-500 font-medium">No se detectan servidores MCP configurados.</p>
-          <p className="text-[10px] text-zinc-600 mt-1">Añade uno para expandir las capacidades de tus agentes.</p>
+          <p className="text-xs text-zinc-500 font-medium">{t("mcp.noConfiguredMcpServers")}</p>
+          <p className="text-[10px] text-zinc-600 mt-1">{t("mcp.addHint")}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

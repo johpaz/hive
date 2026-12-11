@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useParams, useNavigate } from "react-router-dom";
 import { AgentDetailsEditor } from "@/modules/agent-config/details/AgentDetailsEditor";
 import { AgentInternalCard } from "@/modules/agents/AgentInternalCard";
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useEffect } from "react";
 
 export function AgentDetailPage() {
+  const { t } = useTranslation("agents");
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const agentId = id ?? "unknown";
@@ -31,18 +33,18 @@ export function AgentDetailPage() {
             className="group flex items-center gap-2 text-white/40 hover:text-white hover:bg-white/5 px-4 py-2 rounded-xl transition-colors"
           >
             <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
-            <span className="text-sm font-bold uppercase tracking-widest">Volver a la Colmena</span>
+            <span className="text-sm font-bold uppercase tracking-widest">{t("detail.back")}</span>
           </Button>
 
           <div className="flex items-center gap-4 text-white/20">
             <div className="flex items-center gap-2">
               <LayoutGrid className="h-4 w-4" />
-              <span className="text-[10px] font-bold uppercase tracking-widest">Agentes</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest">{t("detail.breadcrumb")}</span>
             </div>
             <div className="h-4 w-px bg-white/10" />
             <div className="flex items-center gap-2">
               <Activity className="h-4 w-4" />
-              <span className="text-[10px] font-bold uppercase tracking-widest">Detalles Operativos</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest">{t("detail.operationalDetails")}</span>
             </div>
           </div>
         </div>
@@ -63,9 +65,9 @@ export function AgentDetailPage() {
               <Activity className="absolute inset-0 m-auto h-8 w-8 text-blue-400 animate-pulse" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-white mb-2">Sincronizando con el Nodo</h3>
+              <h3 className="text-xl font-bold text-white mb-2">{t("detail.syncing")}</h3>
               <p className="text-white/40 max-w-xs mx-auto">
-                Estamos recuperando la configuración cuántica de este agente desde la base de datos central.
+                {t("detail.syncingBody")}
               </p>
             </div>
           </div>

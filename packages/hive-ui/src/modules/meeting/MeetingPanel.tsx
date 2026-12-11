@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Mic, MicOff, Square, FileText, Clock, ChevronDown, ChevronUp, Radio, History, MonitorSpeaker } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,7 @@ function RecordingPulse() {
 }
 
 export function MeetingPanel() {
+  const { t } = useTranslation("meeting");
   const {
     sessions,
     activeSessionId,
@@ -128,13 +130,13 @@ export function MeetingPanel() {
 
   const handleStart = useCallback(async () => {
     if (!title.trim()) {
-      setError("Ingresa el título de la reunión");
+      setError(t("meeting.enterTheMeetingTitle"));
       return;
     }
     setError(null);
 
     if (!navigator.mediaDevices?.getUserMedia) {
-      setError("Tu navegador no puede acceder al micrófono. Asegúrate de usar HTTPS o localhost.");
+      setError(t("meeting.yourBrowserCannotAccess"));
       return;
     }
 
@@ -189,11 +191,11 @@ export function MeetingPanel() {
     } catch (e) {
       const name = (e as DOMException).name;
       if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-        setError("Permiso de micrófono denegado. Ve a la configuración del navegador (🔒 en la barra de URL) y permite el micrófono.");
+        setError(t("meeting.microphonePermissionDeniedGo"));
       } else if (name === "NotFoundError") {
-        setError("No se encontró ningún micrófono en este dispositivo.");
+        setError(t("meeting.noMicrophoneWasFound"));
       } else {
-        setError(`No se pudo acceder al micrófono: ${(e as Error).message}`);
+        setError(t("meeting.micFailed", { message: (e as Error).message }));
       }
       return;
     }
@@ -270,7 +272,7 @@ export function MeetingPanel() {
       } catch { /* ignore */ }
     };
 
-    ws.onerror = () => setError("Error en la conexión WebSocket");
+    ws.onerror = () => setError(t("meeting.websocketConnectionError"));
     ws.onclose = () => {
       if (meetingWsRef.current === ws) meetingWsRef.current = null;
       isRecordingRef.current = false;
@@ -317,8 +319,8 @@ export function MeetingPanel() {
               <Radio className="h-4 w-4 text-amber-400" />
             </div>
             <div>
-              <h1 className="text-sm font-semibold text-white leading-tight">Transcripción de Reuniones</h1>
-              <p className="text-[11px] text-zinc-500 leading-tight">Captura · Transcribe · Informa en tiempo real</p>
+              <h1 className="text-sm font-semibold text-white leading-tight">{t("meeting.meetingTranscription")}</h1>
+              <p className="text-[11px] text-zinc-500 leading-tight">{t("meeting.captureTranscribeReportIn")}</p>
             </div>
           </div>
           {isRecording && (
@@ -342,7 +344,7 @@ export function MeetingPanel() {
               /* Idle: title input + start button */
               <div className="flex flex-col sm:flex-row gap-2">
                 <Input
-                  placeholder="Nombre de la reunión..."
+                  placeholder={t("meeting.meetingName")}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleStart()}
@@ -355,7 +357,7 @@ export function MeetingPanel() {
                   className="shrink-0 bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-black font-semibold rounded-xl h-10 px-5 shadow-lg shadow-amber-900/30 transition-all"
                 >
                   <Mic className="h-4 w-4 mr-1.5" />
-                  {isConnecting ? "Iniciando..." : "Iniciar"}
+                  {isConnecting ? t("meeting.starting") : t("meeting.start")}
                 </Button>
               </div>
             ) : (
@@ -370,7 +372,7 @@ export function MeetingPanel() {
                         : "border-zinc-600/40 text-zinc-400 bg-white/[0.04] rounded-full px-2.5"
                     }
                   >
-                    {isRecording ? "● REC" : "Detenida"}
+                    {isRecording ? "● REC" : t("meeting.stopped")}
                   </Badge>
                   {captureMode !== "microphone" && isRecording && (
                     <Badge
@@ -422,7 +424,7 @@ export function MeetingPanel() {
                         className="bg-amber-500 hover:bg-amber-400 text-black font-semibold rounded-xl h-8 px-3 shadow-md shadow-amber-900/30 disabled:opacity-60"
                       >
                         <FileText className="h-3.5 w-3.5 mr-1.5" />
-                        {reportLoading ? "Generando..." : reportReady ? "Reporte generado ✓" : "Generar Reporte"}
+                        {reportLoading ? t("meeting.generating") : reportReady ? t("meeting.reportGenerated") : t("meeting.generateReport")}
                       </Button>
                       <Button
                         variant="ghost"
@@ -430,7 +432,7 @@ export function MeetingPanel() {
                         onClick={clearActiveSession}
                         className="text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.05] rounded-xl h-8"
                       >
-                        Nueva reunión
+                        {t("meeting.newMeeting")}
                       </Button>
                     </>
                   )}
@@ -472,8 +474,8 @@ export function MeetingPanel() {
                 </div>
                 <p className="text-sm text-center max-w-[220px] leading-relaxed">
                   {isRecording
-                    ? "Escuchando… las transcripciones aparecerán aquí"
-                    : "Inicia una sesión para ver la transcripción en tiempo real"}
+                    ? t("meeting.listeningTranscriptsWillAppear")
+                    : t("meeting.startASessionTo")}
                 </p>
               </div>
             ) : (
@@ -520,7 +522,7 @@ export function MeetingPanel() {
               {sessions.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-8 gap-2 text-zinc-600">
                   <History className="h-6 w-6 opacity-40" />
-                  <p className="text-xs">Sin reuniones aún</p>
+                  <p className="text-xs">{t("meeting.noMeetingsYet")}</p>
                 </div>
               ) : (
                 <div className="py-1">
@@ -544,7 +546,7 @@ export function MeetingPanel() {
                               : "bg-white/[0.05] text-zinc-500"
                           }`}
                         >
-                          {s.status === "active" ? "activa" : s.status === "report_ready" ? "con reporte" : "detenida"}
+                          {s.status === "active" ? t("meeting.statusActive") : s.status === "report_ready" ? t("meeting.statusReport") : t("meeting.statusStopped")}
                         </Badge>
                         {s.segment_count !== undefined && s.segment_count > 0 && (
                           <span className="text-[10px] text-zinc-600">{s.segment_count} seg</span>

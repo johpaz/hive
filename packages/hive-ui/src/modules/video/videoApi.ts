@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { apiClient } from "@/lib/api";
 import { loader } from "@/stores/useLoaderStore";
 import { getApiBaseUrl } from "@/lib/gateway-url";
@@ -13,35 +14,35 @@ export type SceneSource = "clip" | "card" | "image";
 export type CardKind = "title" | "stat" | "list" | "quote" | "compare" | "cta";
 export interface SceneCard { kind: CardKind; title: string; sub: string; value: string; fill: number | null; items: string[]; columns: Array<{ label: string; text: string }> }
 export const CARD_KINDS: Array<{ id: CardKind; label: string; hint: string }> = [
-  { id: "title", label: "Título", hint: "El gancho o el título de una parte, con subtítulo." },
-  { id: "stat", label: "Cifra", hint: "Un número grande con barra de progreso; solo con datos reales." },
-  { id: "list", label: "Lista", hint: "Hasta 5 puntos que van entrando de a uno." },
-  { id: "quote", label: "Cita", hint: "Una frase destacada con su autor." },
-  { id: "compare", label: "Comparación", hint: "Dos columnas: antes y ahora, mito y realidad." },
-  { id: "cta", label: "Llamada a la acción", hint: "Pide comentar, seguir o visitar, con @usuario o enlace." },
+  { id: "title", get label() { return i18n.t("video:tables.cards.title.label"); }, get hint() { return i18n.t("video:tables.cards.title.hint"); } },
+  { id: "stat", get label() { return i18n.t("video:tables.cards.stat.label"); }, get hint() { return i18n.t("video:tables.cards.stat.hint"); } },
+  { id: "list", get label() { return i18n.t("video:tables.cards.list.label"); }, get hint() { return i18n.t("video:tables.cards.list.hint"); } },
+  { id: "quote", get label() { return i18n.t("video:tables.cards.quote.label"); }, get hint() { return i18n.t("video:tables.cards.quote.hint"); } },
+  { id: "compare", get label() { return i18n.t("video:tables.cards.compare.label"); }, get hint() { return i18n.t("video:tables.cards.compare.hint"); } },
+  { id: "cta", get label() { return i18n.t("video:tables.cards.cta.label"); }, get hint() { return i18n.t("video:tables.cards.cta.hint"); } },
 ];
 export interface Identity { preset: string; bg: string; fg: string; accent: string; heading_font: "montserrat" | "sans" | "serif"; body_font: "montserrat" | "sans" | "serif" }
 export const IDENTITY_PRESETS: Array<Identity & { label: string; mood: string }> = [
-  { preset: "swiss", label: "Pulso suizo", mood: "Datos, tecnología", bg: "#0F1218", fg: "#F2F4F8", accent: "#2F6BFF", heading_font: "montserrat", body_font: "montserrat" },
-  { preset: "velvet", label: "Terciopelo", mood: "Premium, marca personal", bg: "#0E1220", fg: "#F3EEE2", accent: "#C9A84C", heading_font: "serif", body_font: "sans" },
-  { preset: "soft", label: "Señal suave", mood: "Cálido, bienestar", bg: "#F6EFE7", fg: "#2B2420", accent: "#D9714A", heading_font: "serif", body_font: "sans" },
-  { preset: "maximal", label: "Tipografía fuerte", mood: "Anuncios, ofertas", bg: "#FFD60A", fg: "#111111", accent: "#E5173F", heading_font: "montserrat", body_font: "montserrat" },
-  { preset: "drift", label: "Deriva de datos", mood: "IA, ciencia", bg: "#09100F", fg: "#E6F2EF", accent: "#19C3A6", heading_font: "montserrat", body_font: "sans" },
-  { preset: "shadow", label: "Corte oscuro", mood: "Dramático, denuncia", bg: "#0C0C0D", fg: "#EEEBE6", accent: "#E03A3E", heading_font: "serif", body_font: "sans" },
+  { preset: "swiss", get label() { return i18n.t("video:tables.identity.swiss.label"); }, get mood() { return i18n.t("video:tables.identity.swiss.mood"); }, bg: "#0F1218", fg: "#F2F4F8", accent: "#2F6BFF", heading_font: "montserrat", body_font: "montserrat" },
+  { preset: "velvet", get label() { return i18n.t("video:tables.identity.velvet.label"); }, get mood() { return i18n.t("video:tables.identity.velvet.mood"); }, bg: "#0E1220", fg: "#F3EEE2", accent: "#C9A84C", heading_font: "serif", body_font: "sans" },
+  { preset: "soft", get label() { return i18n.t("video:tables.identity.soft.label"); }, get mood() { return i18n.t("video:tables.identity.soft.mood"); }, bg: "#F6EFE7", fg: "#2B2420", accent: "#D9714A", heading_font: "serif", body_font: "sans" },
+  { preset: "maximal", get label() { return i18n.t("video:tables.identity.maximal.label"); }, get mood() { return i18n.t("video:tables.identity.maximal.mood"); }, bg: "#FFD60A", fg: "#111111", accent: "#E5173F", heading_font: "montserrat", body_font: "montserrat" },
+  { preset: "drift", get label() { return i18n.t("video:tables.identity.drift.label"); }, get mood() { return i18n.t("video:tables.identity.drift.mood"); }, bg: "#09100F", fg: "#E6F2EF", accent: "#19C3A6", heading_font: "montserrat", body_font: "sans" },
+  { preset: "shadow", get label() { return i18n.t("video:tables.identity.shadow.label"); }, get mood() { return i18n.t("video:tables.identity.shadow.mood"); }, bg: "#0C0C0D", fg: "#EEEBE6", accent: "#E03A3E", heading_font: "serif", body_font: "sans" },
 ];
 
 export type VoiceFxId = "none" | "studio" | "podcast" | "intimate" | "radio" | "telephone" | "megaphone" | "cinematic" | "hall";
 /** Efectos de voz (se aplican al armar el audio del reel: cambiarlos es gratis). Misma lista que el servidor. */
 export const VOICE_FX: Array<{ id: VoiceFxId; label: string; hint: string }> = [
-  { id: "none", label: "Sin efecto", hint: "La voz tal cual sale." },
-  { id: "studio", label: "Micrófono de estudio", hint: "Voz cercana, limpia y con presencia, como grabada con un buen micrófono." },
-  { id: "podcast", label: "Podcast", hint: "Voz cálida y compacta, de conversación." },
-  { id: "intimate", label: "Íntima (micrófono pegado)", hint: "Cercana y suave, como un susurro a la oreja." },
-  { id: "radio", label: "Radio / noticiero", hint: "Voz de locución: recortada y con cuerpo en los medios." },
-  { id: "telephone", label: "Llamada telefónica", hint: "Suena a través de un teléfono." },
-  { id: "megaphone", label: "Megáfono", hint: "Voz estridente y comprimida, de altavoz." },
-  { id: "cinematic", label: "Cinematográfica (tráiler)", hint: "Voz grave y épica, con un poco de eco." },
-  { id: "hall", label: "Sala amplia (eco)", hint: "Como hablar en un salón o una catedral." },
+  { id: "none", get label() { return i18n.t("video:tables.fx.none.label"); }, get hint() { return i18n.t("video:tables.fx.none.hint"); } },
+  { id: "studio", get label() { return i18n.t("video:tables.fx.studio.label"); }, get hint() { return i18n.t("video:tables.fx.studio.hint"); } },
+  { id: "podcast", get label() { return i18n.t("video:tables.fx.podcast.label"); }, get hint() { return i18n.t("video:tables.fx.podcast.hint"); } },
+  { id: "intimate", get label() { return i18n.t("video:tables.fx.intimate.label"); }, get hint() { return i18n.t("video:tables.fx.intimate.hint"); } },
+  { id: "radio", get label() { return i18n.t("video:tables.fx.radio.label"); }, get hint() { return i18n.t("video:tables.fx.radio.hint"); } },
+  { id: "telephone", get label() { return i18n.t("video:tables.fx.telephone.label"); }, get hint() { return i18n.t("video:tables.fx.telephone.hint"); } },
+  { id: "megaphone", get label() { return i18n.t("video:tables.fx.megaphone.label"); }, get hint() { return i18n.t("video:tables.fx.megaphone.hint"); } },
+  { id: "cinematic", get label() { return i18n.t("video:tables.fx.cinematic.label"); }, get hint() { return i18n.t("video:tables.fx.cinematic.hint"); } },
+  { id: "hall", get label() { return i18n.t("video:tables.fx.hall.label"); }, get hint() { return i18n.t("video:tables.fx.hall.hint"); } },
 ];
 
 export interface VoiceSettings {
@@ -237,7 +238,7 @@ export const videoApi = {
   }) => apiClient<{ project: Project }>(`/api/video/projects/${id}`, { method: "PATCH", body }).then((r) => r.project),
   remove: (id: string) => apiClient<{ ok: true }>(`/api/video/projects/${id}`, { method: "DELETE" }),
   characterImage: (id: string, characterId: string) =>
-    apiClient<{ project: Project }>(`/api/video/projects/${id}/characters/${characterId}/image`, { method: "POST", showLoader: "Generando imagen con Nano Banana..." })
+    apiClient<{ project: Project }>(`/api/video/projects/${id}/characters/${characterId}/image`, { method: "POST", showLoader: i18n.t("msgs:video.generatingImageWithNano") })
       .then((r) => r.project),
   uploadFace: (id: string, characterId: string, file: File) =>
     uploadRaw<{ project: Project }>(`/api/video/projects/${id}/characters/${characterId}/face?consent=1`, file, "image/jpeg", "Subiendo el rostro de referencia...").then((r) => r.project),
@@ -247,7 +248,7 @@ export const videoApi = {
   /** Prueba corta de una voz con sus ajustes (gasta unos pocos caracteres de ElevenLabs). Devuelve una URL de audio local. */
   previewVoice: async (voiceId: string, text: string, settings: VoiceSettings): Promise<string> => {
     const token = localStorage.getItem("hive-auth-token");
-    loader.show("Generando la voz con ElevenLabs...");
+    loader.show(i18n.t("msgs:video.generatingTheVoiceWith"));
     try {
       const res = await fetch(`${getApiBaseUrl()}/api/video/voices/preview`, {
         method: "POST",
@@ -264,14 +265,14 @@ export const videoApi = {
     uploadRaw<{ voice: Voice }>(`/api/video/voices/clone?name=${encodeURIComponent(name)}&consent=1`, file, "audio/mpeg", "Clonando la voz en ElevenLabs...").then((r) => r.voice),
   /** Propone un título y una idea mejores (una llamada al modelo de texto; no gasta saldo de Gemini para medios). */
   improve: (body: { title: string; brief: string; aspect_ratio: AspectRatio; target_seconds: number; characters?: string[] }) =>
-    apiClient<{ ok: true; title: string; brief: string }>("/api/video/improve", { method: "POST", body, showLoader: "Mejorando tu título y tu idea con IA..." }),
+    apiClient<{ ok: true; title: string; brief: string }>("/api/video/improve", { method: "POST", body, showLoader: i18n.t("video:studio.improvingLoader") }),
   /** Escribe el guion y propone las escenas (vestuario, escenografía y diálogo) a partir del título y la idea. */
   script: (body: {
     title: string; brief: string; aspect_ratio: AspectRatio; target_seconds: number;
     characters: Array<{ id: string; name: string; description: string; voice_expressive: boolean }>;
     mode?: "avatar" | "voiceover";
   }) => apiClient<{ ok: true; script: string; scenes: Array<{ seconds: number; prompt: string; wardrobe: string; setting: string; dialogue: string; character_ids: string[]; graphic: SceneGraphic; source?: SceneSource; card?: SceneCard | null }> }>(
-    "/api/video/script", { method: "POST", body, showLoader: "Escribiendo el guion y las escenas..." }),
+    "/api/video/script", { method: "POST", body, showLoader: i18n.t("msgs:video.writingTheScriptAnd") }),
   avatars: () => apiClient<{ avatars: Avatar[] }>("/api/video/avatars", { showError: false }).then((r) => r.avatars),
   removeAvatar: (id: string) => apiClient<{ ok: true }>(`/api/video/avatars/${id}`, { method: "DELETE" }),
   /** Pone un avatar guardado en el proyecto (rostro y voz incluidos, sin volver a subir la foto). */

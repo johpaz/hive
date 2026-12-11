@@ -1,3 +1,5 @@
+import i18n from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useState, useRef, useEffect, type KeyboardEvent, type ChangeEvent, type ClipboardEvent, type DragEvent } from "react";
 import { Textarea } from "@/components/ui/textarea";
 export interface ChatAttachment {
@@ -37,18 +39,19 @@ function pickRecordingMimeType(): string | undefined {
 
 /** Traduce el fallo de getUserMedia a algo accionable para el usuario. */
 function describeMicError(error: unknown): string {
+  const t = i18n.getFixedT(null, "chat");
   const name = (error as { name?: string })?.name;
   switch (name) {
     case "NotAllowedError":
     case "SecurityError":
-      return "Permiso de micrófono denegado. Habilítalo para este sitio y vuelve a intentar.";
+      return t("input.micDenied");
     case "NotFoundError":
     case "OverconstrainedError":
-      return "No se encontró ningún micrófono conectado.";
+      return t("input.micNotFound");
     case "NotReadableError":
-      return "Otra aplicación está usando el micrófono.";
+      return t("input.micBusy");
     default:
-      return `No se pudo acceder al micrófono: ${(error as Error)?.message ?? "error desconocido"}`;
+      return t("input.micFailed", { message: (error as Error)?.message ?? t("input.unknownError") });
   }
 }
 
@@ -88,6 +91,7 @@ function dragHasFiles(e: DragEvent): boolean {
 }
 
 export function ChatInput({ onSendMessage, onStop, disabled = false, isStreaming = false }: ChatInputProps) {
+  const { t } = useTranslation("chat");
   const [message, setMessage] = useState("");
   const [isRecording, setIsRecording] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
@@ -125,7 +129,7 @@ export function ChatInput({ onSendMessage, onStop, disabled = false, isStreaming
     setMicError(null);
     for (const file of files) {
       if (file.size > MAX_ATTACHMENT_BYTES) {
-        setMicError(`«${file.name}» pesa ${(file.size / 1048576).toFixed(1)} MB y el máximo es ${MAX_ATTACHMENT_BYTES / 1048576} MB.`);
+        setMicError(t("input.fileTooBig", { name: file.name, size: (file.size / 1048576).toFixed(1), max: MAX_ATTACHMENT_BYTES / 1048576 }));
         continue;
       }
       try {
@@ -227,8 +231,8 @@ export function ChatInput({ onSendMessage, onStop, disabled = false, isStreaming
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setMicError(
         window.isSecureContext === false
-          ? "El micrófono solo funciona sobre HTTPS o en localhost. Abre Hive en 127.0.0.1 o pon un proxy TLS delante."
-          : "Este navegador no permite grabar audio."
+          ? t("input.micInsecure")
+          : t("input.recordUnsupported")
       );
       return;
     }
@@ -257,7 +261,7 @@ export function ChatInput({ onSendMessage, onStop, disabled = false, isStreaming
 
       mediaRecorder.onerror = () => {
         setIsRecording(false);
-        setMicError("La grabación falló. Intenta de nuevo.");
+        setMicError(t("input.recordFailed"));
         stopTracks();
       };
 
@@ -270,7 +274,7 @@ export function ChatInput({ onSendMessage, onStop, disabled = false, isStreaming
         stopTracks();
 
         if (blob.size === 0) {
-          setMicError("No se capturó audio. Revisa que el micrófono no esté silenciado.");
+          setMicError(t("input.noAudio"));
           return;
         }
 
@@ -351,7 +355,7 @@ export function ChatInput({ onSendMessage, onStop, disabled = false, isStreaming
             onClick={() => fileInputRef.current?.click()}
             disabled={disabled}
             className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 mb-0.5 transition-all bg-white/5 text-white/50 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
-            title="Adjuntar archivo"
+            title={t("input.attach")}
           >
             <Paperclip className="h-4 w-4" />
           </button>
@@ -372,7 +376,7 @@ export function ChatInput({ onSendMessage, onStop, disabled = false, isStreaming
             onChange={handleChange}
             onKeyDown={handleKeyDown}
             onPaste={handlePaste}
-            placeholder={disabled ? "Conectando al agente..." : isStreaming ? "Escribe mientras espera..." : "Escribe un mensaje..."}
+            placeholder={disabled ? t("input.connecting") : isStreaming ? t("input.typeWhileWaiting") : t("input.placeholder")}
             disabled={disabled}
             rows={1}
             className="flex-1 min-h-[36px] max-h-[160px] resize-none bg-transparent text-[15px] font-manrope text-white placeholder:text-white/30 focus:outline-none leading-relaxed py-1.5 px-2"
@@ -382,7 +386,7 @@ export function ChatInput({ onSendMessage, onStop, disabled = false, isStreaming
             <button
               onClick={onStop}
               className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 mb-0.5 transition-all bg-rose-500 hover:bg-rose-600 text-white shadow-sm shadow-rose-500/20"
-              title="Detener generación"
+              title={t("input.stop")}
             >
               <Square className="h-4 w-4 fill-current" />
             </button>
@@ -406,7 +410,7 @@ export function ChatInput({ onSendMessage, onStop, disabled = false, isStreaming
               type="button"
               onClick={() => setMicError(null)}
               className="text-rose-300/60 transition-colors hover:text-rose-200"
-              aria-label="Descartar aviso"
+              aria-label={t("input.dismiss")}
             >
               <X className="h-3 w-3" />
             </button>
@@ -414,10 +418,10 @@ export function ChatInput({ onSendMessage, onStop, disabled = false, isStreaming
         ) : (
           <p className="text-[11px] font-medium text-white/30 mt-2.5 text-center font-manrope tracking-wide">
             {isRecording
-              ? "Grabando... haz clic para enviar"
+              ? t("input.recording")
               : isDragging
-                ? "Suelta para adjuntar"
-                : "Enter para enviar · Shift+Enter nueva línea · Pega o arrastra archivos"}
+                ? t("input.dropToAttach")
+                : t("input.hint")}
           </p>
         )}
       </div>

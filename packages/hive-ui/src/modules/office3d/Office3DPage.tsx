@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { useLiveOffice } from "./state/useLiveOffice";
 import { useOffice3DStore } from "./state/office3dStore";
 import { HoloScene } from "./scene/HoloScene";
@@ -14,7 +15,7 @@ export default function Office3DPage() {
 
   const selectedDesk = desks.find((d) => d.agent.id === selectedAgentId) ?? null;
   const coordinatorSelected = !!coordinator && selectedAgentId === coordinator.id;
-  const coordinatorName = coordinator?.name ?? "Coordinador";
+  const coordinatorName = coordinator?.name ?? i18n.t("office:inspector.coordinator");
 
   return (
     <div className="office3d-root">

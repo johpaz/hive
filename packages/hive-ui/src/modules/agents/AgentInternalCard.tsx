@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { AgentStatusBadge } from "./AgentStatusBadge";
 import type { Agent } from "@/types";
@@ -11,6 +12,7 @@ interface AgentInternalCardProps {
 }
 
 export function AgentInternalCard({ agent }: AgentInternalCardProps) {
+  const { t } = useTranslation("agents");
     const { providers } = useProviders();
     const { models } = useModels();
 
@@ -50,11 +52,11 @@ export function AgentInternalCard({ agent }: AgentInternalCardProps) {
                             <div>
                                 <div className="flex items-center gap-2 mb-1">
                                     <span className={`hive-page-header__label ${!agent.enabled && "text-white/20"}`}>
-                                        Identidad de Nodo
+                                        {t("internal.identity")}
                                     </span>
                                     {isCoordinator && (
                                         <Badge className={`hive-tag--coordinator ${!agent.enabled && "bg-white/5 text-white/20 border-white/10"}`}>
-                                            Coordinador
+                                            {t("internal.coordinator")}
                                         </Badge>
                                     )}
                                 </div>
@@ -64,7 +66,7 @@ export function AgentInternalCard({ agent }: AgentInternalCardProps) {
                             </div>
                         </div>
                         <p className={`text-lg leading-relaxed max-w-2xl font-light italic ${agent.enabled ? "text-white/60" : "text-white/20"}`}>
-                            "{agent.description || "Este agente no tiene una descripción definida aún."}"
+                            "{agent.description || t("internal.noDescription")}"
                         </p>
                     </div>
 
@@ -72,7 +74,7 @@ export function AgentInternalCard({ agent }: AgentInternalCardProps) {
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                         <InfoCard
                             icon={Cpu}
-                            label="Infraestructura"
+                            label={t("internal.infrastructure")}
                             value={providerName}
                             subValue={modelName}
                             color={agent.enabled ? "text-blue-400" : "text-white/20"}
@@ -80,14 +82,14 @@ export function AgentInternalCard({ agent }: AgentInternalCardProps) {
                         />
                         <InfoCard
                             icon={Zap}
-                            label="Personalidad"
+                            label={t("internal.personality")}
                             value={agent.tone || "Neutral"}
                             color={agent.enabled ? "text-purple-400" : "text-white/20"}
                             enabled={agent.enabled}
                         />
                         <InfoCard
                             icon={Calendar}
-                            label="Desplegado el"
+                            label={t("internal.deployedOn")}
                             value={formattedDate}
                             color={agent.enabled ? "text-emerald-400" : "text-white/20"}
                             enabled={agent.enabled}
@@ -98,7 +100,7 @@ export function AgentInternalCard({ agent }: AgentInternalCardProps) {
                 {/* Right: Status + Network load */}
                 <div className="flex flex-col items-center md:items-end gap-6 min-w-[200px]">
                     <div className="text-center md:text-right space-y-2">
-                        <span className="hive-label block">Estado Operativo</span>
+                        <span className="hive-label block">{t("internal.status")}</span>
                         <AgentStatusBadge
                             status={agent.enabled ? agent.status : "hibernated"}
                             className="px-6 py-2 text-sm border-2"
@@ -107,7 +109,7 @@ export function AgentInternalCard({ agent }: AgentInternalCardProps) {
 
                     <div className="hive-network-panel md:w-auto">
                         <div className="flex-1">
-                            <p className="hive-label mb-1">Carga de Red</p>
+                            <p className="hive-label mb-1">{t("internal.load")}</p>
                             <div className="hive-network-track">
                                 {agent.enabled && <div className="hive-network-fill" />}
                             </div>

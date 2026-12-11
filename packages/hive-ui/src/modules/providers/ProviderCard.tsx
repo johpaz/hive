@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Switch } from "@/components/ui/switch";
 import { Settings, ChevronDown, ChevronRight, Cpu, Plus, KeyRound, Globe, RefreshCw, Pencil, Trash2 } from "lucide-react";
 import type { Provider, Model, ModelFormData } from "@/types";
@@ -32,6 +33,7 @@ interface ProviderCardProps {
 }
 
 export function ProviderCard({ provider, updateProvider, onManageModels, usage, onOpenGuide }: ProviderCardProps) {
+  const { t } = useTranslation("providers");
   const [configOpen, setConfigOpen] = useState(false);
   const [modelsExpanded, setModelsExpanded] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -167,8 +169,8 @@ export function ProviderCard({ provider, updateProvider, onManageModels, usage, 
               : provider.has_api_key
                 ? <span className="text-white/50">••••••••••••••••</span>
                 : isLocal
-                  ? <span className="text-amber-400/70">Local — sin API key</span>
-                  : <span className="text-white/25">Sin API key</span>
+                  ? <span className="text-amber-400/70">{t("card.localNoKey")}</span>
+                  : <span className="text-white/25">{t("card.noKey")}</span>
             }
           </span>
           {provider.id === "openrouter" && provider.has_api_key ? (
@@ -223,8 +225,8 @@ export function ProviderCard({ provider, updateProvider, onManageModels, usage, 
                   : 'text-white/45 bg-white/5 border-white/10'
               }`}
               title={pricing.allFree
-                ? "Todos los modelos de este provider son gratuitos"
-                : "Precio del modelo más barato, en USD por millón de tokens de entrada"}
+                ? t("card.allModelsOfThis")
+                : t("card.priceOfTheCheapest")}
             >
               {pricing.label}
             </span>
@@ -234,13 +236,13 @@ export function ProviderCard({ provider, updateProvider, onManageModels, usage, 
           {isLocal && (
             <>
               <span className="text-[9px] font-semibold text-amber-400/70 bg-amber-400/10 border border-amber-400/20 rounded px-1.5 py-0.5 leading-none whitespace-nowrap">
-                Actualiza modelos locales
+                {t("card.syncLocal")}
               </span>
               <button
                 type="button"
                 onClick={handleSyncModels}
                 disabled={syncing}
-                title="Sincronizar modelos instalados en Ollama"
+                title={t("card.syncTitle")}
                 className="h-6 w-6 flex items-center justify-center rounded-md text-white/30 hover:text-amber-400 hover:bg-amber-400/10 disabled:opacity-40 transition-colors"
               >
                 <RefreshCwIcon className={`h-3 w-3 ${syncing ? 'animate-spin' : ''}`} />
@@ -268,7 +270,7 @@ export function ProviderCard({ provider, updateProvider, onManageModels, usage, 
           <div className="space-y-1">
             <div className="hive-scroll max-h-44 overflow-y-auto flex flex-col gap-0.5 pr-1">
               {providerModels.length === 0 && (
-                <p className="text-[11px] text-white/25 py-2 text-center">Sin modelos configurados</p>
+                <p className="text-[11px] text-white/25 py-2 text-center">{t("card.noModels")}</p>
               )}
               {providerModels.map((model) => {
                 const modelActive = model.enabled || !!model.active;
@@ -289,7 +291,7 @@ export function ProviderCard({ provider, updateProvider, onManageModels, usage, 
                         <button
                           type="button"
                           onClick={() => setModelForm({ model })}
-                          title="Editar modelo — ID, contexto, costo y capacidades"
+                          title={t("card.editModel")}
                           className="h-5 w-5 flex items-center justify-center rounded text-white/25 hover:text-blue-400 hover:bg-blue-400/10 transition-colors"
                         >
                           <PencilIcon className="h-3 w-3" />
@@ -298,7 +300,7 @@ export function ProviderCard({ provider, updateProvider, onManageModels, usage, 
                           type="button"
                           onClick={() => handleDeleteModel(model)}
                           disabled={deletingModelId === model.id}
-                          title="Eliminar modelo"
+                          title={t("card.deleteModel")}
                           className="h-5 w-5 flex items-center justify-center rounded text-white/25 hover:text-red-400 hover:bg-red-400/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                         >
                           <Trash2Icon className="h-3 w-3" />
@@ -306,7 +308,7 @@ export function ProviderCard({ provider, updateProvider, onManageModels, usage, 
                         <Switch
                           checked={modelActive}
                           disabled={inheritsActivation}
-                          title={inheritsActivation ? "La activación se controla desde el proveedor" : undefined}
+                          title={inheritsActivation ? t("card.activationIsControlledFrom") : undefined}
                           onCheckedChange={(checked) => handleModelToggle(model, checked)}
                           className="scale-[0.7] origin-right data-[state=checked]:bg-blue-400 ml-0.5"
                         />
@@ -323,7 +325,7 @@ export function ProviderCard({ provider, updateProvider, onManageModels, usage, 
               className="w-full mt-1.5 h-7 flex items-center justify-center gap-1 rounded-md bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[10px] font-black uppercase tracking-wider hover:bg-blue-500/20 transition-colors"
             >
               <PlusIcon className="h-3 w-3" />
-              Agregar modelo
+              {t("card.addModel")}
             </button>
           </div>
         )}
@@ -334,20 +336,20 @@ export function ProviderCard({ provider, updateProvider, onManageModels, usage, 
         <div className="flex items-center gap-3 min-w-0 overflow-hidden">
           {/* Consumo real de la BD (usageRollups). "—" cuando no hay registros:
               nunca un número de relleno. */}
-          <div className="hive-stat shrink-0" title="Gasto acumulado en los últimos 30 días">
-            <span className="hive-stat__label">Gasto 30d</span>
+          <div className="hive-stat shrink-0" title={t("card.spendTitle")}>
+            <span className="hive-stat__label">{t("card.spend")}</span>
             <span className={`hive-stat__value ${usage && usage.costUsd > 0 ? 'text-amber-400' : 'text-white/30'}`}>
               {usage ? formatCostUsd(usage.costUsd) : '—'}
             </span>
           </div>
-          <div className="hive-stat shrink-0" title="Tokens consumidos en los últimos 30 días">
+          <div className="hive-stat shrink-0" title={t("card.tokensTitle")}>
             <span className="hive-stat__label">Tokens</span>
             <span className={`hive-stat__value ${usage && usage.tokens > 0 ? 'text-white/60' : 'text-white/30'}`}>
               {usage ? formatTokens(usage.tokens) : '—'}
             </span>
           </div>
           <div className="hive-stat shrink-0">
-            <span className="hive-stat__label">Estado</span>
+            <span className="hive-stat__label">{t("card.status")}</span>
             <span className={`hive-stat__value ${isActive ? 'text-emerald-400' : 'text-white/30'}`}>
               {isActive ? 'Activo' : 'Inactivo'}
             </span>
@@ -365,7 +367,7 @@ export function ProviderCard({ provider, updateProvider, onManageModels, usage, 
             <div className="p-5 border-b border-white/5 bg-white/5 relative overflow-hidden">
               <div className="absolute -top-10 -right-10 h-32 w-32 bg-blue-600/10 rounded-full blur-[80px] pointer-events-none" />
               <DialogTitle className="text-lg font-black text-white uppercase tracking-tighter">{provider.name}</DialogTitle>
-              <DialogDescription className="text-xs text-white/40 font-medium mt-0.5">Autenticación y punto de enlace.</DialogDescription>
+              <DialogDescription className="text-xs text-white/40 font-medium mt-0.5">{t("card.configBody")}</DialogDescription>
             </div>
             <div className="p-5">
               <ProviderConfigForm

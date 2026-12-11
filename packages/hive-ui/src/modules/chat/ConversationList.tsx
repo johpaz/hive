@@ -1,3 +1,5 @@
+import i18n from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useState, useRef, useEffect } from "react";
 import { MessageSquarePlus, MoreHorizontal, Pencil, Trash2, Check, X } from "lucide-react";
 import { useConversationsStore, type Conversation } from "@/stores/conversationsStore";
@@ -15,7 +17,7 @@ interface ConversationListProps {
 
 function tituloDe(conversation: Conversation): string {
   // El backend lo deriva del primer mensaje; hasta entonces no hay nada que poner.
-  return conversation.title?.trim() || "Conversación nueva";
+  return conversation.title?.trim() || i18n.t("chat:conversations.untitled");
 }
 
 function fechaCorta(timestamp: number): string {
@@ -28,6 +30,7 @@ function fechaCorta(timestamp: number): string {
 }
 
 export function ConversationList({ onSelect }: ConversationListProps) {
+  const { t } = useTranslation("chat");
   const { conversations, activeId, createConversation, selectConversation, renameConversation, deleteConversation } =
     useConversationsStore();
   const [menuAbierto, setMenuAbierto] = useState<string | null>(null);
@@ -65,13 +68,13 @@ export function ConversationList({ onSelect }: ConversationListProps) {
           className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-white/10 bg-white/5 text-white/80 hover:bg-white/10 hover:text-white transition-colors"
         >
           <MessageSquarePlus className="h-4 w-4" />
-          <span className="text-xs font-semibold font-manrope">Nueva conversación</span>
+          <span className="text-xs font-semibold font-manrope">{t("conversations.new")}</span>
         </button>
       </div>
 
       <div className="flex-1 overflow-y-auto px-2 pb-3 space-y-0.5">
         {conversations.length === 0 && (
-          <p className="px-3 py-2 text-[11px] text-white/30">Todavía no hay conversaciones.</p>
+          <p className="px-3 py-2 text-[11px] text-white/30">{t("conversations.empty")}</p>
         )}
 
         {conversations.map((conversation) => {
@@ -101,7 +104,7 @@ export function ConversationList({ onSelect }: ConversationListProps) {
                     type="button"
                     onClick={() => confirmarRenombre(conversation.id)}
                     className="text-white/50 hover:text-emerald-400"
-                    aria-label="Guardar nombre"
+                    aria-label={t("conversations.saveName")}
                   >
                     <Check className="h-3.5 w-3.5" />
                   </button>
@@ -109,7 +112,7 @@ export function ConversationList({ onSelect }: ConversationListProps) {
                     type="button"
                     onClick={() => setRenombrando(null)}
                     className="text-white/50 hover:text-white"
-                    aria-label="Cancelar"
+                    aria-label={t("conversations.cancel")}
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -137,7 +140,7 @@ export function ConversationList({ onSelect }: ConversationListProps) {
                     type="button"
                     onClick={() => setMenuAbierto(menuAbierto === conversation.id ? null : conversation.id)}
                     className="absolute right-1.5 top-2 h-6 w-6 rounded flex items-center justify-center text-white/30 opacity-0 group-hover:opacity-100 hover:text-white hover:bg-white/10 transition-all"
-                    aria-label="Opciones de la conversación"
+                    aria-label={t("conversations.options")}
                   >
                     <MoreHorizontal className="h-3.5 w-3.5" />
                   </button>
@@ -156,7 +159,7 @@ export function ConversationList({ onSelect }: ConversationListProps) {
                     className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] text-white/70 hover:bg-white/5 hover:text-white"
                   >
                     <Pencil className="h-3 w-3" />
-                    Renombrar
+                    {t("conversations.rename")}
                   </button>
                   <button
                     type="button"
@@ -170,7 +173,7 @@ export function ConversationList({ onSelect }: ConversationListProps) {
                     className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] text-rose-400/80 hover:bg-rose-500/10 hover:text-rose-400"
                   >
                     <Trash2 className="h-3 w-3" />
-                    Borrar
+                    {t("conversations.delete")}
                   </button>
                 </div>
               )}

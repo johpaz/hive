@@ -260,6 +260,16 @@ jobs:
           done
           exit 1
         working-directory: apps/hive-desktop/src-tauri
+      - name: Package MSIX (Microsoft Store)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        # El MSIX sale sin firmar: la Store lo firma al publicar. Los valores de
+        # identidad salen de Partner Center → Identidad del producto.
+        env:
+          MSIX_IDENTITY_NAME: ${{ secrets.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ secrets.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ secrets.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: ./apps/hive-desktop/msix/build-msix.ps1 -Version "${{ needs.resolve-tag.outputs.version }}"
       - name: Install Flatpak tooling
         if: matrix.platform.flatpak
         run: |
@@ -431,7 +441,7 @@ jobs:
           mkdir -p release-assets
           find artifacts -type f \( \
               -iname '*.deb' -o -iname '*.rpm' -o -iname '*.AppImage' -o \
-              -iname '*.dmg' -o -iname '*.exe' -o -iname '*.msi' \
+              -iname '*.dmg' -o -iname '*.exe' -o -iname '*.msi' -o -iname '*.msix' \
             \) -exec cp {} release-assets/ \;
           find artifacts -type f -name '*.flatpak' -exec cp {} release-assets/ \;
           find artifacts -type f -name 'hive-kitten-*.tar.gz*' -exec cp {} release-assets/ \;

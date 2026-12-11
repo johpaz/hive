@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useEffect } from "react";
 import { User, Save, Loader2, type LucideProps, Cpu, Sparkles, Shield, Activity, Globe, FolderOpen, ExternalLink, Check, AlertCircle } from "lucide-react";
 import { useAgents, useProviders, useModels } from "@/stores/useGlobalConfigStore";
@@ -25,6 +26,7 @@ interface AgentDetailsEditorProps {
 }
 
 export function AgentDetailsEditor({ agentId }: AgentDetailsEditorProps) {
+  const { t } = useTranslation("agentConfig");
     const { agents, updateAgent, fetchAgents } = useAgents();
     const { fetchProviders } = useProviders();
     const { fetchModels } = useModels();
@@ -122,8 +124,8 @@ export function AgentDetailsEditor({ agentId }: AgentDetailsEditorProps) {
             await apiClient("/api/workspace/create", {
                 method: "POST",
                 body: { path: formData.workspace },
-                showLoader: "Creando directorio...",
-                showSuccess: "Directorio creado exitosamente",
+                showLoader: t("details.creatingDirectory"),
+                showSuccess: t("details.directoryCreatedSuccessfully"),
             });
 
             await validateWorkspace(formData.workspace);
@@ -145,7 +147,7 @@ export function AgentDetailsEditor({ agentId }: AgentDetailsEditorProps) {
     };
 
     const handleSave = async () => {
-        loader.show("Sincronizando configuración del agente...");
+        loader.show(t("details.syncingAgentConfiguration"));
         try {
             await updateAgent(agentId, {
                 ...formData,
@@ -153,9 +155,9 @@ export function AgentDetailsEditor({ agentId }: AgentDetailsEditorProps) {
                 enabled: formData.enabled ? 1 : 0,
                 workspace: formData.workspace || null,
             });
-            Toast.fire({ icon: "success", title: "Cambios sincronizados correctamente" });
+            Toast.fire({ icon: "success", title: t("details.changesSyncedSuccessfully") });
         } catch (err) {
-            Toast.fire({ icon: "error", title: err instanceof Error ? err.message : "Error al sincronizar cambios" });
+            Toast.fire({ icon: "error", title: err instanceof Error ? err.message : t("details.errorSyncingChanges") });
         } finally {
             loader.hide();
         }
@@ -165,7 +167,7 @@ export function AgentDetailsEditor({ agentId }: AgentDetailsEditorProps) {
         return (
             <div className="flex flex-col items-center justify-center p-12 text-center space-y-4 rounded-3xl border border-dashed border-white/10 bg-white/5">
                 <Icon icon={Activity as any} className="h-12 w-12 text-white/10 animate-pulse" />
-                <p className="text-white/40 font-medium">Buscando nodo en la colmena...</p>
+                <p className="text-white/40 font-medium">{t("details.lookingForTheNode")}</p>
             </div>
         );
     }
@@ -181,29 +183,29 @@ export function AgentDetailsEditor({ agentId }: AgentDetailsEditorProps) {
                             <div className="p-2 rounded-xl bg-blue-500/10 border border-blue-500/20">
                                 <Icon icon={User as any} className="h-4 w-4 text-blue-400" />
                             </div>
-                            <h3 className="font-bold text-white uppercase tracking-wider text-xs">Identidad Base</h3>
+                            <h3 className="font-bold text-white uppercase tracking-wider text-xs">{t("details.baseIdentity")}</h3>
                         </div>
 
                         <div className="space-y-4">
                             <div className="space-y-2">
-                                <Label htmlFor="name" className="text-xs text-white/40 uppercase tracking-widest pl-1">Nombre Público</Label>
+                                <Label htmlFor="name" className="text-xs text-white/40 uppercase tracking-widest pl-1">{t("details.publicName")}</Label>
                                 <Input
                                     id="name"
                                     value={formData.name}
                                     onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
                                     className="bg-white/5 border-white/10 focus:border-blue-500/50 rounded-xl h-11"
-                                    placeholder="Nombre del nodo"
+                                    placeholder={t("details.nodeName")}
                                 />
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="tone" className="text-xs text-white/40 uppercase tracking-widest pl-1">Tono Cognitivo</Label>
+                                <Label htmlFor="tone" className="text-xs text-white/40 uppercase tracking-widest pl-1">{t("details.cognitiveTone")}</Label>
                                 <Input
                                     id="tone"
                                     value={formData.tone}
                                     onChange={(e) => setFormData(prev => ({ ...prev, tone: e.target.value }))}
                                     className="bg-white/5 border-white/10 focus:border-blue-500/50 rounded-xl h-11"
-                                    placeholder="Ej: Analítico, Conciso..."
+                                    placeholder={t("details.eGAnalyticalConcise")}
                                 />
                             </div>
                         </div>
@@ -214,14 +216,14 @@ export function AgentDetailsEditor({ agentId }: AgentDetailsEditorProps) {
                             <div className="p-2 rounded-xl bg-purple-500/10 border border-purple-500/20">
                                 <Icon icon={Shield as any} className="h-4 w-4 text-purple-400" />
                             </div>
-                            <h3 className="font-bold text-white uppercase tracking-wider text-xs">Permisos de Red</h3>
+                            <h3 className="font-bold text-white uppercase tracking-wider text-xs">{t("details.networkPermissions")}</h3>
                         </div>
 
                         <div className="space-y-4">
                             <div className="flex items-center justify-between p-3 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors">
                                 <div className="space-y-0.5">
-                                    <Label className="text-sm font-semibold">Rol</Label>
-                                    <p className="text-[10px] text-white/30">Coordinador o Worker</p>
+                                    <Label className="text-sm font-semibold">{t("details.role")}</Label>
+                                    <p className="text-[10px] text-white/30">{t("details.coordinatorOrWorker")}</p>
                                 </div>
                                 <Select
                                     value={formData.role}
@@ -231,7 +233,7 @@ export function AgentDetailsEditor({ agentId }: AgentDetailsEditorProps) {
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent className="bg-zinc-900 border-white/10">
-                                        <SelectItem value="coordinator">Coordinador</SelectItem>
+                                        <SelectItem value="coordinator">{t("details.coordinator")}</SelectItem>
                                         <SelectItem value="worker">Worker</SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -239,8 +241,8 @@ export function AgentDetailsEditor({ agentId }: AgentDetailsEditorProps) {
 
                             <div className="flex items-center justify-between p-3 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors">
                                 <div className="space-y-0.5">
-                                    <Label className="text-sm font-semibold">Nodo Activo</Label>
-                                    <p className="text-[10px] text-white/30">Disponible para la colmena</p>
+                                    <Label className="text-sm font-semibold">{t("details.activeNode")}</Label>
+                                    <p className="text-[10px] text-white/30">{t("details.availableToTheHive")}</p>
                                 </div>
                                 <Switch
                                     checked={formData.enabled}
@@ -256,7 +258,7 @@ export function AgentDetailsEditor({ agentId }: AgentDetailsEditorProps) {
                             <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
                                 <Icon icon={FolderOpen as any} className="h-4 w-4 text-emerald-400" />
                             </div>
-                            <h3 className="font-bold text-white uppercase tracking-wider text-xs">Workspace Directory</h3>
+                            <h3 className="font-bold text-white uppercase tracking-wider text-xs">{t("details.workspaceDirectory")}</h3>
                         </div>
 
                         <div className="space-y-4">
@@ -273,7 +275,7 @@ export function AgentDetailsEditor({ agentId }: AgentDetailsEditorProps) {
                                             validateWorkspace(e.target.value);
                                         }}
                                         className="bg-white/5 border-white/10 focus:border-emerald-500/50 rounded-xl h-11 font-mono text-sm flex-1"
-                                        placeholder="Ej: /home/user/proyectos, D:\Work"
+                                        placeholder={t("details.eGHomeUser")}
                                     />
                                     {formData.workspace && workspaceValidation.exists && workspaceValidation.accessible && (
                                         <Button
@@ -282,14 +284,14 @@ export function AgentDetailsEditor({ agentId }: AgentDetailsEditorProps) {
                                             size="icon"
                                             onClick={handleOpenWorkspace}
                                             className="shrink-0 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10 h-11 w-11"
-                                            title="Abrir en el explorador"
+                                            title={t("details.openInFileExplorer")}
                                         >
                                             <ExternalLink className="h-4 w-4" />
                                         </Button>
                                     )}
                                 </div>
                                 <p className="text-xs text-white/40 leading-relaxed">
-                                    Directorio donde el agente operará. Puede ser cualquier ubicación (disco, USB, red).
+                                    {t("details.directoryWhereTheAgent")}
                                 </p>
 
                                 {/* Validation Status */}
@@ -304,25 +306,25 @@ export function AgentDetailsEditor({ agentId }: AgentDetailsEditorProps) {
                                         {workspaceValidation.isValidating && (
                                             <>
                                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                                <span>Validando directorio...</span>
+                                                <span>{t("details.validatingDirectory")}</span>
                                             </>
                                         )}
                                         {!workspaceValidation.isValidating && workspaceValidation.exists && workspaceValidation.accessible && (
                                             <>
                                                 <Check className="h-3.5 w-3.5" />
-                                                <span>{workspaceValidation.message || "Directorio válido y accesible"}</span>
+                                                <span>{workspaceValidation.message || t("details.validAccessibleDirectory")}</span>
                                             </>
                                         )}
                                         {!workspaceValidation.isValidating && workspaceValidation.exists && !workspaceValidation.accessible && (
                                             <>
                                                 <AlertCircle className="h-3.5 w-3.5" />
-                                                <span>{workspaceValidation.message || "Sin permisos de lectura/escritura"}</span>
+                                                <span>{workspaceValidation.message || t("details.noReadWritePermissions")}</span>
                                             </>
                                         )}
                                         {!workspaceValidation.isValidating && !workspaceValidation.exists && (
                                             <>
                                                 <FolderOpen className="h-3.5 w-3.5" />
-                                                <span>{workspaceValidation.message || "El directorio no existe"}</span>
+                                                <span>{workspaceValidation.message || t("details.theDirectoryDoesNot")}</span>
                                                 {!workspaceValidation.error && (
                                                     <Button
                                                         type="button"
@@ -351,7 +353,7 @@ export function AgentDetailsEditor({ agentId }: AgentDetailsEditorProps) {
                                 <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20">
                                     <Icon icon={Sparkles as any} className="h-4 w-4 text-amber-400" />
                                 </div>
-                                <h3 className="font-bold text-white uppercase tracking-wider text-xs">Configuración Cognitiva</h3>
+                                <h3 className="font-bold text-white uppercase tracking-wider text-xs">{t("details.cognitiveConfiguration")}</h3>
                             </div>
 
                             <Button
@@ -359,19 +361,19 @@ export function AgentDetailsEditor({ agentId }: AgentDetailsEditorProps) {
                                 className="bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl px-6 shadow-[0_4px_15px_rgba(37,99,235,0.3)] transition-all active:scale-95 gap-2"
                             >
                                 <Icon icon={Save as any} className="h-4 w-4" />
-                                Sincronizar Cambios
+                                {t("details.syncChanges")}
                             </Button>
                         </div>
 
                         <div className="space-y-6">
                             <div className="space-y-2">
-                                <Label htmlFor="description" className="text-xs text-white/40 uppercase tracking-widest pl-1">Directiva de Misión (Descripción)</Label>
+                                <Label htmlFor="description" className="text-xs text-white/40 uppercase tracking-widest pl-1">{t("details.missionDirectiveDescription")}</Label>
                                 <Textarea
                                     id="description"
                                     value={formData.description}
                                     onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                                     className="bg-white/5 border-white/10 focus:border-blue-500/50 rounded-2xl min-h-[80px] resize-none"
-                                    placeholder="Define el propósito general de este nodo..."
+                                    placeholder={t("details.defineTheGeneralPurpose")}
                                 />
                             </div>
 
@@ -381,25 +383,25 @@ export function AgentDetailsEditor({ agentId }: AgentDetailsEditorProps) {
                                     <Dialog>
                                         <DialogTrigger asChild>
                                             <Button type="button" variant="outline" size="sm" className="h-7 px-3 text-xs bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border-blue-500/30 transition-colors">
-                                                Modifica acá el System Prompt
+                                                {t("details.editTheSystemPrompt")}
                                             </Button>
                                         </DialogTrigger>
                                         <DialogContent className="sm:max-w-3xl bg-[#0a0a0c] border-white/10 text-white shadow-2xl [&>button]:text-white/50 hover:[&>button]:text-white">
                                             <DialogHeader>
-                                                <DialogTitle className="text-xl">Editar System Prompt</DialogTitle>
-                                                <DialogDescription className="text-sm text-white/50">El comportamiento principal del agente. Se recomienda usar Markdown.</DialogDescription>
+                                                <DialogTitle className="text-xl">{t("details.editSystemPrompt")}</DialogTitle>
+                                                <DialogDescription className="text-sm text-white/50">{t("details.theAgentSMain")}</DialogDescription>
                                             </DialogHeader>
                                             <div className="py-2">
                                                 <Textarea
                                                     value={formData.systemPrompt}
                                                     onChange={(e) => setFormData(prev => ({ ...prev, systemPrompt: e.target.value }))}
                                                     className="min-h-[400px] font-mono text-sm bg-black/40 border-white/10 text-white/90 focus-visible:ring-blue-500/50 resize-y"
-                                                    placeholder="Escribe el system prompt detallado aquí..."
+                                                    placeholder={t("details.writeTheDetailedSystem")}
                                                 />
                                             </div>
                                             <DialogFooter>
                                                 <DialogClose asChild>
-                                                    <Button type="button" className="bg-blue-600 hover:bg-blue-500 text-white shadow-[0_0_15px_rgba(37,99,235,0.3)]">Listo</Button>
+                                                    <Button type="button" className="bg-blue-600 hover:bg-blue-500 text-white shadow-[0_0_15px_rgba(37,99,235,0.3)]">{t("details.done")}</Button>
                                                 </DialogClose>
                                             </DialogFooter>
                                         </DialogContent>
@@ -413,7 +415,7 @@ export function AgentDetailsEditor({ agentId }: AgentDetailsEditorProps) {
                                     </div>
                                 ) : (
                                     <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-4">
-                                        <p className="text-xs text-white/30 italic">Sin system prompt configurado...</p>
+                                        <p className="text-xs text-white/30 italic">{t("details.noSystemPromptConfigured")}</p>
                                     </div>
                                 )}
                             </div>

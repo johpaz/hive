@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   User, Loader2, Globe, Clock, Briefcase, Mail,
   Bell, Pencil, X, Check, Hexagon, Bot, Zap,
@@ -130,6 +131,7 @@ function getInitials(name: string) {
    COMPONENT
 ════════════════════════════════════════════════════════════════════════ */
 export function UserProfileEditor() {
+  const { t } = useTranslation("agentConfig");
   const { fetchUser, saveUser, isLoading } = useUserStore();
   const { cronChannels, fetchCronChannels } = useNotesAndCronsStore();
   const [editing, setEditing] = useState(false);
@@ -164,10 +166,10 @@ export function UserProfileEditor() {
   const handleSave = async () => {
     const email = formData.email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      Toast.fire({ icon: "error", title: "Ingresa un correo válido" });
+      Toast.fire({ icon: "error", title: t("profile.enterAValidEmail") });
       return;
     }
-    loader.show("Guardando perfil...");
+    loader.show(t("profile.savingProfile"));
     try {
       const normalizedData = { ...formData, email };
       const msg = await saveUser(normalizedData);
@@ -176,13 +178,13 @@ export function UserProfileEditor() {
       Toast.fire({ icon: "success", title: msg });
       setEditing(false);
     } catch (err) {
-      Toast.fire({ icon: "error", title: err instanceof Error ? err.message : "Error al guardar" });
+      Toast.fire({ icon: "error", title: err instanceof Error ? err.message : t("profile.errorSaving") });
     } finally { loader.hide(); }
   };
 
   const activeChannels = cronChannels.filter(c => c.active);
   const channelLabel = formData.preferred_cron_channel === "auto"
-    ? "Auto — detectar mejor canal"
+    ? t("profile.autoDetectBestChannel")
     : activeChannels.find(o => o.id === formData.preferred_cron_channel)?.type ?? formData.preferred_cron_channel;
   const initials = getInitials(formData.name);
 
@@ -258,7 +260,7 @@ export function UserProfileEditor() {
           <h3 className="text-sm sm:text-base font-bold text-white leading-tight">
             {formData.name || (
               <span className="text-sm font-normal italic"
-                style={{ color: "hsl(var(--hive-text-placeholder))" }}>Sin nombre</span>
+                style={{ color: "hsl(var(--hive-text-placeholder))" }}>{t("profile.noName")}</span>
             )}
           </h3>
           {formData.occupation && (
@@ -286,10 +288,10 @@ export function UserProfileEditor() {
           style={{ borderColor: "hsl(var(--hive-border-subtle))" }}
         >
           {[
-            { icon: Bot,   label: "Agente", value: "Activo",                          colorVar: "--hive-green" },
-            { icon: Globe, label: "Idioma", value: formData.language  || "—",         colorVar: "--hive-blue" },
-            { icon: Clock, label: "Zona",   value: formData.timezone  || "—",         colorVar: "--hive-blue" },
-            { icon: Zap,   label: "Canal",  value: channelLabel.split("—")[0].trim(), colorVar: "--hive-amber" },
+            { icon: Bot,   label: t("profile.agent"), value: t("profile.active"),                          colorVar: "--hive-green" },
+            { icon: Globe, label: t("profile.language"), value: formData.language  || "—",         colorVar: "--hive-blue" },
+            { icon: Clock, label: t("profile.zone"),   value: formData.timezone  || "—",         colorVar: "--hive-blue" },
+            { icon: Zap,   label: t("profile.channel"),  value: channelLabel.split("—")[0].trim(), colorVar: "--hive-amber" },
           ].map(({ icon: Icon, label, value, colorVar }) => (
             <div key={label} className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
@@ -332,11 +334,11 @@ export function UserProfileEditor() {
             <div className="min-w-0">
               <p className="text-[11px] font-black uppercase tracking-[0.18em] truncate"
                 style={{ color: "hsl(var(--hive-amber))" }}>
-                Perfil de usuario
+                {t("profile.userProfile")}
               </p>
               <p className="text-[9px] mt-0.5 hidden sm:block"
                 style={{ color: "hsl(var(--hive-text-placeholder))" }}>
-                Configuración personal y preferencias del agente
+                {t("profile.personalSettingsAndAgent")}
               </p>
             </div>
           </div>
@@ -351,7 +353,7 @@ export function UserProfileEditor() {
             }
           >
             {editing ? <X className="h-3 w-3" /> : <Pencil className="h-3 w-3" />}
-            <span className="hidden sm:inline">{editing ? "Cancelar" : "Editar"}</span>
+            <span className="hidden sm:inline">{editing ? t("profile.cancel") : t("profile.edit")}</span>
           </button>
         </div>
 
@@ -360,24 +362,24 @@ export function UserProfileEditor() {
 
           {/* IDENTIDAD */}
           <section>
-            <SectionLabel>Identidad</SectionLabel>
+            <SectionLabel>{t("profile.identity")}</SectionLabel>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <FieldWrap label="Nombre completo" icon={User} editing={editing}>
+              <FieldWrap label={t("profile.fullName")} icon={User} editing={editing}>
                 <Input placeholder="John Doe" value={formData.name} disabled={!editing}
                   onChange={e => update("name", e.target.value)}
                   className="hive-input h-9 text-sm rounded-lg disabled:opacity-50 disabled:cursor-default" />
               </FieldWrap>
-              <FieldWrap label="Ocupación" icon={Briefcase} editing={editing}>
+              <FieldWrap label={t("profile.occupation")} icon={Briefcase} editing={editing}>
                 <Input placeholder="AI Engineer" value={formData.occupation} disabled={!editing}
                   onChange={e => update("occupation", e.target.value)}
                   className="hive-input h-9 text-sm rounded-lg disabled:opacity-50 disabled:cursor-default" />
               </FieldWrap>
               <div className="sm:col-span-2">
-                <FieldWrap label="Correo propio" icon={Mail} editing={editing}>
+                <FieldWrap label={t("profile.yourEmail")} icon={Mail} editing={editing}>
                   <Input
                     type="email"
                     autoComplete="email"
-                    placeholder="tu@correo.com"
+                    placeholder={t("profile.youEmailCom")}
                     maxLength={254}
                     required
                     value={formData.email}
@@ -387,7 +389,7 @@ export function UserProfileEditor() {
                   />
                 </FieldWrap>
                 <p className="mt-1.5 text-[10px]" style={{ color: "hsl(var(--hive-text-placeholder))" }}>
-                  El coordinador lo usa como destinatario cuando dices «envíame».
+                  {t("profile.theCoordinatorUsesIt")}
                 </p>
               </div>
             </div>
@@ -397,7 +399,7 @@ export function UserProfileEditor() {
 
           {/* ACCESO */}
           <section>
-            <SectionLabel>Acceso, seguridad y cuenta de Google</SectionLabel>
+            <SectionLabel>{t("profile.accessSecurityAndGoogle")}</SectionLabel>
             <SecurityPanel email={formData.email} profileEditing={editing} />
             <div className="mt-3">
               <GoogleConnectionPanel />
@@ -408,14 +410,14 @@ export function UserProfileEditor() {
 
           {/* LOCALIZACIÓN */}
           <section>
-            <SectionLabel>Localización</SectionLabel>
+            <SectionLabel>{t("profile.localization")}</SectionLabel>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <FieldWrap label="Idioma" icon={Globe} editing={editing}>
+              <FieldWrap label={t("profile.language")} icon={Globe} editing={editing}>
                 <Input placeholder="Spanish" value={formData.language} disabled={!editing}
                   onChange={e => update("language", e.target.value)}
                   className="hive-input h-9 text-sm rounded-lg disabled:opacity-50 disabled:cursor-default" />
               </FieldWrap>
-              <FieldWrap label="Zona horaria" icon={Clock} editing={editing}>
+              <FieldWrap label={t("profile.timeZone")} icon={Clock} editing={editing}>
                 <Input placeholder="America/Bogota" value={formData.timezone} disabled={!editing}
                   onChange={e => update("timezone", e.target.value)}
                   className="hive-input h-9 text-sm rounded-lg disabled:opacity-50 disabled:cursor-default" />
@@ -427,8 +429,8 @@ export function UserProfileEditor() {
 
           {/* NOTIFICACIONES */}
           <section>
-            <SectionLabel>Notificaciones</SectionLabel>
-            <FieldWrap label="Canal para Cron Jobs" icon={Bell} editing={editing}>
+            <SectionLabel>{t("profile.notifications")}</SectionLabel>
+            <FieldWrap label={t("profile.channelForCronJobs")} icon={Bell} editing={editing}>
               <Select value={formData.preferred_cron_channel}
                 onValueChange={v => update("preferred_cron_channel", v)} disabled={!editing}>
                 <SelectTrigger className="hive-select-trigger h-9 text-sm rounded-lg disabled:opacity-50">
@@ -436,7 +438,7 @@ export function UserProfileEditor() {
                 </SelectTrigger>
                 <SelectContent className="hive-select-content">
                   <SelectItem value="auto" className="hive-select-item text-sm">
-                    Auto — detectar mejor canal
+                    {t("profile.autoDetectBestChannel")}
                   </SelectItem>
                   {activeChannels.map(ch => (
                     <SelectItem key={ch.id} value={ch.id} className="hive-select-item text-sm">
@@ -457,9 +459,9 @@ export function UserProfileEditor() {
 
           {/* CONTEXTO AGENTE */}
           <section>
-            <SectionLabel>Contexto para el agente</SectionLabel>
+            <SectionLabel>{t("profile.contextForTheAgent")}</SectionLabel>
             <Textarea
-              placeholder="Describe tu perfil, preferencias de trabajo, estilo de comunicación..."
+              placeholder={t("profile.describeYourProfileWork")}
               value={formData.notes} disabled={!editing}
               onChange={e => update("notes", e.target.value)}
               className="hive-textarea text-sm rounded-lg min-h-[80px] disabled:opacity-50 disabled:cursor-default" />
@@ -475,7 +477,7 @@ export function UserProfileEditor() {
                 className="flex items-center gap-1.5 h-9 px-3 sm:px-4 rounded-lg text-xs font-semibold transition-all"
                 style={{ background: "transparent", border: "1px solid hsl(var(--hive-border-base))", color: "hsl(var(--hive-text-muted))" }}>
                 <X className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Cancelar</span>
+                <span className="hidden sm:inline">{t("profile.cancel")}</span>
               </button>
               <button onClick={handleSave} disabled={isLoading}
                 className="flex items-center gap-1.5 h-9 px-4 sm:px-5 rounded-lg text-xs font-bold text-white transition-all disabled:opacity-60"
@@ -483,8 +485,8 @@ export function UserProfileEditor() {
                 {isLoading
                   ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   : <Check className="h-3.5 w-3.5" />}
-                <span className="hidden sm:inline">Guardar cambios</span>
-                <span className="sm:hidden">Guardar</span>
+                <span className="hidden sm:inline">{t("profile.saveChanges")}</span>
+                <span className="sm:hidden">{t("profile.save")}</span>
               </button>
             </>
           ) : (
@@ -496,8 +498,8 @@ export function UserProfileEditor() {
                 color: "hsl(var(--hive-amber))",
               }}>
               <Pencil className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Editar perfil</span>
-              <span className="sm:hidden">Editar</span>
+              <span className="hidden sm:inline">{t("profile.editProfile")}</span>
+              <span className="sm:hidden">{t("profile.edit")}</span>
             </button>
           )}
         </div>

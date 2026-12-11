@@ -30,6 +30,9 @@ import { useHiveAgentsModelLoad } from "@/hooks/useHiveAgentsModelLoad";
 import { cn } from "@/lib/utils";
 import { apiClient } from "@/lib/api";
 import { getApiBaseUrl } from "@/lib/gateway-url";
+import { Trans, useTranslation } from "react-i18next";
+import i18n, { normalizeLanguage } from "@/i18n";
+import { useLanguage } from "@/i18n/useLanguage";
 
 
 const PROVIDER_LOGOS: Record<string, string> = {
@@ -49,11 +52,11 @@ const PROVIDER_API_LINKS: Record<string, string> = {
 };
 
 const CHANNELS = [
-  { id: "webchat", name: "WebChat", description: "Chat web integrado", icon: "💬", required: true },
-  { id: "telegram", name: "Telegram", description: "Bot de Telegram", icon: "✈️", required: false },
-  { id: "discord", name: "Discord", description: "Bot de Discord", icon: "🎮", required: false },
-  { id: "whatsapp", name: "WhatsApp", description: "Bot de WhatsApp", icon: "📱", required: false },
-  { id: "slack", name: "Slack", description: "Bot de Slack", icon: "💼", required: false },
+  { id: "webchat", name: "WebChat", icon: "💬", required: true },
+  { id: "telegram", name: "Telegram", icon: "✈️", required: false },
+  { id: "discord", name: "Discord", icon: "🎮", required: false },
+  { id: "whatsapp", name: "WhatsApp", icon: "📱", required: false },
+  { id: "slack", name: "Slack", icon: "💼", required: false },
 ];
 
 
@@ -120,7 +123,7 @@ function getDefaultWizardData(): WizardData {
   return {
     userName: "",
     userEmail: "",
-    userLanguage: "es",
+    userLanguage: normalizeLanguage(i18n.language) ?? "es",
     userTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
     userOccupation: "",
     userNotes: "",
@@ -144,6 +147,8 @@ function getDefaultWizardData(): WizardData {
 }
 
 export default function SetupPage() {
+  const { t } = useTranslation("setup");
+  const { setLanguage } = useLanguage();
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
   const [wizardData, setWizardData] = useState<WizardData>(() => {
@@ -211,20 +216,20 @@ export default function SetupPage() {
   const getStepError = (): string | null => {
     switch (currentStep) {
       case 1:
-        if (!wizardData.userName.trim()) return "El nombre es obligatorio.";
-        if (wizardData.userName.trim().length < 2) return "El nombre debe tener al menos 2 caracteres.";
-        if (!wizardData.userEmail.trim()) return "El correo es obligatorio.";
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(wizardData.userEmail.trim())) return "Ingresa un correo válido.";
+        if (!wizardData.userName.trim()) return "nameRequired";
+        if (wizardData.userName.trim().length < 2) return "nameShort";
+        if (!wizardData.userEmail.trim()) return "emailRequired";
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(wizardData.userEmail.trim())) return "emailInvalid";
         return null;
       case 2:
-        if (!wizardData.agentName.trim()) return "El nombre del agente es obligatorio.";
-        if (wizardData.agentName.trim().length < 2) return "El nombre debe tener al menos 2 caracteres.";
+        if (!wizardData.agentName.trim()) return "agentNameRequired";
+        if (wizardData.agentName.trim().length < 2) return "agentNameShort";
         return null;
       case 3:
-        if (!wizardData.provider) return "Selecciona un proveedor LLM.";
-        if (wizardData.provider !== "ollama" && !wizardData.apiKey) return "Ingresa tu API key.";
-        if (wizardData.provider !== "ollama" && !wizardData.apiKeyVerified) return "Verifica tu API key antes de continuar.";
-        if (!wizardData.model) return "Selecciona un modelo.";
+        if (!wizardData.provider) return "providerRequired";
+        if (wizardData.provider !== "ollama" && !wizardData.apiKey) return "apiKeyRequired";
+        if (wizardData.provider !== "ollama" && !wizardData.apiKeyVerified) return "apiKeyVerify";
+        if (!wizardData.model) return "modelRequired";
         return null;
       default:
         return null;
@@ -247,7 +252,7 @@ export default function SetupPage() {
   };
 
   const handleReset = () => {
-    if (confirm("¿Estás seguro de que quieres reiniciar la configuración? Se perderá todo el progreso.")) {
+    if (confirm(t("progress.resetConfirm"))) {
       clearWizardData();
       setWizardData(getDefaultWizardData());
       setCurrentStep(1);
@@ -265,7 +270,7 @@ export default function SetupPage() {
           provider: wizardData.provider,
           apiKey: wizardData.apiKey,
         },
-        showLoader: "Verificando conexión...",
+        showLoader: t("loader.verifying"),
         showError: false
       });
 
@@ -288,7 +293,7 @@ export default function SetupPage() {
       const result = await apiClient<{ success: boolean; authToken?: string; error?: string }>("/api/setup/complete", {
         method: "POST",
         body: wizardData,
-        showLoader: "Finalizando configuración...",
+        showLoader: t("loader.finishing"),
         showError: true
       });
 
@@ -303,7 +308,7 @@ export default function SetupPage() {
         // Navigate with ?token= so App.tsx always overwrites any stale localStorage token
         const waitForRestart = async () => {
           await new Promise(r => setTimeout(r, 1500)); // wait for restart to begin
-          showLoader(`Iniciando a ${wizardData.agentName}... esto toma unos segundos`);
+          showLoader(t("loader.starting", { name: wizardData.agentName }));
           for (let i = 0; i < 40; i++) {
             try {
               const res = await fetch(`${getApiBaseUrl()}/api/setup/status`);
@@ -347,34 +352,34 @@ export default function SetupPage() {
       <div className="flex flex-col items-center gap-5 text-center">
         <SetupLogo size={112} />
         <div className="space-y-3">
-          <SetupEyebrow>{SETUP_BRAND.eyebrow}</SetupEyebrow>
+          <SetupEyebrow>{t("brand.eyebrow")}</SetupEyebrow>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            {SETUP_BRAND.welcomeTitle}
+            {t("brand.welcomeTitle", { name: SETUP_BRAND.name })}
           </h1>
           <p className="mx-auto max-w-md text-sm leading-relaxed text-muted-foreground">
-            {SETUP_BRAND.welcomeBody}
+            {t("brand.welcomeBody")}
           </p>
         </div>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Tu información</CardTitle>
-          <CardDescription>Comencemos con tus datos básicos</CardDescription>
+          <CardTitle>{t("user.title")}</CardTitle>
+          <CardDescription>{t("user.description")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="userName">Tu nombre</Label>
+            <Label htmlFor="userName">{t("user.nameLabel")}</Label>
             <Input
               id="userName"
-              placeholder="¿Cómo te llamas?"
+              placeholder={t("user.namePlaceholder")}
               value={wizardData.userName}
               onChange={(e) => updateData({ userName: e.target.value })}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="userEmail">Tu correo</Label>
+            <Label htmlFor="userEmail">{t("user.emailLabel")}</Label>
             <Input
               id="userEmail"
               type="email"
@@ -386,15 +391,19 @@ export default function SetupPage() {
               onChange={(e) => updateData({ userEmail: e.target.value })}
             />
             <p className="text-xs text-muted-foreground">
-              {SETUP_BRAND.name} lo usará cuando digas «envíame». También será tu usuario de acceso si después activas una contraseña.
+              {t("user.emailHint", { name: SETUP_BRAND.name })}
             </p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="userLanguage">Idioma preferido</Label>
+            <Label htmlFor="userLanguage">{t("user.languageLabel")}</Label>
             <Select
               value={wizardData.userLanguage}
-              onValueChange={(value) => updateData({ userLanguage: value })}
+              onValueChange={(value) => {
+                updateData({ userLanguage: value });
+                // La interfaz cambia al instante cuando se elige español o inglés.
+                if (value === "es" || value === "en") void setLanguage(value);
+              }}
             >
               <SelectTrigger>
                 <SelectValue />
@@ -409,7 +418,7 @@ export default function SetupPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="userTimezone">Zona horaria</Label>
+            <Label htmlFor="userTimezone">{t("user.timezoneLabel")}</Label>
             <Input
               id="userTimezone"
               value={wizardData.userTimezone}
@@ -417,28 +426,28 @@ export default function SetupPage() {
               placeholder="America/Bogota"
             />
             <p className="text-xs text-muted-foreground">
-              Detectada automáticamente: {Intl.DateTimeFormat().resolvedOptions().timeZone}
+              {t("user.timezoneDetected", { tz: Intl.DateTimeFormat().resolvedOptions().timeZone })}
             </p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="userOccupation">Ocupación <span className="text-muted-foreground font-normal">(opcional)</span></Label>
+            <Label htmlFor="userOccupation">{t("user.occupationLabel")} <span className="text-muted-foreground font-normal">{t("optional")}</span></Label>
             <Input
               id="userOccupation"
               value={wizardData.userOccupation}
               onChange={(e) => updateData({ userOccupation: e.target.value })}
-              placeholder="Ej: Desarrollador de software, diseñador, estudiante..."
+              placeholder={t("user.occupationPlaceholder")}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="userNotes">Preferencias de comunicación <span className="text-muted-foreground font-normal">(opcional)</span></Label>
+            <Label htmlFor="userNotes">{t("user.notesLabel")} <span className="text-muted-foreground font-normal">{t("optional")}</span></Label>
             <textarea
               id="userNotes"
               className="w-full min-h-[80px] p-3 border rounded-md bg-background resize-none text-sm"
               value={wizardData.userNotes}
               onChange={(e) => updateData({ userNotes: e.target.value })}
-              placeholder="Ej: Prefiero respuestas cortas y directas. Usa ejemplos de código cuando expliques conceptos técnicos..."
+              placeholder={t("user.notesPlaceholder")}
             />
           </div>
         </CardContent>
@@ -449,17 +458,17 @@ export default function SetupPage() {
   const renderStep2 = () => (
     <div className="space-y-6">
       <div className="text-center space-y-2">
-        <h2 className="text-2xl font-bold">Tu agente</h2>
-        <p className="text-muted-foreground">Personaliza a Bee, tu agente personal</p>
+        <h2 className="text-2xl font-bold">{t("agent.title")}</h2>
+        <p className="text-muted-foreground">{t("agent.subtitle")}</p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Identidad del agente</CardTitle>
+          <CardTitle>{t("agent.identity")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="agentName">Nombre del agente</Label>
+            <Label htmlFor="agentName">{t("agent.nameLabel")}</Label>
             <Input
               id="agentName"
               value={wizardData.agentName}
@@ -469,34 +478,34 @@ export default function SetupPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="agentDescription">Descripción / Personalidad</Label>
+            <Label htmlFor="agentDescription">{t("agent.descriptionLabel")}</Label>
             <textarea
               id="agentDescription"
               className="w-full min-h-[100px] p-3 border rounded-md bg-background resize-none"
               value={wizardData.agentDescription}
               onChange={(e) => updateData({ agentDescription: e.target.value })}
-              placeholder="Ej: Eres un asistente útil y amable. Respondes de forma concisa pero completa. Te especializas en ayudar con tareas de programación y productividad..."
+              placeholder={t("agent.descriptionPlaceholder")}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="agentTone">Tono de comunicación</Label>
+            <Label htmlFor="agentTone">{t("agent.toneLabel")}</Label>
             <Select
               value={wizardData.agentTone}
               onValueChange={(value) => updateData({ agentTone: value })}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Selecciona un tono" />
+                <SelectValue placeholder={t("agent.tonePlaceholder")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="friendly">Amigable y cercano</SelectItem>
-                <SelectItem value="professional">Profesional y formal</SelectItem>
-                <SelectItem value="direct">Directo y conciso</SelectItem>
-                <SelectItem value="casual">Casual y relajado</SelectItem>
+                <SelectItem value="friendly">{t("agent.tones.friendly")}</SelectItem>
+                <SelectItem value="professional">{t("agent.tones.professional")}</SelectItem>
+                <SelectItem value="direct">{t("agent.tones.direct")}</SelectItem>
+                <SelectItem value="casual">{t("agent.tones.casual")}</SelectItem>
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">
-              Define cómo se comunicará tu agente contigo
+              {t("agent.toneHint")}
             </p>
           </div>
         </CardContent>
@@ -507,8 +516,8 @@ export default function SetupPage() {
   const renderStep3 = () => (
     <div className="space-y-6">
       <div className="text-center space-y-2">
-        <h2 className="text-2xl font-bold">Proveedor LLM</h2>
-        <p className="text-muted-foreground">Selecciona el cerebro de tu agente</p>
+        <h2 className="text-2xl font-bold">{t("provider.title")}</h2>
+        <p className="text-muted-foreground">{t("provider.subtitle")}</p>
       </div>
 
       <div className="grid gap-3">
@@ -530,7 +539,7 @@ export default function SetupPage() {
               <span className="text-3xl">{PROVIDER_LOGOS[provider.id] ?? "🤖"}</span>
               <div className="flex-1">
                 <h3 className="font-semibold">{provider.name}</h3>
-                <p className="text-sm text-muted-foreground">{provider.models.length} modelo{provider.models.length !== 1 ? "s" : ""} disponible{provider.models.length !== 1 ? "s" : ""}</p>
+                <p className="text-sm text-muted-foreground">{t("provider.modelCount", { count: provider.models.length })}</p>
               </div>
               {wizardData.provider === provider.id && (
                 <CheckCircle2 className="w-5 h-5 text-amber-500" />
@@ -546,11 +555,11 @@ export default function SetupPage() {
         // nombre (HiveAgents, por ejemplo). Cuando es así, el orden del scan no
         // decide nada: etiquetar al primero recomendaría el modelo equivocado y
         // duplicaría el sufijo en el que sí lo es.
-        const modelsMarkRecommended = (selectedProvider?.models ?? []).some(m => (m.name || "").includes("Recomendado"));
+        const modelsMarkRecommended = (selectedProvider?.models ?? []).some(m => /Recomendado|Recommended/.test(m.name || ""));
         return (
           <Card className="mt-4">
             <CardHeader>
-              <CardTitle>Configuración de {selectedProvider?.name}</CardTitle>
+              <CardTitle>{t("provider.configTitle", { name: selectedProvider?.name })}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {wizardData.provider !== "ollama" && (
@@ -563,7 +572,7 @@ export default function SetupPage() {
                       value={wizardData.apiKey}
                       onChange={(e) => updateData({ apiKey: e.target.value, apiKeyVerified: false })}
                       placeholder="sk-..."
-                      className={cn(stepError?.includes("API key") && !wizardData.apiKey && "border-red-500")}
+                      className={cn((stepError === "apiKeyRequired" || stepError === "apiKeyVerify") && !wizardData.apiKey && "border-red-500")}
                     />
                     <Button
                       variant="outline"
@@ -577,30 +586,30 @@ export default function SetupPage() {
                       ) : verificationStatus === "error" ? (
                         <XCircle className="w-4 h-4 text-red-500" />
                       ) : (
-                        "Verificar"
+                        t("provider.verify")
                       )}
                     </Button>
                   </div>
                   {verificationStatus === "success" && (
                     <p className="text-sm text-green-600 flex items-center gap-1">
-                      <CheckCircle2 className="w-4 h-4" /> API key verificada correctamente
+                      <CheckCircle2 className="w-4 h-4" /> {t("provider.verified")}
                     </p>
                   )}
                   {verificationStatus === "error" && (
                     <p className="text-sm text-red-600 flex items-center gap-1">
-                      <XCircle className="w-4 h-4" /> API key inválida o error de conexión
+                      <XCircle className="w-4 h-4" /> {t("provider.invalid")}
                     </p>
                   )}
                   {PROVIDER_API_LINKS[wizardData.provider] && (
                     <p className="text-xs text-muted-foreground">
-                      ¿No tienes tu API key?{" "}
+                      {t("provider.noKey")}{" "}
                       <a
                         href={PROVIDER_API_LINKS[wizardData.provider]}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-amber-500 hover:underline"
                       >
-                        Obtener aquí
+                        {t("provider.getHere")}
                       </a>
                     </p>
                   )}
@@ -626,32 +635,32 @@ export default function SetupPage() {
                       }}
                     >
                       {ollamaDetecting
-                        ? <><Loader2 className="w-3 h-3 animate-spin mr-1" />Detectando...</>
-                        : "🔍 Detectar modelos"}
+                        ? <><Loader2 className="w-3 h-3 animate-spin mr-1" />{t("provider.detecting")}</>
+                        : t("provider.detect")}
                     </Button>
                     {!ollamaDetecting && ollamaModels !== null && (
                       <span className="text-xs text-muted-foreground">
                         {ollamaModels.length > 0
-                          ? `${ollamaModels.length} modelo${ollamaModels.length !== 1 ? "s" : ""} encontrado${ollamaModels.length !== 1 ? "s" : ""}`
-                          : "Sin modelos — instala uno con ollama pull"}
+                          ? t("provider.foundCount", { count: ollamaModels.length })
+                          : t("provider.noneFound")}
                       </span>
                     )}
                   </div>
 
                   {ollamaModels && ollamaModels.length > 0 && (
                     <div className="space-y-1">
-                      <Label htmlFor="model">Modelo</Label>
+                      <Label htmlFor="model">{t("provider.modelLabel")}</Label>
                       <Select
                         value={wizardData.model}
                         onValueChange={(value) => updateData({ model: value })}
                       >
-                        <SelectTrigger className={cn(!wizardData.model && stepError?.includes("modelo") && "border-red-500")}>
-                          <SelectValue placeholder="Selecciona un modelo" />
+                        <SelectTrigger className={cn(!wizardData.model && stepError === "modelRequired" && "border-red-500")}>
+                          <SelectValue placeholder={t("provider.modelPlaceholder")} />
                         </SelectTrigger>
                         <SelectContent>
                           {ollamaModels.map((m, i) => (
                             <SelectItem key={m.id} value={m.id}>
-                              {m.name}{i === 0 ? " (Recomendado)" : ""}
+                              {m.name}{i === 0 ? ` (${t("provider.recommended")})` : ""}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -661,7 +670,7 @@ export default function SetupPage() {
 
                   {!ollamaDetecting && ollamaModels !== null && ollamaModels.length === 0 && (
                     <p className="text-xs text-amber-600">
-                      Asegúrate que Ollama esté corriendo (<code>ollama serve</code>) y tengas modelos (<code>ollama pull llama3.2</code>).
+                      <Trans t={t} i18nKey="provider.ollamaHint" components={{ serve: <code />, pull: <code /> }} />
                     </p>
                   )}
                 </div>
@@ -669,7 +678,7 @@ export default function SetupPage() {
 
               {wizardData.provider !== "ollama" && wizardData.apiKeyVerified && (
                 <div className="space-y-2">
-                  <Label htmlFor="model">Modelo</Label>
+                  <Label htmlFor="model">{t("provider.modelLabel")}</Label>
                   <Select
                     value={wizardData.model}
                     disabled={hiveagentsLoading}
@@ -678,34 +687,34 @@ export default function SetupPage() {
                       if (wizardData.provider === "hiveagents") {
                         const contextWindow = selectedProvider?.models.find((m) => m.id === value)?.context_window;
                         if (!contextWindow) {
-                          setHiveagentsLoadError("No se pudo determinar el context_window del modelo.");
+                          setHiveagentsLoadError(t("provider.noContextWindow"));
                           return;
                         }
                         setHiveagentsLoading(true);
                         const loaded = await loadHiveAgentsModel(value, contextWindow);
                         setHiveagentsLoading(false);
                         if (!loaded) {
-                          setHiveagentsLoadError("No se pudo confirmar la carga del modelo. Intenta de nuevo.");
+                          setHiveagentsLoadError(t("provider.loadFailed"));
                           return;
                         }
                       }
                       updateData({ model: value });
                     }}
                   >
-                    <SelectTrigger className={cn(!wizardData.model && stepError?.includes("modelo") && "border-red-500")}>
-                      <SelectValue placeholder="Selecciona un modelo" />
+                    <SelectTrigger className={cn(!wizardData.model && stepError === "modelRequired" && "border-red-500")}>
+                      <SelectValue placeholder={t("provider.modelPlaceholder")} />
                     </SelectTrigger>
                     <SelectContent>
                       {(selectedProvider?.models ?? []).map((m, i) => (
                         <SelectItem key={m.id} value={m.id}>
-                          {m.name || m.id}{!modelsMarkRecommended && i === 0 ? " (Recomendado)" : ""}
+                          {m.name || m.id}{!modelsMarkRecommended && i === 0 ? ` (${t("provider.recommended")})` : ""}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                   {hiveagentsLoading && (
                     <p className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Loader2 className="w-3 h-3 animate-spin" /> Cargando modelo en HiveAgents…
+                      <Loader2 className="w-3 h-3 animate-spin" /> {t("provider.loadingModel")}
                     </p>
                   )}
                   {hiveagentsLoadError && (
@@ -723,8 +732,8 @@ export default function SetupPage() {
   const renderStep4 = () => (
     <div className="space-y-6">
       <div className="text-center space-y-2">
-        <h2 className="text-2xl font-bold">Canales</h2>
-        <p className="text-muted-foreground">¿Dónde quieres que Bee esté disponible?</p>
+        <h2 className="text-2xl font-bold">{t("channels.title")}</h2>
+        <p className="text-muted-foreground">{t("channels.subtitle")}</p>
       </div>
 
       <div className="grid gap-3">
@@ -744,10 +753,10 @@ export default function SetupPage() {
                     <h3 className="font-semibold flex items-center gap-2">
                       {channel.name}
                       {channel.required && (
-                        <Badge variant="secondary" className="text-xs">Requerido</Badge>
+                        <Badge variant="secondary" className="text-xs">{t("channels.required")}</Badge>
                       )}
                     </h3>
-                    <p className="text-sm text-muted-foreground">{channel.description}</p>
+                    <p className="text-sm text-muted-foreground">{t(`channels.${channel.id}`)}</p>
                   </div>
                 </div>
                 <Switch
@@ -768,13 +777,13 @@ export default function SetupPage() {
               {!channel.required && wizardData.channels[channel.id]?.enabled && (
                 <Accordion type="single" collapsible className="mt-4">
                   <AccordionItem value="config">
-                    <AccordionTrigger>Configuración</AccordionTrigger>
+                    <AccordionTrigger>{t("channels.config")}</AccordionTrigger>
                     <AccordionContent>
                       <div className="space-y-3 pt-2">
                         {channel.id === "telegram" && (
                           <>
                             <div className="space-y-2">
-                              <Label htmlFor="telegramToken">Token del Bot</Label>
+                              <Label htmlFor="telegramToken">{t("channels.botToken")}</Label>
                               <Input
                                 id="telegramToken"
                                 placeholder="123456789:ABCdefGHIjklMNOpqrsTUVwxyz"
@@ -793,7 +802,7 @@ export default function SetupPage() {
                                   rel="noopener noreferrer"
                                   className="text-amber-500 hover:underline"
                                 >
-                                  Obtén tu token en BotFather
+                                  {t("channels.botFatherLink")}
                                 </a>
                               </p>
                             </div>
@@ -802,7 +811,7 @@ export default function SetupPage() {
                         {channel.id === "discord" && (
                           <>
                             <div className="space-y-2">
-                              <Label htmlFor="discordToken">Token del Bot</Label>
+                              <Label htmlFor="discordToken">{t("channels.botToken")}</Label>
                               <Input
                                 id="discordToken"
                                 placeholder="MTIzNDU2Nzg5MDEyMzQ1Njc4OQ.GJKlMn.OpQrStUvWxYz"
@@ -834,7 +843,7 @@ export default function SetupPage() {
                         {channel.id === "whatsapp" && (
                           <>
                             <div className="space-y-2">
-                              <Label htmlFor="whatsappToken">Token de la API</Label>
+                              <Label htmlFor="whatsappToken">{t("channels.apiToken")}</Label>
                               <Input
                                 id="whatsappToken"
                                 placeholder="..."
@@ -896,14 +905,13 @@ export default function SetupPage() {
   const renderStepEthics = () => (
     <div className="space-y-6">
       <div className="text-center space-y-2">
-        <h2 className="text-2xl font-bold">Reglas éticas</h2>
-        <p className="text-muted-foreground">Define los límites de tu agente</p>
+        <h2 className="text-2xl font-bold">{t("ethics.title")}</h2>
+        <p className="text-muted-foreground">{t("ethics.subtitle")}</p>
       </div>
 
       <Alert>
         <AlertDescription className="text-sm">
-          Las reglas de categoría <strong className="text-red-500">NUNCA</strong> son las protecciones más importantes.
-          Desactivarlas puede comprometer la seguridad.
+          <Trans t={t} i18nKey="ethics.warning" components={{ never: <strong className="text-red-500" /> }} />
         </AlertDescription>
       </Alert>
 
@@ -918,7 +926,7 @@ export default function SetupPage() {
                     checked={enabled}
                     onCheckedChange={(checked) => {
                       if (ethics.isDefault && !checked) {
-                        if (!confirm("¿Estás seguro de desactivar los lineamientos éticos por defecto?")) {
+                        if (!confirm(t("ethics.confirmDisableDefault"))) {
                           return;
                         }
                       }
@@ -930,13 +938,13 @@ export default function SetupPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <h3 className="font-medium">{ethics.name}</h3>
-                      {ethics.isDefault && <Badge className="text-xs bg-blue-500/10 text-blue-500">Por defecto</Badge>}
+                      {ethics.isDefault && <Badge className="text-xs bg-blue-500/10 text-blue-500">{t("ethics.default")}</Badge>}
                     </div>
                     {ethics.description && (
                       <p className="text-sm text-muted-foreground mt-1">{ethics.description}</p>
                     )}
                     <details className="mt-2">
-                      <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground">Ver contenido</summary>
+                      <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground">{t("ethics.viewContent")}</summary>
                       <pre className="text-xs mt-2 p-2 bg-muted rounded whitespace-pre-wrap font-mono">{ethics.content}</pre>
                     </details>
                   </div>
@@ -946,7 +954,7 @@ export default function SetupPage() {
           );
         })}
         {ethicsList.length === 0 && (
-          <p className="text-sm text-muted-foreground text-center py-4">Cargando lineamientos éticos...</p>
+          <p className="text-sm text-muted-foreground text-center py-4">{t("ethics.loading")}</p>
         )}
       </div>
 
@@ -954,26 +962,30 @@ export default function SetupPage() {
         variant="outline"
         className="w-full"
         onClick={() => {
-          const text = prompt("Ingresa tu regla personalizada:");
+          const text = prompt(t("ethics.promptRule"));
           if (text) {
-            const category = prompt("Categoría (SIEMPRE/NUNCA/CONFIRMAR):", "CONFIRMAR");
-            if (category && ["SIEMPRE", "NUNCA", "CONFIRMAR"].includes(category.toUpperCase())) {
+            const answer = prompt(t("ethics.promptCategory"), t("ethics.categories.CONFIRMAR"));
+            // El backend guarda siempre los códigos en español; se aceptan ambos idiomas al escribirlos.
+            const codes: Record<string, string> = {
+              SIEMPRE: "SIEMPRE", ALWAYS: "SIEMPRE",
+              NUNCA: "NUNCA", NEVER: "NUNCA",
+              CONFIRMAR: "CONFIRMAR", CONFIRM: "CONFIRMAR",
+            };
+            const category = answer ? codes[answer.trim().toUpperCase()] : undefined;
+            if (category) {
               updateData({
-                customRules: [
-                  ...wizardData.customRules,
-                  { text, category: category.toUpperCase() },
-                ],
+                customRules: [...wizardData.customRules, { text, category }],
               });
             }
           }
         }}
       >
-        + Añadir regla personalizada
+        {t("ethics.addCustom")}
       </Button>
 
       {wizardData.customRules.length > 0 && (
         <div className="space-y-2">
-          <Label>Reglas personalizadas</Label>
+          <Label>{t("ethics.customRules")}</Label>
           {wizardData.customRules.map((rule, index) => (
             <Card key={index}>
               <CardContent className="p-4 flex items-center justify-between">
@@ -985,7 +997,7 @@ export default function SetupPage() {
                     rule.category === "SIEMPRE" && "text-green-500 bg-green-500/10",
                     rule.category === "CONFIRMAR" && "text-amber-500 bg-amber-500/10"
                   )}>
-                    {rule.category}
+                    {t(`ethics.categories.${rule.category}`, { defaultValue: rule.category })}
                   </Badge>
                 </div>
                 <Button
@@ -997,7 +1009,7 @@ export default function SetupPage() {
                     });
                   }}
                 >
-                  Eliminar
+                  {t("ethics.delete")}
                 </Button>
               </CardContent>
             </Card>
@@ -1010,9 +1022,9 @@ export default function SetupPage() {
   const renderStepSummary = () => (
     <div className="space-y-6">
       <div className="space-y-2 text-center">
-        <h2 className="text-2xl font-bold tracking-tight">{SETUP_BRAND.successTitle}</h2>
+        <h2 className="text-2xl font-bold tracking-tight">{t("brand.successTitle")}</h2>
         <p className="text-sm text-muted-foreground">
-          Revisa la configuración antes de continuar
+          {t("summary.subtitle")}
         </p>
       </div>
 
@@ -1027,11 +1039,11 @@ export default function SetupPage() {
             </div>
             <div className="space-y-1.5">
               <h3 className="text-xl font-bold tracking-tight">
-                {SETUP_BRAND.welcomeTitle}
+                {t("brand.welcomeTitle", { name: SETUP_BRAND.name })}
               </h3>
               <p className="text-sm text-muted-foreground">
                 <span className="font-medium text-foreground">{wizardData.agentName}</span>{" "}
-                está listo para trabajar.
+                {t("summary.ready")}
               </p>
             </div>
           </CardContent>
@@ -1044,23 +1056,23 @@ export default function SetupPage() {
                 <SetupLogo size={40} glow={false} />
                 {wizardData.agentName}
               </CardTitle>
-              <CardDescription>{wizardData.agentDescription || "Sin descripción"}</CardDescription>
+              <CardDescription>{wizardData.agentDescription || t("summary.noDescription")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label className="text-sm text-muted-foreground">Tu correo</Label>
+                <Label className="text-sm text-muted-foreground">{t("summary.email")}</Label>
                 <p className="font-medium">{wizardData.userEmail.trim().toLowerCase()}</p>
               </div>
 
               <div>
-                <Label className="text-sm text-muted-foreground">Proveedor</Label>
+                <Label className="text-sm text-muted-foreground">{t("summary.provider")}</Label>
                 <p className="font-medium">
                   {providers.find(p => p.id === wizardData.provider)?.name || wizardData.provider} — {wizardData.model}
                 </p>
               </div>
 
               <div>
-                <Label className="text-sm text-muted-foreground">Canales activos</Label>
+                <Label className="text-sm text-muted-foreground">{t("summary.activeChannels")}</Label>
                 <div className="flex gap-2 flex-wrap mt-1">
                   {Object.entries(wizardData.channels)
                     .filter(([_, data]) => data.enabled)
@@ -1076,7 +1088,7 @@ export default function SetupPage() {
               </div>
 
               <div>
-                <Label className="text-sm text-muted-foreground">Reglas éticas activas</Label>
+                <Label className="text-sm text-muted-foreground">{t("summary.activeEthics")}</Label>
                 <div className="flex gap-2 flex-wrap mt-1">
                   {Object.entries(wizardData.ethicsRules)
                     .filter(([_, enabled]) => enabled)
@@ -1101,12 +1113,12 @@ export default function SetupPage() {
             {isSubmitting ? (
               <>
                 <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                Configurando...
+                {t("summary.submitting")}
               </>
             ) : (
               <>
                 <Sparkles className="w-5 h-5 mr-2" />
-                Iniciar a {wizardData.agentName}
+                {t("summary.start", { name: wizardData.agentName })}
               </>
             )}
           </Button>
@@ -1123,7 +1135,7 @@ export default function SetupPage() {
           <div className="flex items-center justify-between gap-4">
             <SetupBrandBar />
             <span className="shrink-0 rounded-full border border-border/70 bg-card/60 px-2.5 py-1 text-[11px] font-medium tabular-nums text-muted-foreground">
-              Paso {currentStep} de {TOTAL_STEPS}
+              {t("progress.step", { current: currentStep, total: TOTAL_STEPS })}
             </span>
           </div>
           <div className="flex justify-end text-sm text-muted-foreground">
@@ -1131,7 +1143,7 @@ export default function SetupPage() {
               onClick={handleReset}
               className="text-xs text-muted-foreground hover:text-foreground"
             >
-              Reiniciar configuración
+              {t("progress.reset")}
             </button>
           </div>
           <Progress value={(currentStep / TOTAL_STEPS) * 100} className="h-2" />
@@ -1143,7 +1155,7 @@ export default function SetupPage() {
         {/* Validation error */}
         {stepError && (
           <Alert variant="destructive" className="mt-6">
-            <AlertDescription>{stepError}</AlertDescription>
+            <AlertDescription>{t(`errors.${stepError}`)}</AlertDescription>
           </Alert>
         )}
 
@@ -1155,14 +1167,14 @@ export default function SetupPage() {
               onClick={handleBack}
               disabled={currentStep === 1}
             >
-              ← Anterior
+              {t("progress.back")}
             </Button>
             {currentStep < TOTAL_STEPS ? (
               <Button
                 onClick={handleNext}
                 className="bg-amber-500 hover:bg-amber-600"
               >
-                Siguiente →
+                {t("progress.next")}
               </Button>
             ) : (
               <div /> /* Spacer */

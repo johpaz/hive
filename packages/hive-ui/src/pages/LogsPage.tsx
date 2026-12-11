@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { apiClient } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,6 +19,7 @@ interface LogEntry {
 }
 
 export function LogsPage() {
+  const { t } = useTranslation("logs");
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -124,8 +126,8 @@ export function LogsPage() {
       {/* Header & Controls */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Logs del Sistema</h2>
-          <p className="text-muted-foreground">Monitoreo en tiempo real de la actividad del enjambre.</p>
+          <h2 className="text-2xl font-bold tracking-tight">{t("title")}</h2>
+          <p className="text-muted-foreground">{t("subtitle")}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -140,11 +142,11 @@ export function LogsPage() {
           </Button>
           <Button variant="outline" size="sm" onClick={() => setLogs([])}>
             <Trash2 className="h-4 w-4 mr-2" />
-            Limpiar
+            {t("clear")}
           </Button>
           <Button variant="outline" size="sm" onClick={() => { }} disabled={true} className="opacity-50">
             <RefreshCw className="h-4 w-4 mr-2" />
-            Sincronizado via WS
+            {t("synced")}
           </Button>
         </div>
       </div>
@@ -155,7 +157,7 @@ export function LogsPage() {
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Buscar en logs..."
+              placeholder={t("searchPlaceholder")}
               className="pl-9 h-9 bg-background"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -217,7 +219,7 @@ export function LogsPage() {
               {filteredLogs.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-20 text-muted-foreground opacity-50">
                   <Activity className="h-10 w-10 mb-4 stroke-[1]" />
-                  <p>{loading ? "Analizando registros..." : "No se encontraron logs con los filtros activos."}</p>
+                  <p>{loading ? t("analyzing") : t("noResults")}</p>
                 </div>
               ) : (
                 <div className="space-y-0.5">
