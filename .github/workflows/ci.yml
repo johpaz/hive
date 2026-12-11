@@ -45,6 +45,8 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg poppler-utils
       - name: Run suite
         run: bun run test
+        env:
+          BROWSER_TESTS: "0"
       - name: Assert the suite never touched the real database
         shell: bash
         run: |

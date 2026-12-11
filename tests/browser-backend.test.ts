@@ -98,7 +98,8 @@ describe("detección de motor", () => {
 
 // ─── WebViewBackend vivo ──────────────────────────────────────────────────────
 
-const LIVE = isWebViewSupported();
+// BROWSER_TESTS=0 lo apaga (CI: el runner sin pantalla cuelga el navegador real).
+const LIVE = isWebViewSupported() && process.env.BROWSER_TESTS !== "0";
 // El charset va explícito: sin él el motor asume latin-1 y "botón" llega como
 // "botÃ³n". Una página real lo declara; una data: URL no.
 const page = (html: string) => `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
